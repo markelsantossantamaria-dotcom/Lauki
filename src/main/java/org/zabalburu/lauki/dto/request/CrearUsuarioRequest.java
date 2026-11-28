@@ -25,5 +25,8 @@ public record CrearUsuarioRequest (
 	
 	@NotNull(message = "El usuario tiene que tener un rol asignado obligatoriamente")
 	RolSistema rolSistema) {
-	
+
+	public CrearUsuarioRequest(Integer idCurso, String nombre, String correo, String contrasena) {
+		this(idCurso, nombre, correo, contrasena, RolSistema.ESTUDIANTE);
+	}
 }

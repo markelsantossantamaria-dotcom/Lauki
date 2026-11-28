@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.zabalburu.lauki.domain.Curso;
 import org.zabalburu.lauki.domain.Usuario;
+import org.zabalburu.lauki.domain.enums.RolSistema;
 import org.zabalburu.lauki.dto.request.CrearUsuarioRequest;
 import org.zabalburu.lauki.exception.FormatoPeriodoInvalidoException;
 import org.zabalburu.lauki.exception.RecursoDuplicadoException;
@@ -116,7 +117,43 @@ public class AdminCursoUsuarioService {
 		usuario.setActivo(!usuario.isActivo());
 		usuarioRepository.save(usuario);	
 	}
-	
-	
-	
+
+	@Transactional
+	public Usuario editarUsuario(Integer id, String nombre, String correo, String contrasena, Integer idCurso, RolSistema rolSistema, Boolean activo) {
+		Usuario usuario = usuarioRepository.findById(id)
+				.orElseThrow(() -> new RecursoNoEncontradoException(Usuario.class, id));
+
+		if (correo != null && !correo.isBlank() && !correo.trim().equalsIgnoreCase(usuario.getCorreo())) {
+			if (usuarioRepository.existsByCorreo(correo.trim())) {
+				throw new RecursoDuplicadoException(Usuario.class, "correo", correo.trim());
+			}
+			usuario.setCorreo(correo.trim());
+		}
+
+		if (nombre != null && !nombre.isBlank()) {
+			usuario.setNombre(nombre.trim());
+		}
+
+		if (contrasena != null && !contrasena.isBlank()) {
+			usuario.setContrasena(passwordEncoder.encode(contrasena));
+		}
+
+		if (idCurso != null) {
+			Curso curso = cursoRepository.findById(idCurso)
+					.orElseThrow(() -> new RecursoNoEncontradoException(Curso.class, idCurso));
+			usuario.setCurso(curso);
+		} else {
+			usuario.setCurso(null);
+		}
+
+		if (rolSistema != null) {
+			usuario.setRolSistema(rolSistema);
+		}
+
+		if (activo != null) {
+			usuario.setActivo(activo);
+		}
+
+		return usuarioRepository.save(usuario);
+	}
 }

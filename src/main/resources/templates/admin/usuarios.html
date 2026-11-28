@@ -155,14 +155,13 @@
                     </button>
                 </header>
 
-                <!-- =========================================================================
-                     BACKEND (AdminController.java & Usuario.java): TABLA DE ALUMNOS
-                     - Iterar en el tbody con th:each="alumno : ${usuarios}" (o ${alumnos}).
-                     - Nombre: th:text="${alumno.nombre}"
-                     - Correo: th:text="${alumno.email}"
-                     - Curso: th:text="${alumno.curso != null ? alumno.curso.nombre : 'Sin curso'}"
-                     - Etiqueta INACTIVO: mostrar con th:if="${!alumno.activo}"
-                     ========================================================================= -->
+                <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+                    <div class="pill-input-wrapper flex-grow-1" style="max-width: 320px;">
+                        <i class="bi bi-search pill-icon-left"></i>
+                        <input type="text" id="filtro-usuario-input" class="pill-input" placeholder="Buscar usuario o correo...">
+                    </div>
+                </div>
+
                 <section class="table-card" aria-label="Listado de usuarios">
                     <table class="lauki-table">
                         <thead>
@@ -170,36 +169,51 @@
                                 <th>Alumno</th>
                                 <th>Correo</th>
                                 <th>Curso</th>
+                                <th>Rol</th>
+                                <th>Estado</th>
+                                <th class="text-end"><span class="visually-hidden">Acciones</span></th>
                             </tr>
                         </thead>
-                        <tbody>
-                            <!-- Ejemplo fila 1 (BACKEND: reemplazar filas de ejemplo por th:each="alumno : ${alumnos}") -->
-                            <tr>
+                        <tbody id="tabla-usuarios-body">
+                            <tr th:each="usuario : ${usuarios}" class="usuario-row" th:data-nombre="${usuario.nombre}" th:data-correo="${usuario.correo}">
+                                <td class="fw-semibold" th:text="${usuario.nombre}">Marta Ruiz</td>
+                                <td class="font-mono" style="color: var(--color-text-secondary); font-size: 13px;" th:text="${usuario.correo}">marta@correo.com</td>
+                                <td th:text="${usuario.curso != null ? (usuario.curso.nombre + (usuario.curso.periodoAcademico != null ? ' · ' + usuario.curso.periodoAcademico : '')) : 'Sin curso'}">1º DAW</td>
+                                <td>
+                                    <span class="badge font-mono" style="font-size: 11px; background: var(--color-bg-subtle); color: var(--color-text-secondary); border: 1px solid var(--color-border-subtle); padding: 4px 8px; border-radius: 6px;" th:text="${usuario.rolSistema}">ESTUDIANTE</span>
+                                </td>
+                                <td>
+                                    <span th:if="${usuario.activo}" class="badge-status badge-status--active">Activo</span>
+                                    <span th:unless="${usuario.activo}" class="badge-status badge-status--finished">Inactivo</span>
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex align-items-center gap-2">
+                                        <button type="button"
+                                                class="btn--row-icon"
+                                                title="Editar usuario"
+                                                aria-label="Editar usuario"
+                                                data-modal-open="modal-editar-usuario"
+                                                th:data-usuario-id="${usuario.id}"
+                                                th:data-usuario-nombre="${usuario.nombre}"
+                                                th:data-usuario-correo="${usuario.correo}"
+                                                th:data-usuario-curso-id="${usuario.curso != null ? usuario.curso.id : ''}"
+                                                th:data-usuario-rol="${usuario.rolSistema}"
+                                                th:data-usuario-activo="${usuario.activo}">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:remove="all">
                                 <td class="fw-semibold">Marta Ruiz</td>
                                 <td class="font-mono" style="color: var(--color-text-secondary); font-size: 13px;">marta@correo.com</td>
                                 <td>1º DAW</td>
-                            </tr>
-                            <tr>
-                                <td class="fw-semibold">Pablo Gómez</td>
-                                <td class="font-mono" style="color: var(--color-text-secondary); font-size: 13px;">pablo@correo.com</td>
-                                <td>1º DAW</td>
-                            </tr>
-                            <tr>
-                                <td class="fw-semibold">Lucía Torres</td>
-                                <td class="font-mono" style="color: var(--color-text-secondary); font-size: 13px;">lucia@correo.com</td>
-                                <td>2º DAW</td>
-                            </tr>
-                            <tr>
-                                <td class="fw-semibold">Diego Marín</td>
-                                <td class="font-mono" style="color: var(--color-text-secondary); font-size: 13px;">diego@correo.com</td>
-                                <td>1º DAM</td>
-                            </tr>
-                            <tr>
-                                <td class="fw-semibold">Sara Núñez</td>
-                                <td class="font-mono" style="color: var(--color-text-secondary); font-size: 13px;">sara@correo.com</td>
-                                <td>
-                                    <span>1º ASIR</span>
-                                    <span class="badge-inactive">Inactivo</span>
+                                <td><span class="badge font-mono" style="font-size: 11px;">ESTUDIANTE</span></td>
+                                <td><span class="badge-status badge-status--active">Activo</span></td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex align-items-center gap-2">
+                                        <button type="button" class="btn--row-icon"><i class="bi bi-pencil"></i></button>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>
@@ -268,10 +282,8 @@
                             <div class="mb-4">
                                 <label for="alumno-curso" class="login-label">Curso</label>
                                 <div class="lauki-select" data-custom-select>
-                                    <!-- BACKEND (Curso.java): Poblar opciones con th:each="curso : ${cursos}"
-                                         th:value="${curso.id}" th:text="${curso.nombre}" -->
-                                    <select id="alumno-curso" name="cursoId" class="d-none" required>
-                                        <option value="" selected disabled>Selecciona un curso</option>
+                                    <select id="alumno-curso" name="cursoId" class="d-none">
+                                        <option value="" selected>Selecciona un curso</option>
                                         <option th:each="curso : ${cursos}"
                                                 th:value="${curso.id}"
                                                 th:text="${curso.nombre + (curso.periodoAcademico != null ? ' · ' + curso.periodoAcademico : '')}">1º DAW · 2026/2027</option>
@@ -300,6 +312,124 @@
                         </form>
                     </div>
                 </div>
+
+                <div class="modal-overlay d-none" id="modal-editar-usuario" role="dialog" aria-modal="true" aria-labelledby="modal-editar-usuario-title">
+                    <div class="modal-card">
+                        <div class="modal-card__header">
+                            <h2 id="modal-editar-usuario-title" class="modal-card__title">Editar Usuario</h2>
+                            <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar modal">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+
+                        <form action="#" th:action="@{/admin/usuarios/editar}" method="post">
+                            <input type="hidden" id="edit-usuario-id" name="id">
+
+                            <div class="mb-3">
+                                <label for="edit-usuario-nombre" class="login-label">Nombre</label>
+                                <input type="text"
+                                       id="edit-usuario-nombre"
+                                       name="nombre"
+                                       class="pill-input pill-input--plain"
+                                       required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="edit-usuario-correo" class="login-label">Correo electrónico</label>
+                                <input type="email"
+                                       id="edit-usuario-correo"
+                                       name="correo"
+                                       class="pill-input pill-input--plain"
+                                       required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="edit-usuario-password" class="login-label">Nueva Contraseña (opcional)</label>
+                                <input type="password"
+                                       id="edit-usuario-password"
+                                       name="contrasena"
+                                       class="pill-input pill-input--plain"
+                                       placeholder="Dejar en blanco para mantener la actual">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="edit-usuario-curso" class="login-label">Curso</label>
+                                <select id="edit-usuario-curso" name="cursoId" class="pill-input pill-input--plain" style="padding-right: 2rem;">
+                                    <option value="">Sin curso asignado</option>
+                                    <option th:each="curso : ${cursos}"
+                                            th:value="${curso.id}"
+                                            th:text="${curso.nombre + (curso.periodoAcademico != null ? ' · ' + curso.periodoAcademico : '')}">1º DAW · 2026/2027</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="edit-usuario-rol" class="login-label">Rol en el Sistema</label>
+                                <select id="edit-usuario-rol" name="rolSistema" class="pill-input pill-input--plain" required style="padding-right: 2rem;">
+                                    <option value="ESTUDIANTE">Estudiante</option>
+                                    <option value="ADMINISTRADOR">Administrador</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="edit-usuario-activo" class="login-label">Estado</label>
+                                <select id="edit-usuario-activo" name="activo" class="pill-input pill-input--plain" required style="padding-right: 2rem;">
+                                    <option value="true">Activo</option>
+                                    <option value="false">Inactivo</option>
+                                </select>
+                            </div>
+
+                            <div class="modal-card__footer">
+                                <button type="button" class="btn--ghost" data-modal-close>
+                                    Cancelar
+                                </button>
+                                <button type="submit" class="btn--primary">
+                                    Guardar cambios
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        const filtroInput = document.getElementById('filtro-usuario-input');
+                        if (filtroInput) {
+                            filtroInput.addEventListener('input', function () {
+                                const query = this.value.toLowerCase().trim();
+                                const rows = document.querySelectorAll('.usuario-row');
+                                rows.forEach(function (row) {
+                                    const nombre = (row.getAttribute('data-nombre') || '').toLowerCase();
+                                    const correo = (row.getAttribute('data-correo') || '').toLowerCase();
+                                    if (nombre.includes(query) || correo.includes(query)) {
+                                        row.classList.remove('d-none');
+                                    } else {
+                                        row.classList.add('d-none');
+                                    }
+                                });
+                            });
+                        }
+
+                        document.querySelectorAll('[data-modal-open="modal-editar-usuario"]').forEach(function (btn) {
+                            btn.addEventListener('click', function () {
+                                const idInput = document.getElementById('edit-usuario-id');
+                                const nombreInput = document.getElementById('edit-usuario-nombre');
+                                const correoInput = document.getElementById('edit-usuario-correo');
+                                const passwordInput = document.getElementById('edit-usuario-password');
+                                const cursoInput = document.getElementById('edit-usuario-curso');
+                                const rolInput = document.getElementById('edit-usuario-rol');
+                                const activoInput = document.getElementById('edit-usuario-activo');
+
+                                if (idInput) idInput.value = btn.getAttribute('data-usuario-id') || '';
+                                if (nombreInput) nombreInput.value = btn.getAttribute('data-usuario-nombre') || '';
+                                if (correoInput) correoInput.value = btn.getAttribute('data-usuario-correo') || '';
+                                if (passwordInput) passwordInput.value = '';
+                                if (cursoInput) cursoInput.value = btn.getAttribute('data-usuario-curso-id') || '';
+                                if (rolInput) rolInput.value = btn.getAttribute('data-usuario-rol') || 'ESTUDIANTE';
+                                if (activoInput) activoInput.value = btn.getAttribute('data-usuario-activo') || 'true';
+                            });
+                        });
+                    });
+                </script>
 
             </div>
 
