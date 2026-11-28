@@ -169,18 +169,43 @@
                         <thead>
                             <tr>
                                 <th>Reto</th>
-                                <th>Grupo</th>
+                                <th>Curso</th>
+                                <th>Grupos</th>
                                 <th>Estado</th>
                                 <th class="text-end"><span class="visually-hidden">Acciones</span></th>
                             </tr>
                         </thead>
                         <tbody>
-                            <!-- Ejemplo fila 1 (BACKEND: reemplazar filas de ejemplo por th:each="reto : ${retos}") -->
-                            <tr>
-                                <td class="fw-semibold">Tienda online</td>
-                                <td>Equipo Alfa</td>
+                            <tr th:each="reto : ${retos}">
+                                <td class="fw-semibold" th:text="${reto.nombre}">Tienda online</td>
                                 <td>
-                                    <span class="badge-status badge-status--active">En curso</span>
+                                    <span class="font-mono" style="font-size: 13px;" th:text="${reto.curso != null ? reto.curso.nombre : '—'}">1º DAW</span>
+                                </td>
+                                <td>
+                                    <span th:if="${gruposPorReto != null && gruposPorReto.containsKey(reto.id) && !gruposPorReto.get(reto.id).isEmpty()}">
+                                        <span th:each="g, iterStat : ${gruposPorReto.get(reto.id)}"
+                                              th:text="${g.nombre + (!iterStat.last ? ', ' : '')}">
+                                            Equipo Alfa
+                                        </span>
+                                    </span>
+                                    <span class="text-muted fst-italic small"
+                                          th:if="${gruposPorReto == null || !gruposPorReto.containsKey(reto.id) || gruposPorReto.get(reto.id).isEmpty()}">
+                                        Sin grupos
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge-status badge-status--active"
+                                          th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'ACTIVO'}">
+                                        En curso
+                                    </span>
+                                    <span class="badge-status badge-status--finished"
+                                          th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'FINALIZADO'}">
+                                        Finalizado
+                                    </span>
+                                    <span class="badge-status"
+                                          th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'INACTIVO'}">
+                                        Inactivo
+                                    </span>
                                 </td>
                                 <td class="text-end">
                                     <div class="d-inline-flex align-items-center gap-2">
@@ -189,14 +214,17 @@
                                                 title="Editar reto"
                                                 aria-label="Editar reto"
                                                 data-modal-open="modal-editar-reto"
-                                                data-reto-id="1"
-                                                data-reto-nombre="Tienda online"
-                                                data-reto-descripcion="Desarrollo de tienda online con catálogo, carrito de compra y pasarela de pago."
-                                                data-reto-grupo-id="1">
+                                                th:data-reto-id="${reto.id}"
+                                                th:data-reto-nombre="${reto.nombre}"
+                                                th:data-reto-descripcion="${reto.descripcion}"
+                                                th:data-reto-curso-id="${reto.curso != null ? reto.curso.id : ''}">
                                             <i class="bi bi-pencil"></i>
                                         </button>
 
-                                        <form action="#" method="post" class="m-0 d-inline">
+                                        <form th:action="@{/admin/retos/{id}/finalizar(id=${reto.id})}"
+                                              method="post"
+                                              class="m-0 d-inline"
+                                              th:if="${reto.estadoReto != null && reto.estadoReto.name() != 'FINALIZADO'}">
                                             <button type="submit" class="btn--row-finish">
                                                 <i class="bi bi-flag"></i>
                                                 <span>Finalizar Reto</span>
@@ -206,33 +234,24 @@
                                 </td>
                             </tr>
 
-                            <!-- Ejemplo fila 2 (eliminar al conectar th:each) -->
-                            <tr>
-                                <td class="fw-semibold">App de reservas</td>
-                                <td>Equipo Beta</td>
+                            <tr th:if="${retos == null || retos.isEmpty()}">
+                                <td colspan="5" class="text-center py-4 text-muted">
+                                    <i class="bi bi-flag fs-3 d-block mb-2 text-secondary"></i>
+                                    No hay retos creados todavía. Utiliza el botón "+ Nuevo Reto".
+                                </td>
+                            </tr>
+
+                            <tr th:remove="all">
+                                <td class="fw-semibold">Tienda online</td>
+                                <td><span class="font-mono" style="font-size: 13px;">1º DAW</span></td>
+                                <td>Equipo Alfa</td>
                                 <td>
                                     <span class="badge-status badge-status--active">En curso</span>
                                 </td>
                                 <td class="text-end">
                                     <div class="d-inline-flex align-items-center gap-2">
-                                        <button type="button"
-                                                class="btn--row-icon"
-                                                title="Editar reto"
-                                                aria-label="Editar reto"
-                                                data-modal-open="modal-editar-reto"
-                                                data-reto-id="2"
-                                                data-reto-nombre="App de reservas"
-                                                data-reto-descripcion="Aplicación web para gestión de citas, horarios y disponibilidad de salas."
-                                                data-reto-grupo-id="2">
-                                            <i class="bi bi-pencil"></i>
-                                        </button>
-
-                                        <form action="#" method="post" class="m-0 d-inline">
-                                            <button type="submit" class="btn--row-finish">
-                                                <i class="bi bi-flag"></i>
-                                                <span>Finalizar Reto</span>
-                                            </button>
-                                        </form>
+                                        <button type="button" class="btn--row-icon"><i class="bi bi-pencil"></i></button>
+                                        <button type="button" class="btn--row-finish"><i class="bi bi-flag"></i><span>Finalizar Reto</span></button>
                                     </div>
                                 </td>
                             </tr>
@@ -240,12 +259,6 @@
                     </table>
                 </section>
 
-                <!-- =========================================================================
-                     MODAL 1: NUEVO RETO
-                     BACKEND (AdminController.java & Reto.java):
-                     - Añadir th:action="@{/admin/retos}" (ajustar al @PostMapping correspondiente).
-                     - Atributos name="nombre", name="descripcion" y name="grupoId".
-                     ========================================================================= -->
                 <div class="modal-overlay d-none" id="modal-nuevo-reto" role="dialog" aria-modal="true" aria-labelledby="modal-reto-title">
                     <div class="modal-card">
                         <div class="modal-card__header">
@@ -257,44 +270,33 @@
 
                         <form action="#" th:action="@{/admin/retos}" method="post">
 
-                            <!-- Campo 1: Nombre del reto -->
                             <div class="mb-3">
                                 <label for="reto-nombre" class="login-label">Nombre del reto</label>
                                 <input type="text"
                                        id="reto-nombre"
                                        name="nombre"
                                        class="pill-input pill-input--plain"
+                                       placeholder="Ej. Tienda online"
                                        required>
                             </div>
 
-                            <!-- Campo 2: Descripción -->
                             <div class="mb-3">
+                                <label for="reto-curso" class="login-label">Curso</label>
+                                <select id="reto-curso" name="cursoId" class="pill-input pill-input--plain" style="padding-right: 2rem;" required>
+                                    <option value="" selected disabled>Selecciona un curso</option>
+                                    <option th:each="curso : ${cursos}"
+                                            th:value="${curso.id}"
+                                            th:text="${curso.nombre}">1º DAW</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-4">
                                 <label for="reto-descripcion" class="login-label">Descripción</label>
                                 <textarea id="reto-descripcion"
                                           name="descripcion"
                                           class="lauki-textarea"
-                                          rows="3"></textarea>
-                            </div>
-
-                            <!-- Campo 3: Asignar a grupo -->
-                            <div class="mb-4">
-                                <label for="reto-grupo" class="login-label">Asignar a grupo</label>
-                                <div class="lauki-select" data-custom-select>
-                                    <!-- BACKEND (Grupo.java): Poblar opciones con th:each="grupo : ${grupos}"
-                                         th:value="${grupo.id}" th:text="${grupo.nombre}" -->
-                                    <select id="reto-grupo" name="grupoId" class="d-none" required>
-                                        <option value="" selected disabled>Selecciona un grupo</option>
-                                        <option value="1">Equipo Alfa</option>
-                                        <option value="2">Equipo Beta</option>
-                                    </select>
-
-                                    <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
-                                        <span class="lauki-select__value is-placeholder">Selecciona un grupo</span>
-                                        <i class="bi bi-chevron-down lauki-select__arrow"></i>
-                                    </button>
-
-                                    <ul class="lauki-select__menu d-none" role="listbox"></ul>
-                                </div>
+                                          rows="3"
+                                          placeholder="Descripción del reto..."></textarea>
                             </div>
 
                             <div class="modal-card__footer">
@@ -309,11 +311,6 @@
                     </div>
                 </div>
 
-                <!-- =========================================================================
-                     MODAL 2: EDITAR RETO (Se abre al pulsar el icono del lápiz en la tabla)
-                     BACKEND (AdminController.java & Reto.java):
-                     - Añadir th:action="@{/admin/retos/editar}" (o ruta PUT/POST correspondiente).
-                     ========================================================================= -->
                 <div class="modal-overlay d-none" id="modal-editar-reto" role="dialog" aria-modal="true" aria-labelledby="modal-editar-reto-title">
                     <div class="modal-card">
                         <div class="modal-card__header">
@@ -336,6 +333,16 @@
                             </div>
 
                             <div class="mb-3">
+                                <label for="edit-reto-curso" class="login-label">Curso</label>
+                                <select id="edit-reto-curso" name="cursoId" class="pill-input pill-input--plain" style="padding-right: 2rem;" required>
+                                    <option value="" disabled>Selecciona un curso</option>
+                                    <option th:each="curso : ${cursos}"
+                                            th:value="${curso.id}"
+                                            th:text="${curso.nombre}">1º DAW</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-4">
                                 <label for="edit-reto-descripcion" class="login-label">Descripción</label>
                                 <textarea id="edit-reto-descripcion"
                                           name="descripcion"
@@ -343,35 +350,61 @@
                                           rows="3"></textarea>
                             </div>
 
-                            <div class="mb-4">
-                                <label for="edit-reto-grupo" class="login-label">Asignar a grupo</label>
-                                <div class="lauki-select" data-custom-select>
-                                    <select id="edit-reto-grupo" name="grupoId" class="d-none" required>
-                                        <option value="" disabled>Selecciona un grupo</option>
-                                        <option value="1">Equipo Alfa</option>
-                                        <option value="2">Equipo Beta</option>
-                                    </select>
-
-                                    <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
-                                        <span class="lauki-select__value is-placeholder">Selecciona un grupo</span>
-                                        <i class="bi bi-chevron-down lauki-select__arrow"></i>
-                                    </button>
-
-                                    <ul class="lauki-select__menu d-none" role="listbox"></ul>
-                                </div>
-                            </div>
-
                             <div class="modal-card__footer">
                                 <button type="button" class="btn--ghost" data-modal-close>
                                     Cancelar
                                 </button>
                                 <button type="submit" class="btn--primary">
-                                    Guardar
+                                    Guardar cambios
                                 </button>
                             </div>
                         </form>
                     </div>
                 </div>
+
+                <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        document.querySelectorAll('[data-modal-open]').forEach(function (trigger) {
+                            trigger.addEventListener('click', function () {
+                                const targetId = trigger.getAttribute('data-modal-open');
+                                const modal = document.getElementById(targetId);
+                                if (modal) {
+                                    modal.classList.remove('d-none');
+                                }
+                            });
+                        });
+
+                        document.querySelectorAll('[data-modal-close]').forEach(function (btn) {
+                            btn.addEventListener('click', function () {
+                                document.querySelectorAll('.modal-overlay').forEach(function (modal) {
+                                    modal.classList.add('d-none');
+                                });
+                            });
+                        });
+
+                        document.querySelectorAll('.modal-overlay').forEach(function (overlay) {
+                            overlay.addEventListener('click', function (e) {
+                                if (e.target === overlay) {
+                                    overlay.classList.add('d-none');
+                                }
+                            });
+                        });
+
+                        document.querySelectorAll('[data-modal-open="modal-editar-reto"]').forEach(function (btn) {
+                            btn.addEventListener('click', function () {
+                                const idInput = document.getElementById('edit-reto-id');
+                                const nombreInput = document.getElementById('edit-reto-nombre');
+                                const descInput = document.getElementById('edit-reto-descripcion');
+                                const cursoInput = document.getElementById('edit-reto-curso');
+
+                                if (idInput) idInput.value = btn.getAttribute('data-reto-id') || '';
+                                if (nombreInput) nombreInput.value = btn.getAttribute('data-reto-nombre') || '';
+                                if (descInput) descInput.value = btn.getAttribute('data-reto-descripcion') || '';
+                                if (cursoInput) cursoInput.value = btn.getAttribute('data-reto-curso-id') || '';
+                            });
+                        });
+                    });
+                </script>
 
             </div>
 
