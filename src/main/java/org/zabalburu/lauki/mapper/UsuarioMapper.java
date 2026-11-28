@@ -3,6 +3,7 @@ package org.zabalburu.lauki.mapper;
 import org.springframework.stereotype.Component;
 import org.zabalburu.lauki.domain.Curso;
 import org.zabalburu.lauki.domain.Usuario;
+import org.zabalburu.lauki.domain.enums.RolSistema;
 import org.zabalburu.lauki.dto.request.CrearUsuarioRequest;
 
 @Component
@@ -31,7 +32,7 @@ public class UsuarioMapper {
 		entity.setCurso(curso);
 		entity.setNombre(dto.nombre());
 		entity.setCorreo(dto.correo());
-		entity.setRolSistema(dto.rolSistema());
+		entity.setRolSistema(dto.rolSistema() != null ? dto.rolSistema() : RolSistema.ESTUDIANTE);
 		entity.setActivo(true);
 		return entity;
 	}

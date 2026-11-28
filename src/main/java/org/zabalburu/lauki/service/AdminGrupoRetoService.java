@@ -12,6 +12,7 @@ import org.zabalburu.lauki.domain.Fase;
 import org.zabalburu.lauki.domain.Grupo;
 import org.zabalburu.lauki.domain.MiembroGrupo;
 import org.zabalburu.lauki.domain.Reto;
+import org.zabalburu.lauki.domain.Tarea;
 import org.zabalburu.lauki.domain.Usuario;
 import org.zabalburu.lauki.domain.enums.EstadoReto;
 import org.zabalburu.lauki.domain.enums.RolEnGrupo;
@@ -26,6 +27,7 @@ import org.zabalburu.lauki.repository.FaseRepository;
 import org.zabalburu.lauki.repository.GrupoRepository;
 import org.zabalburu.lauki.repository.MiembroGrupoRepository;
 import org.zabalburu.lauki.repository.RetoRepository;
+import org.zabalburu.lauki.repository.TareaRepository;
 import org.zabalburu.lauki.repository.UsuarioRepository;
 
 @Service
@@ -36,6 +38,7 @@ public class AdminGrupoRetoService {
 	private final UsuarioRepository usuarioRepository;
 	private final GrupoRepository grupoRepository;
 	private final MiembroGrupoRepository miembroGrupoRepository;
+	private final TareaRepository tareaRepository;
 	
 	@Autowired
 	public AdminGrupoRetoService(
@@ -44,7 +47,8 @@ public class AdminGrupoRetoService {
 		CursoRepository cursoRepository,
 		UsuarioRepository usuarioRepository,
 		GrupoRepository grupoRepository,
-		MiembroGrupoRepository miembroGrupoRepository) {
+		MiembroGrupoRepository miembroGrupoRepository,
+		TareaRepository tareaRepository) {
 		
 		this.retoRepository = retoRepository;
 		this.faseRepository = faseRepository;
@@ -52,6 +56,7 @@ public class AdminGrupoRetoService {
 		this.usuarioRepository = usuarioRepository;
 		this.grupoRepository = grupoRepository;
 		this.miembroGrupoRepository = miembroGrupoRepository;
+		this.tareaRepository = tareaRepository;
 	}
 	
 	@Transactional(readOnly = true)
@@ -79,10 +84,93 @@ public class AdminGrupoRetoService {
 		Reto nuevoReto = new Reto();
 		nuevoReto.setCurso(curso);
 		nuevoReto.setNombre(NombreLimpio);
-		nuevoReto.setDescripcion(descripcion);
+		nuevoReto.setDescripcion(descripcion != null ? descripcion.trim() : "");
 		nuevoReto.setEstadoReto(EstadoReto.ACTIVO);
 		
 		return retoRepository.save(nuevoReto);
+	}
+
+	@Transactional
+	public Reto crearReto(Integer idCurso, String nombre, String descripcion, Integer idGrupo) {
+		Reto nuevoReto = crearReto(idCurso, nombre, descripcion);
+		if (idGrupo != null && idGrupo > 0) {
+			grupoRepository.findById(idGrupo).ifPresent(g -> {
+				g.setReto(nuevoReto);
+				grupoRepository.save(g);
+			});
+		}
+		return nuevoReto;
+	}
+
+	@Transactional
+	public Reto editarReto(Integer idReto, Integer idCurso, String nombre, String descripcion) {
+		Reto reto = retoRepository.findById(idReto)
+				.orElseThrow(() -> new RecursoNoEncontradoException(Reto.class, idReto));
+
+		if (idCurso != null) {
+			Curso curso = cursoRepository.findById(idCurso)
+					.orElseThrow(() -> new RecursoNoEncontradoException(Curso.class, idCurso));
+			reto.setCurso(curso);
+		}
+
+		String nombreLimpio = (nombre != null) ? nombre.trim() : "";
+		if (!nombreLimpio.isBlank()) {
+			Integer cursoId = reto.getCurso().getId();
+			if (!reto.getNombre().equalsIgnoreCase(nombreLimpio) && retoRepository.existsByNombreAndCurso_Id(nombreLimpio, cursoId)) {
+				throw new RecursoDuplicadoException(Reto.class, "nombre", nombreLimpio);
+			}
+			reto.setNombre(nombreLimpio);
+		}
+
+		if (descripcion != null) {
+			reto.setDescripcion(descripcion.trim());
+		}
+
+		return retoRepository.save(reto);
+	}
+
+	@Transactional
+	public Reto editarReto(Integer idReto, Integer idCurso, String nombre, String descripcion, Integer idGrupo) {
+		Reto reto = retoRepository.findById(idReto)
+				.orElseThrow(() -> new RecursoNoEncontradoException(Reto.class, idReto));
+
+		if (idCurso != null) {
+			Curso curso = cursoRepository.findById(idCurso)
+					.orElseThrow(() -> new RecursoNoEncontradoException(Curso.class, idCurso));
+			reto.setCurso(curso);
+		}
+
+		String nombreLimpio = (nombre != null) ? nombre.trim() : "";
+		if (!nombreLimpio.isBlank()) {
+			Integer cursoId = reto.getCurso().getId();
+			if (!reto.getNombre().equalsIgnoreCase(nombreLimpio) && retoRepository.existsByNombreAndCurso_Id(nombreLimpio, cursoId)) {
+				throw new RecursoDuplicadoException(Reto.class, "nombre", nombreLimpio);
+			}
+			reto.setNombre(nombreLimpio);
+		}
+
+		if (descripcion != null) {
+			reto.setDescripcion(descripcion.trim());
+		}
+
+		Reto guardado = retoRepository.save(reto);
+
+		List<Grupo> gruposAsignados = grupoRepository.findAllByReto_Id(idReto);
+		for (Grupo g : gruposAsignados) {
+			if (idGrupo == null || !g.getId().equals(idGrupo)) {
+				g.setReto(null);
+				grupoRepository.save(g);
+			}
+		}
+
+		if (idGrupo != null && idGrupo > 0) {
+			Grupo grupo = grupoRepository.findById(idGrupo)
+					.orElseThrow(() -> new RecursoNoEncontradoException(Grupo.class, idGrupo));
+			grupo.setReto(guardado);
+			grupoRepository.save(grupo);
+		}
+
+		return guardado;
 	}
 	
 	@Transactional
@@ -204,5 +292,27 @@ public class AdminGrupoRetoService {
 	    }
 	    return miembroGrupoRepository.findAllByGrupo_Id(idGrupo);
 	}
-	
+
+	@Transactional
+	public void eliminarGrupo(Integer idGrupo) {
+	    Grupo grupo = grupoRepository.findById(idGrupo)
+	            .orElseThrow(() -> new RecursoNoEncontradoException(Grupo.class, idGrupo));
+
+	    List<MiembroGrupo> miembros = miembroGrupoRepository.findAllByGrupo_Id(idGrupo);
+	    if (!miembros.isEmpty()) {
+	        miembroGrupoRepository.deleteAll(miembros);
+	    }
+
+	    List<Tarea> tareas = tareaRepository.findAllByFase_Grupo_Id(idGrupo);
+	    if (!tareas.isEmpty()) {
+	        tareaRepository.deleteAll(tareas);
+	    }
+
+	    List<Fase> fases = faseRepository.findAllByGrupo_IdOrderByOrdenAsc(idGrupo);
+	    if (!fases.isEmpty()) {
+	        faseRepository.deleteAll(fases);
+	    }
+
+	    grupoRepository.delete(grupo);
+	}
 }

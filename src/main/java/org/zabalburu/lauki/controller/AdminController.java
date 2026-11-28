@@ -1,5 +1,9 @@
 package org.zabalburu.lauki.controller;
 
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -7,6 +11,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.zabalburu.lauki.domain.Curso;
+import org.zabalburu.lauki.domain.Grupo;
+import org.zabalburu.lauki.domain.MiembroGrupo;
+import org.zabalburu.lauki.domain.Reto;
+import org.zabalburu.lauki.domain.Usuario;
 import org.zabalburu.lauki.domain.enums.RolSistema;
 import org.zabalburu.lauki.dto.request.CrearUsuarioRequest;
 import org.zabalburu.lauki.service.AdminCursoUsuarioService;
@@ -64,36 +74,113 @@ public class AdminController {
 	@PostMapping("/admin/usuarios")
 	public String crearUsuario(
 	        @RequestParam String nombre,
-	        @RequestParam String email,
-	        @RequestParam String password,
-	        @RequestParam Integer cursoId) {
+	        @RequestParam(name = "email", required = false) String email,
+	        @RequestParam(name = "correo", required = false) String correo,
+	        @RequestParam(name = "password", required = false) String password,
+	        @RequestParam(name = "contrasena", required = false) String contrasena,
+	        @RequestParam(name = "cursoId", required = false) Integer cursoId,
+	        @RequestParam(name = "idCurso", required = false) Integer idCurso) {
+
+	    String emailFinal = (email != null && !email.isBlank()) ? email : correo;
+	    String passFinal = (password != null && !password.isBlank()) ? password : contrasena;
+	    Integer cursoFinal = (cursoId != null) ? cursoId : idCurso;
 
 	    CrearUsuarioRequest request = new CrearUsuarioRequest(
-	            cursoId,
-	    		nombre,
-	            email,
-	            password,
+	            cursoFinal,
+	            nombre,
+	            emailFinal,
+	            passFinal,
 	            RolSistema.ESTUDIANTE
 	    );
 
 	    adminCursoUsuarioService.crearUsuario(request);
 	    return "redirect:/admin/usuarios";
 	}
+
+	@PostMapping("/admin/usuarios/editar")
+	public String editarUsuario(
+	        @RequestParam Integer id,
+	        @RequestParam String nombre,
+	        @RequestParam(name = "correo", required = false) String correo,
+	        @RequestParam(name = "email", required = false) String email,
+	        @RequestParam(name = "contrasena", required = false) String contrasena,
+	        @RequestParam(name = "password", required = false) String password,
+	        @RequestParam(name = "cursoId", required = false) Integer cursoId,
+	        @RequestParam(name = "idCurso", required = false) Integer idCurso,
+	        @RequestParam(name = "rolSistema", required = false) RolSistema rolSistema,
+	        @RequestParam(name = "activo", required = false, defaultValue = "true") Boolean activo) {
+
+	    String emailFinal = (correo != null && !correo.isBlank()) ? correo : email;
+	    String passFinal = (contrasena != null && !contrasena.isBlank()) ? contrasena : password;
+	    Integer cursoFinal = (cursoId != null) ? cursoId : idCurso;
+
+	    adminCursoUsuarioService.editarUsuario(id, nombre, emailFinal, passFinal, cursoFinal, rolSistema, activo);
+	    return "redirect:/admin/usuarios";
+	}
+
+	@PostMapping("/admin/usuarios/{id}/estado")
+	public String cambiarEstadoUsuario(@PathVariable Integer id) {
+	    adminCursoUsuarioService.cambiarEstadoUsuario(id);
+	    return "redirect:/admin/usuarios";
+	}
 	
 	@GetMapping("/admin/retos")
 	public String listarRetos(Model model) {
 	    model.addAttribute("seccionActiva", "retos");
-	    model.addAttribute("retos", adminGrupoRetoService.listarTodosLosRetos());
+	    List<Reto> retos = adminGrupoRetoService.listarTodosLosRetos();
+	    List<Grupo> grupos = adminGrupoRetoService.listarTodosLosGrupos();
+	    model.addAttribute("retos", retos);
 	    model.addAttribute("cursos", adminCursoUsuarioService.listarTodosLosCursosActivos());
+	    model.addAttribute("grupos", grupos);
+
+	    Map<Integer, List<Grupo>> gruposPorReto = grupos.stream()
+	            .filter(g -> g.getReto() != null && g.getReto().getId() != null)
+	            .collect(Collectors.groupingBy(g -> g.getReto().getId()));
+	    model.addAttribute("gruposPorReto", gruposPorReto);
 	    return "admin/retos";
 	}
 
 	@PostMapping("/admin/retos")
 	public String crearReto(
-	        @RequestParam Integer cursoId,
+	        @RequestParam(name = "cursoId", required = false) Integer cursoId,
+	        @RequestParam(name = "idCurso", required = false) Integer idCurso,
 	        @RequestParam String nombre,
-	        @RequestParam String descripcion) {
-	    adminGrupoRetoService.crearReto(cursoId, nombre, descripcion);
+	        @RequestParam(required = false, defaultValue = "") String descripcion) {
+
+	    Integer cursoFinal = cursoId != null ? cursoId : idCurso;
+
+	    if (cursoFinal == null) {
+	        List<Curso> activos = adminCursoUsuarioService.listarTodosLosCursosActivos();
+	        if (!activos.isEmpty()) {
+	            cursoFinal = activos.get(0).getId();
+	        }
+	    }
+
+	    if (cursoFinal != null && nombre != null && !nombre.isBlank()) {
+	        try {
+	            adminGrupoRetoService.crearReto(cursoFinal, nombre.trim(), descripcion);
+	        } catch (Exception e) {
+	        }
+	    }
+	    return "redirect:/admin/retos";
+	}
+
+	@PostMapping("/admin/retos/editar")
+	public String editarReto(
+	        @RequestParam Integer id,
+	        @RequestParam String nombre,
+	        @RequestParam(required = false, defaultValue = "") String descripcion,
+	        @RequestParam(name = "cursoId", required = false) Integer cursoId,
+	        @RequestParam(name = "idCurso", required = false) Integer idCurso) {
+
+	    Integer cursoFinal = cursoId != null ? cursoId : idCurso;
+
+	    if (id != null && nombre != null && !nombre.isBlank()) {
+	        try {
+	            adminGrupoRetoService.editarReto(id, cursoFinal, nombre.trim(), descripcion);
+	        } catch (Exception e) {
+	        }
+	    }
 	    return "redirect:/admin/retos";
 	}
 
@@ -106,25 +193,104 @@ public class AdminController {
 	@GetMapping("/admin/grupos")
 	public String listarGrupos(Model model) {
 	    model.addAttribute("seccionActiva", "grupos");
-	    model.addAttribute("grupos", adminGrupoRetoService.listarTodosLosGrupos());
-	    model.addAttribute("retos", adminGrupoRetoService.listarTodosLosRetos());
-	    model.addAttribute("alumnosDisponibles", adminCursoUsuarioService.listarTodosLosUsuariosActivos());
+	    List<Grupo> grupos = adminGrupoRetoService.listarTodosLosGrupos();
+	    List<Curso> cursos = adminCursoUsuarioService.listarTodosLosCursosActivos();
+	    List<Reto> retos = adminGrupoRetoService.listarTodosLosRetos();
+	    List<Usuario> alumnos = adminCursoUsuarioService.listarTodosLosUsuariosActivos();
+
+	    model.addAttribute("grupos", grupos);
+	    model.addAttribute("retos", retos);
+	    model.addAttribute("cursos", cursos);
+	    model.addAttribute("alumnosDisponibles", alumnos);
+
+	    Map<Integer, List<Grupo>> gruposPorCurso = cursos.stream()
+	            .collect(Collectors.toMap(
+	                    Curso::getId,
+	                    c -> grupos.stream()
+	                            .filter(g -> g.getReto() != null && g.getReto().getCurso() != null && g.getReto().getCurso().getId().equals(c.getId()))
+	                            .collect(Collectors.toList())
+	            ));
+	    model.addAttribute("gruposPorCurso", gruposPorCurso);
+
+	    Map<Integer, List<Reto>> retosPorCurso = cursos.stream()
+	            .collect(Collectors.toMap(
+	                    Curso::getId,
+	                    c -> retos.stream()
+	                            .filter(r -> r.getCurso() != null && r.getCurso().getId().equals(c.getId()))
+	                            .collect(Collectors.toList())
+	            ));
+	    model.addAttribute("retosPorCurso", retosPorCurso);
+
+	    Map<Integer, List<Usuario>> alumnosPorCurso = cursos.stream()
+	            .collect(Collectors.toMap(
+	                    Curso::getId,
+	                    c -> alumnos.stream()
+	                            .filter(u -> u.getCurso() != null && u.getCurso().getId().equals(c.getId()))
+	                            .collect(Collectors.toList())
+	            ));
+	    model.addAttribute("alumnosPorCurso", alumnosPorCurso);
+
+	    List<Grupo> gruposSinCurso = grupos.stream()
+	            .filter(g -> g.getReto() == null || g.getReto().getCurso() == null)
+	            .collect(Collectors.toList());
+	    model.addAttribute("gruposSinCurso", gruposSinCurso);
+
+	    Map<Integer, List<MiembroGrupo>> miembrosPorGrupo = grupos.stream()
+	            .collect(Collectors.toMap(
+	                    Grupo::getId,
+	                    g -> adminGrupoRetoService.listarMiembrosPorGrupo(g.getId())
+	            ));
+	    model.addAttribute("miembrosPorGrupo", miembrosPorGrupo);
 	    return "admin/grupos";
 	}
 
 	@PostMapping("/admin/grupos")
 	public String crearGrupo(
-	        @RequestParam Integer retoId,
+	        @RequestParam(name = "retoId", required = false) Integer retoId,
 	        @RequestParam String nombre) {
-	    adminGrupoRetoService.crearGrupo(retoId, nombre);
+	    if (retoId != null && nombre != null && !nombre.isBlank()) {
+	        adminGrupoRetoService.crearGrupo(retoId, nombre.trim());
+	    }
 	    return "redirect:/admin/grupos";
 	}
 
 	@PostMapping("/admin/grupos/{id}/miembros")
 	public String asignarMiembroAGrupo(
 	        @PathVariable Integer id,
-	        @RequestParam Integer usuarioId) {
-	    adminGrupoRetoService.asignarMiembroAGrupo(id, usuarioId);
+	        @RequestParam(name = "usuarioId", required = false) Integer usuarioId,
+	        RedirectAttributes redirectAttributes) {
+	    if (usuarioId != null) {
+	        try {
+	            adminGrupoRetoService.asignarMiembroAGrupo(id, usuarioId);
+	        } catch (Exception e) {
+	            redirectAttributes.addFlashAttribute("error", e.getMessage());
+	        }
+	    }
+	    return "redirect:/admin/grupos";
+	}
+
+	@PostMapping("/admin/grupos/{idGrupo}/miembros/{idUsuario}/eliminar")
+	public String eliminarMiembroDeGrupo(
+	        @PathVariable Integer idGrupo,
+	        @PathVariable Integer idUsuario,
+	        RedirectAttributes redirectAttributes) {
+	    try {
+	        adminGrupoRetoService.eliminarMiembroDeGrupo(idGrupo, idUsuario);
+	    } catch (Exception e) {
+	        redirectAttributes.addFlashAttribute("error", e.getMessage());
+	    }
+	    return "redirect:/admin/grupos";
+	}
+
+	@PostMapping("/admin/grupos/{id}/eliminar")
+	public String eliminarGrupo(
+	        @PathVariable Integer id,
+	        RedirectAttributes redirectAttributes) {
+	    try {
+	        adminGrupoRetoService.eliminarGrupo(id);
+	    } catch (Exception e) {
+	        redirectAttributes.addFlashAttribute("error", e.getMessage());
+	    }
 	    return "redirect:/admin/grupos";
 	}
 }

@@ -138,7 +138,6 @@
                  ========================================================================= -->
             <div layout:fragment="content">
 
-                <!-- Cabecera con título a la izquierda y botón + Nuevo Grupo a la derecha -->
                 <header class="page-header d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
                     <div>
                         <p class="font-mono text-uppercase m-0" style="color: var(--color-text-secondary); font-size: 12px; letter-spacing: 0.05em;">
@@ -148,122 +147,207 @@
                             Gestión de Grupos
                         </h1>
                     </div>
-
-                    <button type="button" class="btn--primary" data-modal-open="modal-nuevo-grupo">
-                        <i class="bi bi-plus-lg"></i>
-                        <span>Nuevo Grupo</span>
-                    </button>
                 </header>
 
-                <!-- =========================================================================
-                     BACKEND (AdminController.java & Grupo.java): REJILLA DE GRUPOS
-                     - Iterar cada tarjeta con th:each="grupo : ${grupos}".
-                     - Nombre del grupo: th:text="${grupo.nombre}"
-                     - Curso asociado: th:text="${grupo.curso != null ? grupo.curso.nombre : 'Sin curso'}"
-                     - Contador de miembros: th:text="${#numbers.formatInteger(#lists.size(grupo.miembros), 2) + ' MIEMBROS'}"
-                     - Lista de miembros: iterar <li class="group-member" th:each="miembro : ${grupo.miembros}">
-                     - Formulario añadir alumno: th:action="@{/admin/grupos/{id}/miembros(id=${grupo.id})}"
-                     ========================================================================= -->
-                <section class="group-grid" aria-label="Listado de grupos">
+                <div class="alert alert-danger d-flex align-items-center mb-4" role="alert" th:if="${error != null}">
+                    <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                    <div th:text="${error}">Error al realizar la operación.</div>
+                </div>
 
-                    <!-- TARJETA 1 (Ejemplo visual - reemplazar por th:each="grupo : ${grupos}") -->
-                    <article class="group-card">
-                        <div class="group-card__header">
-                            <div>
-                                <h2 class="group-card__title">Equipo Alfa</h2>
-                                <p class="group-card__course">1º DAW</p>
+                <div class="courses-groups-list" aria-label="Listado de grupos por curso">
+
+                    <div class="card border mb-3 overflow-hidden course-group-card" 
+                         th:each="curso : ${cursos}"
+                         th:data-curso-id="${curso.id}"
+                         style="background-color: var(--color-bg-surface); border-color: var(--color-border-subtle); border-radius: 14px;">
+
+                        <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-3 course-accordion-header"
+                             role="button"
+                             style="cursor: pointer; user-select: none;"
+                             data-bs-toggle="collapse"
+                             th:data-bs-target="'#curso-grupos-' + ${curso.id}"
+                             aria-expanded="false"
+                             th:aria-controls="'curso-grupos-' + ${curso.id}">
+
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="bi bi-chevron-right course-accordion-chevron" style="font-size: 14px; color: var(--color-text-secondary); transition: transform 0.2s ease;"></i>
+                                <div>
+                                    <h2 class="font-display fw-bold m-0" style="font-size: 18px; color: var(--color-text-primary);" th:text="${curso.nombre}">1º DAW</h2>
+                                    <span class="font-mono" style="font-size: 12px; color: var(--color-text-secondary);" th:text="${curso.periodoAcademico}">2024-2025</span>
+                                </div>
+                                <span class="badge rounded-pill ms-2"
+                                      data-group-count-badge
+                                      style="background-color: var(--color-bg-base); color: var(--color-text-primary); border: 1px solid var(--color-border-subtle); font-size: 12px; font-weight: 500;">
+                                    0 Grupos
+                                </span>
                             </div>
-                            <span class="group-card__count">02 Miembros</span>
+
+                            <div class="d-flex align-items-center gap-2" onclick="event.stopPropagation()">
+                                <button type="button" 
+                                        class="btn--primary"
+                                        style="padding: 7px 16px; font-size: 13px;"
+                                        data-action="abrir-modal-nuevo-grupo-curso"
+                                        th:data-curso-id="${curso.id}"
+                                        th:data-curso-nombre="${curso.nombre}">
+                                    <i class="bi bi-plus-lg"></i>
+                                    <span>Nuevo Grupo</span>
+                                </button>
+                            </div>
                         </div>
 
-                        <ul class="group-card__members">
-                            <li class="group-member">
-                                <span class="group-member__avatar">M</span>
-                                <span>Marta Ruiz</span>
-                            </li>
-                            <li class="group-member">
-                                <span class="group-member__avatar">P</span>
-                                <span>Pablo Gómez</span>
-                            </li>
-                        </ul>
+                        <div th:id="'curso-grupos-' + ${curso.id}" class="collapse">
+                            <div class="p-3 pt-0 border-top" style="border-color: var(--color-border-subtle) !important;">
 
-                        <form action="#" method="post" class="group-card__form">
-                            <div class="lauki-select flex-grow-1" data-custom-select>
-                                <!-- BACKEND: Poblar con alumnos disponibles th:each="alumno : ${alumnosDisponibles}" -->
-                                <select name="usuarioId" class="d-none" required>
-                                    <option value="" selected disabled>Añadir alumno...</option>
-                                    <option value="3">Lucía Torres</option>
-                                    <option value="4">Diego Marín</option>
-                                    <option value="5">Sara Núñez</option>
-                                </select>
+                                <section class="group-grid mt-3" aria-label="Grupos del curso">
 
-                                <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
-                                    <span class="lauki-select__value is-placeholder">Añadir alumno...</span>
-                                    <i class="bi bi-chevron-down lauki-select__arrow"></i>
-                                </button>
+                                    <th:block th:each="grupo : ${grupos}">
+                                        <article class="group-card" 
+                                                 th:if="${grupo.reto != null and grupo.reto.curso != null and (grupo.reto.curso.id == curso.id or #strings.toString(grupo.reto.curso.id) == #strings.toString(curso.id))}"
+                                                 th:with="retoFinalizado=${grupo.reto != null and (grupo.reto.estadoReto?.name() == 'FINALIZADO' or #strings.toString(grupo.reto.estadoReto) == 'FINALIZADO')}">
+                                            <div class="group-card__header">
+                                                <div>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <h3 class="group-card__title" th:text="${grupo.nombre}">Equipo Alfa</h3>
+                                                        <span class="badge rounded-pill" 
+                                                              th:if="${retoFinalizado}"
+                                                              style="background-color: var(--color-bg-base); color: var(--color-text-secondary); border: 1px solid var(--color-border-subtle); font-size: 10px; font-weight: 600;">
+                                                            FINALIZADO
+                                                        </span>
+                                                    </div>
+                                                    <p class="group-card__course" th:text="${grupo.reto.nombre}">Reto 01</p>
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="group-card__count" 
+                                                          th:text="${(miembrosPorGrupo != null && miembrosPorGrupo[grupo.id] != null ? miembrosPorGrupo[grupo.id].size() : (miembrosPorGrupo != null && miembrosPorGrupo.get(grupo.id) != null ? miembrosPorGrupo.get(grupo.id).size() : 0)) + ' Miembros'}">02 Miembros</span>
+                                                    <form th:action="@{/admin/grupos/{id}/eliminar(id=${grupo.id})}" method="post" class="d-inline m-0"
+                                                          onsubmit="return confirm('¿Seguro que deseas eliminar este grupo? Se desasignarán sus miembros y fases.');">
+                                                        <button type="submit" class="btn p-0 text-danger border-0 bg-transparent ms-1" title="Eliminar grupo" style="font-size: 14px; line-height: 1;">
+                                                            <i class="bi bi-trash3"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </div>
 
-                                <ul class="lauki-select__menu d-none" role="listbox"></ul>
+                                            <ul class="group-card__members">
+                                                <li class="group-member" th:each="m : ${miembrosPorGrupo != null ? (miembrosPorGrupo[grupo.id] != null ? miembrosPorGrupo[grupo.id] : miembrosPorGrupo.get(grupo.id)) : null}">
+                                                    <span class="group-member__avatar" th:text="${#strings.substring(m.usuario.nombre, 0, 1).toUpperCase()}">M</span>
+                                                    <span th:text="${m.usuario.nombre}">Marta Ruiz</span>
+                                                    <form th:action="@{/admin/grupos/{idGrupo}/miembros/{idUsuario}/eliminar(idGrupo=${grupo.id}, idUsuario=${m.usuario.id})}" method="post" class="d-inline ms-auto" th:if="${!retoFinalizado}">
+                                                        <button type="submit" class="btn p-0 text-danger border-0 bg-transparent" title="Eliminar del grupo" style="font-size: 13px; line-height: 1;">
+                                                            <i class="bi bi-x-circle"></i>
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                                <li class="text-muted small ps-2 py-2" th:if="${miembrosPorGrupo == null || (miembrosPorGrupo[grupo.id] == null && miembrosPorGrupo.get(grupo.id) == null) || (miembrosPorGrupo[grupo.id] != null && miembrosPorGrupo[grupo.id].isEmpty())}">
+                                                    Sin alumnos asignados
+                                                </li>
+                                            </ul>
+
+                                            <form action="#" th:action="@{/admin/grupos/{id}/miembros(id=${grupo.id})}" method="post" class="group-card__form d-flex gap-2" th:if="${!retoFinalizado}">
+                                                <select name="usuarioId" class="pill-input pill-input--plain flex-grow-1" required>
+                                                    <option value="" selected disabled>Añadir alumno...</option>
+                                                    <option th:each="alumno : ${alumnosDisponibles}"
+                                                            th:if="${alumno.curso != null and (alumno.curso.id == curso.id or #strings.toString(alumno.curso.id) == #strings.toString(curso.id))}"
+                                                            th:value="${alumno.id}"
+                                                            th:text="${alumno.nombre}">Lucía Torres</option>
+                                                </select>
+                                                <button type="submit" class="btn--card-add">
+                                                    Añadir
+                                                </button>
+                                            </form>
+
+                                            <div class="py-2 text-center text-muted small" th:if="${retoFinalizado}" style="font-size: 12px; background: var(--color-bg-base); border-radius: 8px; border: 1px dashed var(--color-border-subtle);">
+                                                <i class="bi bi-lock me-1"></i> Reto finalizado (grupo cerrado)
+                                            </div>
+                                        </article>
+                                    </th:block>
+
+                                </section>
+
+                                <div class="py-4 text-center text-muted empty-state-grupos d-none">
+                                    <i class="bi bi-people fs-2 d-block mb-2 text-secondary"></i>
+                                    <p class="mb-1 fw-medium">No hay grupos creados en este curso todavía.</p>
+                                    <p class="small mb-0">Usa el botón "+ Nuevo Grupo" para añadir el primer grupo.</p>
+                                </div>
+
                             </div>
+                        </div>
+                    </div>
 
-                            <button type="submit" class="btn--card-add">
-                                Añadir
-                            </button>
-                        </form>
-                    </article>
+                    <div class="card border mb-3 overflow-hidden d-none" 
+                         id="seccion-grupos-sin-curso"
+                         style="background-color: var(--color-bg-surface); border-color: var(--color-border-subtle); border-radius: 14px;">
 
-                    <!-- TARJETA 2 (Ejemplo visual - eliminar al conectar th:each) -->
-                    <article class="group-card">
-                        <div class="group-card__header">
-                            <div>
-                                <h2 class="group-card__title">Equipo Beta</h2>
-                                <p class="group-card__course">2º DAW</p>
+                        <div class="p-3 d-flex align-items-center justify-content-between course-accordion-header"
+                             role="button"
+                             style="cursor: pointer; user-select: none;"
+                             data-bs-toggle="collapse"
+                             data-bs-target="#curso-grupos-sin-curso"
+                             aria-expanded="false">
+
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="bi bi-chevron-right course-accordion-chevron" style="font-size: 14px; color: var(--color-text-secondary); transition: transform 0.2s ease;"></i>
+                                <div>
+                                    <h2 class="font-display fw-bold m-0 text-secondary" style="font-size: 18px;">Otros grupos / Sin reto asignado</h2>
+                                    <span class="font-mono text-muted" style="font-size: 12px;">Grupos pendientes de asociar a un reto</span>
+                                </div>
+                                <span class="badge rounded-pill bg-light text-dark border ms-2" data-sin-curso-count>0 Grupos</span>
                             </div>
-                            <span class="group-card__count">01 Miembros</span>
                         </div>
 
-                        <ul class="group-card__members">
-                            <li class="group-member">
-                                <span class="group-member__avatar">L</span>
-                                <span>Lucía Torres</span>
-                            </li>
-                        </ul>
-
-                        <form action="#" method="post" class="group-card__form">
-                            <div class="lauki-select flex-grow-1" data-custom-select>
-                                <select name="usuarioId" class="d-none" required>
-                                    <option value="" selected disabled>Añadir alumno...</option>
-                                    <option value="1">Marta Ruiz</option>
-                                    <option value="2">Pablo Gómez</option>
-                                    <option value="4">Diego Marín</option>
-                                    <option value="5">Sara Núñez</option>
-                                </select>
-
-                                <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
-                                    <span class="lauki-select__value is-placeholder">Añadir alumno...</span>
-                                    <i class="bi bi-chevron-down lauki-select__arrow"></i>
-                                </button>
-
-                                <ul class="lauki-select__menu d-none" role="listbox"></ul>
+                        <div id="curso-grupos-sin-curso" class="collapse">
+                            <div class="p-3 pt-0 border-top" style="border-color: var(--color-border-subtle) !important;">
+                                <section class="group-grid mt-3">
+                                    <th:block th:each="grupo : ${grupos}">
+                                        <article class="group-card group-card--sin-curso" th:if="${grupo.reto == null or grupo.reto.curso == null}">
+                                            <div class="group-card__header">
+                                                <div>
+                                                    <h3 class="group-card__title" th:text="${grupo.nombre}">Equipo</h3>
+                                                    <p class="group-card__course" style="color: var(--color-accent);">Sin reto asignado</p>
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="group-card__count" 
+                                                          th:text="${(miembrosPorGrupo != null && miembrosPorGrupo[grupo.id] != null ? miembrosPorGrupo[grupo.id].size() : (miembrosPorGrupo != null && miembrosPorGrupo.get(grupo.id) != null ? miembrosPorGrupo.get(grupo.id).size() : 0)) + ' Miembros'}">0 Miembros</span>
+                                                    <form th:action="@{/admin/grupos/{id}/eliminar(id=${grupo.id})}" method="post" class="d-inline m-0"
+                                                          onsubmit="return confirm('¿Seguro que deseas eliminar este grupo? Se desasignarán sus miembros y fases.');">
+                                                        <button type="submit" class="btn p-0 text-danger border-0 bg-transparent ms-1" title="Eliminar grupo" style="font-size: 14px; line-height: 1;">
+                                                            <i class="bi bi-trash3"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                            <ul class="group-card__members">
+                                                <li class="group-member" th:each="m : ${miembrosPorGrupo != null ? (miembrosPorGrupo[grupo.id] != null ? miembrosPorGrupo[grupo.id] : miembrosPorGrupo.get(grupo.id)) : null}">
+                                                    <span class="group-member__avatar" th:text="${#strings.substring(m.usuario.nombre, 0, 1).toUpperCase()}">M</span>
+                                                    <span th:text="${m.usuario.nombre}">Usuario</span>
+                                                </li>
+                                                <li class="text-muted small ps-2 py-2" th:if="${miembrosPorGrupo == null || (miembrosPorGrupo[grupo.id] == null && miembrosPorGrupo.get(grupo.id) == null) || (miembrosPorGrupo[grupo.id] != null && miembrosPorGrupo[grupo.id].isEmpty())}">
+                                                    Sin alumnos asignados
+                                                </li>
+                                            </ul>
+                                        </article>
+                                    </th:block>
+                                </section>
                             </div>
+                        </div>
+                    </div>
 
-                            <button type="submit" class="btn--card-add">
-                                Añadir
-                            </button>
-                        </form>
-                    </article>
+                    <div class="col-12 py-5 text-center text-muted" th:if="${cursos == null || cursos.isEmpty()}">
+                        <i class="bi bi-book fs-1 d-block mb-2 text-secondary"></i>
+                        <p class="mb-0">No hay cursos activos disponibles.</p>
+                        <p class="small">Crea o activa un curso antes de crear grupos.</p>
+                    </div>
 
-                </section>
+                </div>
 
-                <!-- =========================================================================
-                     MODAL: NUEVO GRUPO
-                     BACKEND (AdminController.java & Grupo.java):
-                     - Añadir th:action="@{/admin/grupos}" (ajustar al @PostMapping correspondiente).
-                     - Atributos name="nombre" y name="cursoId".
-                     ========================================================================= -->
+                <!-- MODAL: NUEVO GRUPO -->
                 <div class="modal-overlay d-none" id="modal-nuevo-grupo" role="dialog" aria-modal="true" aria-labelledby="modal-grupo-title">
                     <div class="modal-card">
                         <div class="modal-card__header">
-                            <h2 id="modal-grupo-title" class="modal-card__title">Nuevo Grupo</h2>
+                            <div>
+                                <h2 id="modal-grupo-title" class="modal-card__title">Nuevo Grupo</h2>
+                                <span id="modal-grupo-curso-badge" class="badge rounded-pill mt-1" style="background-color: var(--color-bg-base); color: var(--color-accent); border: 1px solid var(--color-border-subtle); font-size: 12px; font-weight: 600;">Curso</span>
+                            </div>
                             <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar modal">
                                 <i class="bi bi-x-lg"></i>
                             </button>
@@ -271,7 +355,6 @@
 
                         <form action="#" th:action="@{/admin/grupos}" method="post">
 
-                            <!-- Campo 1: Nombre del grupo -->
                             <div class="mb-3">
                                 <label for="grupo-nombre" class="login-label">Nombre del grupo</label>
                                 <input type="text"
@@ -282,25 +365,17 @@
                                        required>
                             </div>
 
-                            <!-- Campo 2: Curso -->
                             <div class="mb-4">
-                                <label for="grupo-curso" class="login-label">Curso</label>
-                                <div class="lauki-select" data-custom-select>
-                                    <!-- BACKEND (Curso.java): Poblar opciones con th:each="curso : ${cursos}"
-                                         th:value="${curso.id}" th:text="${curso.nombre}" -->
-                                    <select id="grupo-curso" name="cursoId" class="d-none" required>
-                                        <option value="" selected disabled>Selecciona un curso</option>
-                                        <option value="1">1º DAW</option>
-                                        <option value="2">2º DAW</option>
-                                        <option value="3">1º DAM</option>
-                                    </select>
-
-                                    <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
-                                        <span class="lauki-select__value is-placeholder">Selecciona un curso</span>
-                                        <i class="bi bi-chevron-down lauki-select__arrow"></i>
-                                    </button>
-
-                                    <ul class="lauki-select__menu d-none" role="listbox"></ul>
+                                <label for="grupo-reto" class="login-label">Reto Asociado</label>
+                                <select id="grupo-reto" name="retoId" class="pill-input pill-input--plain" required>
+                                    <option value="" selected disabled>Selecciona un reto</option>
+                                    <option th:each="reto : ${retos}"
+                                            th:value="${reto.id}"
+                                            th:data-curso-id="${reto.curso != null ? reto.curso.id : ''}"
+                                            th:text="${reto.nombre}">Reto 01</option>
+                                </select>
+                                <div id="grupo-reto-vacio" class="small text-danger mt-2 d-none">
+                                    <i class="bi bi-exclamation-triangle me-1"></i> Este curso no tiene retos creados. Ve a Retos para crear uno primero.
                                 </div>
                             </div>
 
@@ -308,7 +383,7 @@
                                 <button type="button" class="btn--ghost" data-modal-close>
                                     Cancelar
                                 </button>
-                                <button type="submit" class="btn--primary">
+                                <button type="submit" id="btn-submit-grupo" class="btn--primary">
                                     Guardar
                                 </button>
                             </div>
