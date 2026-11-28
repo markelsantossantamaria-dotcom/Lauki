@@ -292,32 +292,125 @@ document.addEventListener('DOMContentLoaded', () => {
             const idInput = document.getElementById('edit-reto-id');
             const nombreInput = document.getElementById('edit-reto-nombre');
             const descInput = document.getElementById('edit-reto-descripcion');
-            const grupoSelect = document.getElementById('edit-reto-grupo');
+            const cursoSelect = document.getElementById('edit-reto-curso');
 
             if (idInput) idInput.value = btn.getAttribute('data-reto-id') || '';
             if (nombreInput) nombreInput.value = btn.getAttribute('data-reto-nombre') || '';
             if (descInput) descInput.value = btn.getAttribute('data-reto-descripcion') || '';
+            if (cursoSelect) cursoSelect.value = btn.getAttribute('data-reto-curso-id') || '';
+        });
+    });
 
-            const grupoId = btn.getAttribute('data-reto-grupo-id');
-            if (grupoSelect && grupoId) {
-                grupoSelect.value = grupoId;
-                const wrapper = grupoSelect.closest('[data-custom-select]');
-                const triggerText = wrapper?.querySelector('.lauki-select__value');
-                const menu = wrapper?.querySelector('.lauki-select__menu');
-                const selectedIndex = grupoSelect.selectedIndex;
+    /* 8.1 GESTIÓN DE GRUPOS POR CURSO (/admin/grupos) */
+    function initGruposPorCurso() {
+        document.querySelectorAll('.course-group-card').forEach(card => {
+            const groups = card.querySelectorAll('.group-card');
+            const grid = card.querySelector('.group-grid');
+            const emptyState = card.querySelector('.empty-state-grupos');
+            const badge = card.querySelector('[data-group-count-badge]');
 
-                if (triggerText && selectedIndex >= 0) {
-                    triggerText.textContent = grupoSelect.options[selectedIndex].textContent;
-                    triggerText.classList.remove('is-placeholder');
+            if (badge) {
+                badge.textContent = `${groups.length} ${groups.length === 1 ? 'Grupo' : 'Grupos'}`;
+            }
+
+            if (groups.length === 0) {
+                if (grid) grid.classList.add('d-none');
+                if (emptyState) emptyState.classList.remove('d-none');
+            } else {
+                if (grid) grid.classList.remove('d-none');
+                if (emptyState) emptyState.classList.add('d-none');
+            }
+        });
+
+        const sinCursoSection = document.getElementById('seccion-grupos-sin-curso');
+        if (sinCursoSection) {
+            const sinCursoCards = sinCursoSection.querySelectorAll('.group-card--sin-curso');
+            const badge = sinCursoSection.querySelector('[data-sin-curso-count]');
+            if (badge) {
+                badge.textContent = `${sinCursoCards.length} ${sinCursoCards.length === 1 ? 'Grupo' : 'Grupos'}`;
+            }
+            if (sinCursoCards.length > 0) {
+                sinCursoSection.classList.remove('d-none');
+            } else {
+                sinCursoSection.classList.add('d-none');
+            }
+        }
+    }
+
+    initGruposPorCurso();
+
+    const retoSelectEl = document.getElementById('grupo-reto');
+    let listaOpcionesRetos = [];
+    if (retoSelectEl) {
+        listaOpcionesRetos = Array.from(retoSelectEl.options)
+            .filter((_, idx) => idx > 0)
+            .map(opt => ({
+                id: opt.value,
+                nombre: opt.textContent.trim(),
+                cursoId: opt.getAttribute('data-curso-id') || ''
+            }));
+    }
+
+    document.querySelectorAll('[data-action="abrir-modal-nuevo-grupo-curso"]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const cursoId = String(btn.getAttribute('data-curso-id') || '');
+            const cursoNombre = btn.getAttribute('data-curso-nombre');
+
+            const badge = document.getElementById('modal-grupo-curso-badge');
+            if (badge) {
+                badge.textContent = `Curso: ${cursoNombre}`;
+            }
+
+            const retoSelect = document.getElementById('grupo-reto');
+            const avisoVacio = document.getElementById('grupo-reto-vacio');
+            const submitBtn = document.getElementById('btn-submit-grupo');
+
+            if (retoSelect) {
+                retoSelect.innerHTML = '<option value="" selected disabled>Selecciona un reto</option>';
+                const filtrados = listaOpcionesRetos.filter(r => String(r.cursoId) === cursoId);
+
+                filtrados.forEach(r => {
+                    const opt = document.createElement('option');
+                    opt.value = r.id;
+                    opt.textContent = r.nombre;
+                    opt.setAttribute('data-curso-id', r.cursoId);
+                    retoSelect.appendChild(opt);
+                });
+
+                if (filtrados.length === 0) {
+                    if (avisoVacio) avisoVacio.classList.remove('d-none');
+                    if (submitBtn) submitBtn.disabled = true;
+                } else {
+                    if (avisoVacio) avisoVacio.classList.add('d-none');
+                    if (submitBtn) submitBtn.disabled = false;
                 }
-                if (menu) {
-                    menu.querySelectorAll('.lauki-select__option').forEach((li, idx) => {
-                        li.classList.toggle('is-selected', idx === selectedIndex);
-                        li.querySelector('i')?.classList.toggle('d-none', idx !== selectedIndex);
-                    });
+            }
+
+            const modal = document.getElementById('modal-nuevo-grupo');
+            if (modal) {
+                modal.classList.remove('d-none');
+                const nombreInput = document.getElementById('grupo-nombre');
+                if (nombreInput) {
+                    nombreInput.value = '';
+                    setTimeout(() => nombreInput.focus(), 50);
                 }
             }
         });
+    });
+
+    document.querySelectorAll('.course-accordion-header').forEach(header => {
+        const targetId = header.getAttribute('data-bs-target');
+        const collapseEl = document.querySelector(targetId);
+        const chevron = header.querySelector('.course-accordion-chevron');
+        if (collapseEl && chevron) {
+            collapseEl.addEventListener('show.bs.collapse', () => {
+                chevron.style.transform = 'rotate(90deg)';
+            });
+            collapseEl.addEventListener('hide.bs.collapse', () => {
+                chevron.style.transform = 'rotate(0deg)';
+            });
+        }
     });
 
     /* 9. TABLERO KANBAN (ROL ESTUDIANTE: Filtro de fase, Modales de tarea y Drag & Drop) */
