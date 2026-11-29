@@ -357,9 +357,21 @@ document.addEventListener('DOMContentLoaded', () => {
             const cursoId = String(btn.getAttribute('data-curso-id') || '');
             const cursoNombre = btn.getAttribute('data-curso-nombre');
 
+            const collapseEl = document.querySelector(`#curso-grupos-${cursoId}`);
+            const header = document.querySelector(`[data-bs-target="#curso-grupos-${cursoId}"]`);
+            const chevron = header?.querySelector('.course-accordion-chevron');
+
+            if (collapseEl && !collapseEl.classList.contains('show')) {
+                const bsCollapse = bootstrap.Collapse.getOrCreateInstance(collapseEl, { toggle: false });
+                bsCollapse.show();
+                if (header) header.setAttribute('aria-expanded', 'true');
+                if (chevron) chevron.style.transform = 'rotate(90deg)';
+            }
+
             const badge = document.getElementById('modal-grupo-curso-badge');
             if (badge) {
                 badge.textContent = `Curso: ${cursoNombre}`;
+                badge.setAttribute('data-active-curso-id', cursoId);
             }
 
             const retoSelect = document.getElementById('grupo-reto');
@@ -399,19 +411,76 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    localStorage.removeItem('lauki_grupos_desplegados');
+
+    const pendingOpenTarget = sessionStorage.getItem('lauki_grupos_open_on_reload');
+    if (pendingOpenTarget) {
+        sessionStorage.removeItem('lauki_grupos_open_on_reload');
+        const targetEl = document.querySelector(pendingOpenTarget);
+        if (targetEl) {
+            targetEl.classList.add('show');
+            const header = document.querySelector(`[data-bs-target="${pendingOpenTarget}"]`);
+            if (header) {
+                header.setAttribute('aria-expanded', 'true');
+                const chevron = header.querySelector('.course-accordion-chevron');
+                if (chevron) chevron.style.transform = 'rotate(90deg)';
+            }
+        }
+    }
+
     document.querySelectorAll('.course-accordion-header').forEach(header => {
         const targetId = header.getAttribute('data-bs-target');
-        const collapseEl = document.querySelector(targetId);
+        const collapseEl = targetId ? document.querySelector(targetId) : null;
         const chevron = header.querySelector('.course-accordion-chevron');
-        if (collapseEl && chevron) {
-            collapseEl.addEventListener('show.bs.collapse', () => {
-                chevron.style.transform = 'rotate(90deg)';
-            });
-            collapseEl.addEventListener('hide.bs.collapse', () => {
-                chevron.style.transform = 'rotate(0deg)';
-            });
+        if (!collapseEl) return;
+
+        header.addEventListener('click', (e) => {
+            if (e.target.closest('button') || e.target.closest('[data-action]')) {
+                return;
+            }
+            const bsCollapse = bootstrap.Collapse.getOrCreateInstance(collapseEl, { toggle: false });
+            bsCollapse.toggle();
+        });
+
+        collapseEl.addEventListener('show.bs.collapse', () => {
+            header.setAttribute('aria-expanded', 'true');
+            if (chevron) chevron.style.transform = 'rotate(90deg)';
+        });
+
+        collapseEl.addEventListener('hide.bs.collapse', () => {
+            header.setAttribute('aria-expanded', 'false');
+            if (chevron) chevron.style.transform = 'rotate(0deg)';
+        });
+    });
+
+    document.addEventListener('submit', (e) => {
+        const form = e.target;
+        const courseCard = form.closest('.course-group-card');
+        const sinCursoCard = form.closest('#seccion-grupos-sin-curso');
+
+        if (courseCard) {
+            const cursoId = courseCard.getAttribute('data-curso-id');
+            if (cursoId) {
+                sessionStorage.setItem('lauki_grupos_open_on_reload', `#curso-grupos-${cursoId}`);
+            }
+            sessionStorage.setItem('lauki_grupos_scroll_pos', String(window.scrollY));
+        } else if (sinCursoCard) {
+            sessionStorage.setItem('lauki_grupos_open_on_reload', '#curso-grupos-sin-curso');
+            sessionStorage.setItem('lauki_grupos_scroll_pos', String(window.scrollY));
+        } else if (form.closest('#modal-nuevo-grupo')) {
+            const modalBadge = document.getElementById('modal-grupo-curso-badge');
+            const match = modalBadge?.getAttribute('data-active-curso-id');
+            if (match) {
+                sessionStorage.setItem('lauki_grupos_open_on_reload', `#curso-grupos-${match}`);
+            }
         }
     });
+
+    const savedScrollPos = sessionStorage.getItem('lauki_grupos_scroll_pos');
+    if (savedScrollPos !== null) {
+        sessionStorage.removeItem('lauki_grupos_scroll_pos');
+        window.scrollTo({ top: parseInt(savedScrollPos, 10), behavior: 'instant' });
+    }
 
     /* 9. TABLERO KANBAN (ROL ESTUDIANTE: Filtro de fase, Modales de tarea y Drag & Drop) */
     function showLaukiToast(message, type = 'success') {
