@@ -2,6 +2,7 @@ package org.zabalburu.lauki.service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -225,20 +226,16 @@ public class AdminGrupoRetoService {
 	    }
 
 	    if (usuario.getCurso() == null || !usuario.getCurso().getId().equals(reto.getCurso().getId())) {
-	        throw new UsuarioFueraDelCursoException(idUsuario, reto.getId());
+	        throw new UsuarioFueraDelCursoException(usuario.getNombre(), reto.getNombre());
 	    }
 
 	    if (miembroGrupoRepository.existsByUsuario_IdAndGrupo_Id(idUsuario, idGrupo)) {
-	        throw new RecursoDuplicadoException(MiembroGrupo.class, "usuario", idUsuario);
+	        throw new RecursoDuplicadoException(MiembroGrupo.class, "usuario", usuario.getNombre());
 	    }
 
-	    miembroGrupoRepository.findFirstByUsuario_IdAndGrupo_Reto_EstadoReto(idUsuario, EstadoReto.ACTIVO)
-	            .ifPresent(miembroActivo -> {
-	                throw new UsuarioYaAsignadoAlRetoException(
-	                        idUsuario,
-	                        miembroActivo.getGrupo().getReto().getId()
-	                );
-	            });
+	    if (miembroGrupoRepository.existsByUsuario_IdAndGrupo_Reto_Id(idUsuario, reto.getId())) {
+	        throw new UsuarioYaAsignadoAlRetoException(usuario.getNombre(), reto.getNombre());
+	    }
 
 	    MiembroGrupo nuevoMiembro = new MiembroGrupo();
 	    nuevoMiembro.setGrupo(grupo);
@@ -282,7 +279,12 @@ public class AdminGrupoRetoService {
 	
 	@Transactional(readOnly = true)
 	public List<Grupo> listarTodosLosGrupos() {
-	    return grupoRepository.findAll();
+	    return grupoRepository.findAll().stream()
+	            .sorted(Comparator
+	                    .comparing((Grupo g) -> g.getReto() != null ? g.getReto().getId() : Integer.MAX_VALUE)
+	                    .thenComparing(g -> g.getNombre() != null ? g.getNombre() : "", String.CASE_INSENSITIVE_ORDER)
+	                    .thenComparing(Grupo::getId))
+	            .toList();
 	}
 
 	@Transactional(readOnly = true)

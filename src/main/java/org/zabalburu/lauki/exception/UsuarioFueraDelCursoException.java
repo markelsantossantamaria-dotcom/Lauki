@@ -13,4 +13,12 @@ public class UsuarioFueraDelCursoException extends BusinessException {
         		idUsuario, 
         		idReto));
     }
+
+    public UsuarioFueraDelCursoException(
+    		String nombreUsuario, 
+    		String nombreReto) {
+        super("El usuario %s no pertenece al curso del reto \"%s\"".formatted(
+        		nombreUsuario, 
+        		nombreReto));
+    }
 }

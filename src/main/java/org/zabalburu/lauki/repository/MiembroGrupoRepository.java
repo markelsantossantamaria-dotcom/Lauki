@@ -20,4 +20,6 @@ public interface MiembroGrupoRepository extends JpaRepository<MiembroGrupo, Inte
 	List<MiembroGrupo> findAllByUsuario_Id(Integer idUsuario);
 	
 	Optional<MiembroGrupo> findFirstByUsuario_IdAndGrupo_Reto_EstadoReto(Integer idUsuario, EstadoReto estadoReto);
+
+	boolean existsByUsuario_IdAndGrupo_Reto_Id(Integer idUsuario, Integer idReto);
 }

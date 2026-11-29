@@ -13,4 +13,12 @@ public class UsuarioYaAsignadoAlRetoException extends BusinessException {
         		idUsuario, 
         		idReto));
     }
+
+    public UsuarioYaAsignadoAlRetoException(
+    		String nombreUsuario, 
+    		String nombreReto) {
+        super("El usuario %s ya forma parte de un grupo del reto \"%s\"".formatted(
+        		nombreUsuario, 
+        		nombreReto));
+    }
 }
