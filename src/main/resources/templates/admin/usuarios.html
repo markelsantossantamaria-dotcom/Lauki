@@ -149,9 +149,9 @@
                         </h1>
                     </div>
 
-                    <button type="button" class="btn--primary" data-modal-open="modal-nuevo-alumno">
+                    <button type="button" id="btn-nuevo-usuario-header" class="btn--primary" data-modal-open="modal-nuevo-alumno">
                         <i class="bi bi-plus-lg"></i>
-                        <span>Nuevo Alumno</span>
+                        <span id="btn-nuevo-usuario-text">Nuevo Alumno</span>
                     </button>
                 </header>
 
@@ -160,13 +160,30 @@
                         <i class="bi bi-search pill-icon-left"></i>
                         <input type="text" id="filtro-usuario-input" class="pill-input" placeholder="Buscar usuario o correo...">
                     </div>
+
+                    <div class="d-inline-flex align-items-center p-1 rounded-pill" style="background-color: var(--color-bg-elevated); border: 1px solid var(--color-border-subtle); gap: 4px;">
+                        <button type="button"
+                                id="tab-rol-estudiante"
+                                class="btn-filtro-rol active"
+                                data-rol="ESTUDIANTE">
+                            <i class="bi bi-mortarboard me-1"></i>
+                            <span>Estudiantes</span>
+                        </button>
+                        <button type="button"
+                                id="tab-rol-admin"
+                                class="btn-filtro-rol"
+                                data-rol="ADMINISTRADOR">
+                            <i class="bi bi-shield-lock me-1"></i>
+                            <span>Administradores</span>
+                        </button>
+                    </div>
                 </div>
 
                 <section class="table-card" aria-label="Listado de usuarios">
                     <table class="lauki-table">
                         <thead>
                             <tr>
-                                <th>Alumno</th>
+                                <th><span id="th-columna-nombre">Alumno</span></th>
                                 <th>Correo</th>
                                 <th>Curso</th>
                                 <th>Rol</th>
@@ -175,7 +192,7 @@
                             </tr>
                         </thead>
                         <tbody id="tabla-usuarios-body">
-                            <tr th:each="usuario : ${usuarios}" class="usuario-row" th:data-nombre="${usuario.nombre}" th:data-correo="${usuario.correo}">
+                            <tr th:each="usuario : ${usuarios}" class="usuario-row" th:data-nombre="${usuario.nombre}" th:data-correo="${usuario.correo}" th:data-rol="${usuario.rolSistema}">
                                 <td class="fw-semibold" th:text="${usuario.nombre}">Marta Ruiz</td>
                                 <td class="font-mono" style="color: var(--color-text-secondary); font-size: 13px;" th:text="${usuario.correo}">marta@correo.com</td>
                                 <td th:text="${usuario.curso != null ? (usuario.curso.nombre + (usuario.curso.periodoAcademico != null ? ' · ' + usuario.curso.periodoAcademico : '')) : 'Sin curso'}">1º DAW</td>
@@ -237,6 +254,7 @@
                         </div>
 
                         <form action="#" th:action="@{/admin/usuarios}" method="post">
+                            <input type="hidden" id="nuevo-usuario-rol" name="rolSistema" value="ESTUDIANTE">
 
                             <!-- Campo 1: Nombre -->
                             <div class="mb-3">
@@ -278,8 +296,8 @@
                                 </div>
                             </div>
 
-                            <!-- Campo 4: Curso (Select nativo sincronizado con desplegable visual Figma) -->
-                            <div class="mb-4">
+                            <!-- Campo 4: Curso -->
+                            <div class="mb-4" id="nuevo-usuario-curso-wrapper">
                                 <label for="alumno-curso" class="login-label">Curso</label>
                                 <div class="lauki-select" data-custom-select>
                                     <select id="alumno-curso" name="cursoId" class="d-none">
@@ -390,24 +408,116 @@
                     </div>
                 </div>
 
+                <style>
+                    .btn-filtro-rol {
+                        border: none;
+                        background: transparent;
+                        color: var(--color-text-secondary);
+                        font-size: 13px;
+                        font-weight: 600;
+                        padding: 6px 16px;
+                        border-radius: 999px;
+                        cursor: pointer;
+                        transition: all 0.2s ease;
+                        display: inline-flex;
+                        align-items: center;
+                    }
+                    .btn-filtro-rol:hover {
+                        color: var(--color-text-primary);
+                    }
+                    .btn-filtro-rol.active {
+                        background-color: var(--color-accent);
+                        color: #ffffff;
+                    }
+                    [data-theme="dark"] .btn-filtro-rol.active {
+                        color: #0E0F12;
+                    }
+                </style>
+
                 <script>
                     document.addEventListener('DOMContentLoaded', function () {
+                        let rolActivo = 'ESTUDIANTE';
+
                         const filtroInput = document.getElementById('filtro-usuario-input');
-                        if (filtroInput) {
-                            filtroInput.addEventListener('input', function () {
-                                const query = this.value.toLowerCase().trim();
-                                const rows = document.querySelectorAll('.usuario-row');
-                                rows.forEach(function (row) {
-                                    const nombre = (row.getAttribute('data-nombre') || '').toLowerCase();
-                                    const correo = (row.getAttribute('data-correo') || '').toLowerCase();
-                                    if (nombre.includes(query) || correo.includes(query)) {
-                                        row.classList.remove('d-none');
-                                    } else {
-                                        row.classList.add('d-none');
-                                    }
-                                });
+                        const tabEstudiante = document.getElementById('tab-rol-estudiante');
+                        const tabAdmin = document.getElementById('tab-rol-admin');
+                        const btnNuevoText = document.getElementById('btn-nuevo-usuario-text');
+                        const thColumnaNombre = document.getElementById('th-columna-nombre');
+
+                        const modalTitulo = document.getElementById('modal-alumno-title');
+                        const rolHidden = document.getElementById('nuevo-usuario-rol');
+                        const cursoWrapper = document.getElementById('nuevo-usuario-curso-wrapper');
+                        const cursoSelect = document.getElementById('alumno-curso');
+                        const emailInput = document.getElementById('alumno-email');
+
+                        function aplicarFiltro() {
+                            const query = (filtroInput ? filtroInput.value : '').toLowerCase().trim();
+                            const rows = document.querySelectorAll('.usuario-row');
+
+                            rows.forEach(function (row) {
+                                const nombre = (row.getAttribute('data-nombre') || '').toLowerCase();
+                                const correo = (row.getAttribute('data-correo') || '').toLowerCase();
+                                const rol = (row.getAttribute('data-rol') || '').toUpperCase();
+
+                                const coincideRol = rol === rolActivo;
+                                const coincideTexto = !query || nombre.includes(query) || correo.includes(query);
+
+                                if (coincideRol && coincideTexto) {
+                                    row.classList.remove('d-none');
+                                } else {
+                                    row.classList.add('d-none');
+                                }
                             });
                         }
+
+                        function cambiarRol(rol) {
+                            rolActivo = rol;
+                            if (rol === 'ESTUDIANTE') {
+                                if (tabEstudiante) tabEstudiante.classList.add('active');
+                                if (tabAdmin) tabAdmin.classList.remove('active');
+                                if (btnNuevoText) btnNuevoText.textContent = 'Nuevo Alumno';
+                                if (thColumnaNombre) thColumnaNombre.textContent = 'Alumno';
+
+                                if (modalTitulo) modalTitulo.textContent = 'Nuevo Alumno';
+                                if (rolHidden) rolHidden.value = 'ESTUDIANTE';
+                                if (cursoWrapper) cursoWrapper.classList.remove('d-none');
+                                if (cursoSelect) cursoSelect.disabled = false;
+                                if (emailInput) emailInput.placeholder = 'alumno@correo.com';
+                            } else {
+                                if (tabAdmin) tabAdmin.classList.add('active');
+                                if (tabEstudiante) tabEstudiante.classList.remove('active');
+                                if (btnNuevoText) btnNuevoText.textContent = 'Nuevo Administrador';
+                                if (thColumnaNombre) thColumnaNombre.textContent = 'Administrador';
+
+                                if (modalTitulo) modalTitulo.textContent = 'Nuevo Administrador';
+                                if (rolHidden) rolHidden.value = 'ADMINISTRADOR';
+                                if (cursoWrapper) cursoWrapper.classList.add('d-none');
+                                if (cursoSelect) {
+                                    cursoSelect.value = '';
+                                    cursoSelect.disabled = true;
+                                }
+                                if (emailInput) emailInput.placeholder = 'admin@correo.com';
+                            }
+                            aplicarFiltro();
+                        }
+
+                        if (tabEstudiante) {
+                            tabEstudiante.addEventListener('click', function () {
+                                cambiarRol('ESTUDIANTE');
+                            });
+                        }
+
+                        if (tabAdmin) {
+                            tabAdmin.addEventListener('click', function () {
+                                cambiarRol('ADMINISTRADOR');
+                            });
+                        }
+
+                        if (filtroInput) {
+                            filtroInput.addEventListener('input', aplicarFiltro);
+                        }
+
+                        cambiarRol('ESTUDIANTE');
 
                         document.querySelectorAll('[data-modal-open="modal-editar-usuario"]').forEach(function (btn) {
                             btn.addEventListener('click', function () {
