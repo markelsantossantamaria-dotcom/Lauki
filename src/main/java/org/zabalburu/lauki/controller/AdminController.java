@@ -95,18 +95,19 @@ public class AdminController {
 	        @RequestParam(name = "password", required = false) String password,
 	        @RequestParam(name = "contrasena", required = false) String contrasena,
 	        @RequestParam(name = "cursoId", required = false) Integer cursoId,
-	        @RequestParam(name = "idCurso", required = false) Integer idCurso) {
+	        @RequestParam(name = "idCurso", required = false) Integer idCurso,
+	        @RequestParam(name = "rolSistema", required = false, defaultValue = "ESTUDIANTE") RolSistema rolSistema) {
 
 	    String emailFinal = (email != null && !email.isBlank()) ? email : correo;
 	    String passFinal = (password != null && !password.isBlank()) ? password : contrasena;
-	    Integer cursoFinal = (cursoId != null) ? cursoId : idCurso;
+	    Integer cursoFinal = (rolSistema == RolSistema.ADMINISTRADOR) ? null : ((cursoId != null) ? cursoId : idCurso);
 
 	    CrearUsuarioRequest request = new CrearUsuarioRequest(
 	            cursoFinal,
 	            nombre,
 	            emailFinal,
 	            passFinal,
-	            RolSistema.ESTUDIANTE
+	            rolSistema != null ? rolSistema : RolSistema.ESTUDIANTE
 	    );
 
 	    adminCursoUsuarioService.crearUsuario(request);
