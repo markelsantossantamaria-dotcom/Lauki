@@ -27,7 +27,9 @@ public interface CursoRepository extends JpaRepository<Curso, Integer> {
 	@Query("SELECT COUNT(c) > 0 FROM Curso c WHERE REPLACE(LOWER(c.nombre), ' ', '') = REPLACE(LOWER(:nombre), ' ', '') AND c.periodoAcademico = :periodoAcademico")
 	boolean existsByNombreAndPeriodoAcademico(@Param("nombre") String nombre, @Param("periodoAcademico") String periodoAcademico);
 
+	@Query("SELECT COUNT(c) > 0 FROM Curso c WHERE REPLACE(LOWER(c.nombre), ' ', '') = REPLACE(LOWER(:nombre), ' ', '') AND c.periodoAcademico = :periodoAcademico AND c.id <> :id")
+	boolean existsByNombreAndPeriodoAcademicoAndIdNot(@Param("nombre") String nombre, @Param("periodoAcademico") String periodoAcademico, @Param("id") Integer id);
+
 	@Query("SELECT COUNT(c) > 0 FROM Curso c WHERE REPLACE(LOWER(c.nombre), ' ', '') = REPLACE(LOWER(:nombre), ' ', '')")
     boolean existsByNombre(@Param("nombre") String nombre);
-	
 }
