@@ -59,6 +59,10 @@
             </div>
 
             <nav class="d-flex flex-column gap-1" aria-label="Navegación de estudiante">
+                <a href="./inicio.html" class="sidebar__link" title="Inicio">
+                    <i class="bi bi-house"></i>
+                    <span>Inicio</span>
+                </a>
                 <a href="./tablero.html" class="sidebar__link sidebar__link--active" title="Mi Tablero" aria-current="page">
                     <i class="bi bi-kanban"></i>
                     <span>Mi Tablero</span>
@@ -163,9 +167,10 @@
                                  Model attribute 'fases' (List<Fase>) del reto activo del equipo.
                                  El JS filtra al instante en cliente por data-fase-id -->
                             <select id="filtro-fase-select" name="faseId" class="d-none" aria-label="Filtrar por fase">
-                                <option value="todas" selected>Todas las fases</option>
+                                <option value="todas" th:selected="${param.faseId == null}">Todas las fases</option>
                                 <option th:each="fase : ${fases}"
                                         th:value="${fase.id}"
+                                        th:selected="${param.faseId != null and param.faseId[0] == #strings.toString(fase.id)}"
                                         th:text="${fase.numeroOrden + '. ' + fase.nombre}">1. Análisis</option>
                                 <option th:remove="all" value="2">2. Diseño</option>
                             </select>
@@ -196,12 +201,13 @@
                    fase (id, numeroOrden, nombre), responsable (id, nombreCompleto, iniciales), totalComentarios
                  - Endpoint AJAX/Fetch al soltar tarjeta: POST /estudiante/tareas/{id}/mover (body: estado)
                  ================================================================= -->
-            <section class="kanban--board"
+            <section class="kanban--board row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-5 g-3 align-items-stretch"
                      aria-label="Tablero Kanban de tareas"
                      th:attr="data-move-url=@{/estudiante/tareas}">
 
                 <!-- COLUMNA 1: PENDIENTE -->
-                <div class="kanban__column kanban__column--pendiente" data-column-status="PENDIENTE">
+                <div class="col d-flex">
+                    <div class="kanban__column kanban__column--pendiente" data-column-status="PENDIENTE">
                     <div class="kanban__column-header">
                         <h2 class="kanban__column-title">Pendiente</h2>
                         <span class="kanban__column-count"
@@ -278,8 +284,10 @@
                     </div>
                 </div>
 
+                </div>
                 <!-- COLUMNA 2: EN PROGRESO -->
-                <div class="kanban__column kanban__column--progreso" data-column-status="EN_PROGRESO">
+                <div class="col d-flex">
+                    <div class="kanban__column kanban__column--progreso" data-column-status="EN_PROGRESO">
                     <div class="kanban__column-header">
                         <h2 class="kanban__column-title">En Progreso</h2>
                         <span class="kanban__column-count"
@@ -355,8 +363,10 @@
                     </div>
                 </div>
 
+                </div>
                 <!-- COLUMNA 3: EN SUPERVISIÓN -->
-                <div class="kanban__column kanban__column--supervision" data-column-status="EN_SUPERVISION">
+                <div class="col d-flex">
+                    <div class="kanban__column kanban__column--supervision" data-column-status="EN_SUPERVISION">
                     <div class="kanban__column-header">
                         <h2 class="kanban__column-title">En Supervisión</h2>
                         <span class="kanban__column-count"
@@ -422,8 +432,10 @@
                     </div>
                 </div>
 
+                </div>
                 <!-- COLUMNA 4: COMPLETADA -->
-                <div class="kanban__column kanban__column--completada" data-column-status="COMPLETADA">
+                <div class="col d-flex">
+                    <div class="kanban__column kanban__column--completada" data-column-status="COMPLETADA">
                     <div class="kanban__column-header">
                         <h2 class="kanban__column-title">Completada</h2>
                         <span class="kanban__column-count"
@@ -489,8 +501,10 @@
                     </div>
                 </div>
 
+                </div>
                 <!-- COLUMNA 5: BLOQUEADA -->
-                <div class="kanban__column kanban__column--bloqueada" data-column-status="BLOQUEADA">
+                <div class="col d-flex">
+                    <div class="kanban__column kanban__column--bloqueada" data-column-status="BLOQUEADA">
                     <div class="kanban__column-header">
                         <h2 class="kanban__column-title">Bloqueada</h2>
                         <span class="kanban__column-count"
@@ -563,6 +577,7 @@
                     </div>
                 </div>
 
+                </div>
             </section>
 
             <!-- =================================================================
