@@ -2,7 +2,7 @@ spring:
   application:
     name: Lauki
   profiles:
-    active: dev
+    active: ${SPRING_PROFILES_ACTIVE:dev}
   thymeleaf:
     cache: false
     prefix: classpath:/templates/
