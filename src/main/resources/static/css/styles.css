@@ -80,17 +80,6 @@ body {
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Textura de ruido global al 3% */
-body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 9999;
-    pointer-events: none;
-    opacity: 0.03;
-    background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23noise)"/></svg>');
-}
-
 h1,
 h2,
 h3,
@@ -108,106 +97,109 @@ h3,
 }
 
 /* =========================================
-   4. LAYOUT GLOBAL Y RESPONSIVE (Ajustado a 100vh sin scroll)
+   4. LAYOUT GLOBAL Y RESPONSIVE (Mobile-First · Bootstrap Breakpoints)
    ========================================= */
 .admin {
-    display: grid;
-    grid-template-columns: 250px minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
     width: 100%;
     overflow-x: clip;
 }
 
+.topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.875rem 1rem;
+    background: var(--color-bg-surface);
+    border-bottom: 1px solid var(--color-border-subtle);
+    flex-shrink: 0;
+}
+
+.sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(0, 0, 0, 0.5);
+}
+
 .admin__main {
+    flex: 1;
     width: 100%;
     min-width: 0;
-    padding: 1.5rem 2.5rem;
+    padding: 1.25rem 1rem;
     position: relative;
+    z-index: 1;
     display: flex;
     flex-direction: column;
 }
 
 .admin__main > :not(.toast-lauki):not(.modal-overlay) {
+    position: relative;
+    z-index: auto;
     width: 100%;
-    max-width: 1400px;
-    margin-left: auto;
-    margin-right: auto;
+    max-width: none;
 }
 
-.topbar {
-    display: none;
+.page-header h1 {
+    font-size: clamp(1.5rem, 2.4vw, 2rem) !important;
 }
 
-.card-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-    gap: 20px;
+.admin__main > div:has(.kanban--board) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
 }
 
+.card-grid,
 .card-grid--2x2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    display: grid;
+    grid-template-columns: 1fr;
     gap: 20px;
 }
 
-@media (max-width: 860px) {
-    .admin {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .topbar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 1rem;
-        background: var(--color-bg-surface);
-        border-bottom: 1px solid var(--color-border-subtle);
-    }
-
-    .sidebar {
-        position: fixed;
-        inset: 0 auto 0 0;
-        z-index: 40;
-        width: 250px;
-        transform: translateX(-100%);
-        transition: transform 0.3s ease;
-    }
-
-    .sidebar--open {
-        transform: translateX(0);
-        box-shadow: var(--shadow-lg);
-    }
-
-    .sidebar-backdrop {
-        position: fixed;
-        inset: 0;
-        z-index: 30;
-        background: rgba(0, 0, 0, 0.5);
-    }
-
-    .admin__main {
-        padding: 1.5rem 1rem;
-    }
-
-    .sidebar__toggle {
-        display: none !important;
-    }
+.access-card__number {
+    font-size: 1.5rem;
 }
 
-@media (max-width: 640px) {
-    .card-grid,
+/* Bootstrap sm (>= 576px) */
+@media (min-width: 576px) {
+    .card-grid {
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+
     .card-grid--2x2 {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .access-card__number {
-        font-size: 1.5rem;
+        font-size: inherit;
     }
 }
 
-/* Estado colapsado del Sidebar en escritorio (> 860px) */
-@media (min-width: 861px) {
+/* Bootstrap md (>= 768px) */
+@media (min-width: 768px) {
+    .admin__main {
+        padding: 1.5rem 2rem;
+    }
+}
+
+/* Bootstrap lg (>= 992px): Escritorio con sidebar fija y estado colapsable */
+@media (min-width: 992px) {
     .admin {
+        display: grid;
+        grid-template-columns: 250px minmax(0, 1fr);
         transition: grid-template-columns 0.25s ease;
+    }
+
+    .topbar {
+        display: none;
+    }
+
+    .admin__main {
+        padding: 1.5rem 2.5rem;
     }
 
     [data-sidebar="collapsed"] .admin {
@@ -250,20 +242,44 @@ h3,
 }
 
 /* =========================================
-   5. SIDEBAR Y NAVEGACIÓN
+   5. SIDEBAR Y NAVEGACIÓN (Mobile-First)
    ========================================= */
 .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: 250px;
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
     background-color: var(--color-bg-surface);
     border-right: 1px solid var(--color-border-subtle);
     box-shadow: var(--shadow-sm);
+    overflow-y: auto;
 }
 
-@media (min-width: 861px) {
+.sidebar--open {
+    transform: translateX(0);
+    box-shadow: var(--shadow-lg);
+}
+
+.sidebar__toggle {
+    display: none !important;
+}
+
+@media (min-width: 992px) {
     .sidebar {
         position: sticky;
         top: 0;
+        inset: auto;
+        width: auto;
         height: 100vh;
-        overflow-y: auto;
+        transform: none;
+        transition: none;
+        z-index: 2;
+    }
+
+    .sidebar__toggle {
+        display: inline-flex !important;
     }
 }
 
@@ -564,8 +580,8 @@ h3,
 
 .login-controls {
     position: fixed;
-    top: 24px;
-    right: 32px;
+    top: 16px;
+    right: 16px;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -578,9 +594,20 @@ h3,
     background-color: var(--color-bg-surface);
     border: 1px solid var(--color-border-subtle);
     border-radius: 12px;
-    padding: 3rem 2.5rem;
+    padding: 2rem 1.5rem;
     box-shadow: var(--shadow-sm);
     z-index: 10;
+}
+
+@media (min-width: 576px) {
+    .login-controls {
+        top: 24px;
+        right: 32px;
+    }
+
+    .login-card {
+        padding: 3rem 2.5rem;
+    }
 }
 
 .login-wordmark {
@@ -725,16 +752,27 @@ h3,
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--color-text-secondary);
-    padding: 14px 24px;
+    padding: 12px 14px;
     text-align: left;
+    white-space: nowrap;
 }
 
 .lauki-table td {
-    padding: 16px 24px;
+    padding: 12px 14px;
     font-size: 14px;
     color: var(--color-text-primary);
     border-bottom: 1px solid var(--color-border-subtle);
     transition: background-color 0.15s ease;
+}
+
+@media (min-width: 768px) {
+    .lauki-table th {
+        padding: 14px 24px;
+    }
+
+    .lauki-table td {
+        padding: 16px 24px;
+    }
 }
 
 .lauki-table tbody tr:last-child td {
@@ -770,17 +808,26 @@ h3,
 .modal-card {
     width: 100%;
     max-width: 440px;
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
     background-color: var(--color-bg-surface);
     border: 1px solid var(--color-border-subtle);
     border-radius: 12px;
-    padding: 28px 32px;
+    padding: 1.25rem;
     box-shadow: var(--shadow-lg);
+}
+
+@media (min-width: 576px) {
+    .modal-card {
+        padding: 28px 32px;
+    }
 }
 
 .modal-card__header {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 12px;
     margin-bottom: 20px;
 }
 
@@ -794,9 +841,10 @@ h3,
 
 .modal-card__footer {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 12px;
+    gap: 10px;
     margin-top: 24px;
 }
 
@@ -905,13 +953,13 @@ h3,
    ========================================= */
 .group-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
     gap: 24px;
 }
 
-@media (max-width: 991.98px) {
+@media (min-width: 992px) {
     .group-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -920,11 +968,17 @@ h3,
     border: 1px solid var(--color-border-subtle);
     border-top: 2px solid transparent;
     border-radius: 12px;
-    padding: 24px;
+    padding: 18px 16px;
     box-shadow: var(--shadow-md);
     display: flex;
     flex-direction: column;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+@media (min-width: 576px) {
+    .group-card {
+        padding: 24px;
+    }
 }
 
 .group-card:hover,
@@ -1003,9 +1057,21 @@ h3,
 
 .group-card__form {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     margin-top: auto;
+}
+
+.group-card__form .lauki-select {
+    flex: 1 1 180px;
+    min-width: 0;
+}
+
+@media (min-width: 576px) {
+    .group-card__form {
+        flex-wrap: nowrap;
+    }
 }
 
 .btn--card-add {
@@ -1131,23 +1197,32 @@ h3,
 }
 
 /* =========================================
-   13. TABLERO KANBAN Y MODALES DE TAREA (ROL ESTUDIANTE)
+   13. TABLERO KANBAN Y MODALES DE TAREA (ROL ESTUDIANTE · Mobile-First Bootstrap)
    ========================================= */
 .board-header {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
 }
 
 .board-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-end;
     gap: 10px;
+    width: 100%;
 }
 
 .board-filter {
-    width: 185px;
+    flex: 1 1 160px;
+    min-width: 0;
+}
+
+@media (min-width: 576px) {
+    .board-actions {
+        flex-wrap: nowrap;
+    }
 }
 
 .board-filter__label {
@@ -1165,11 +1240,33 @@ h3,
     border-radius: 8px;
 }
 
+.board-actions__cta {
+    flex-shrink: 0;
+}
+
 .board-actions__cta .btn--primary {
     height: 38px;
     font-size: 13px;
     padding: 0 14px;
     border-radius: 8px;
+}
+
+@media (min-width: 768px) {
+    .board-header {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .board-actions {
+        width: auto;
+    }
+
+    .board-filter {
+        flex: 0 0 190px;
+        width: 190px;
+    }
 }
 
 /* Desplegable hacia abajo para cabecera (filtro de fase) */
@@ -1189,55 +1286,31 @@ h3,
     flex: 1;
 }
 
-/* Rejilla Kanban: 4 columnas en 1366-1440px (la 5ª baja abajo) y 5 en >= 1536px */
+/* Rejilla Kanban sobre Bootstrap .row (row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-5) */
 .kanban--board {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: 16px;
-    align-items: stretch;
+    flex: 1;
+    min-height: 0;
 }
 
-@media (min-width: 1536px) {
-    .kanban--board {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 16px;
-    }
-}
-
-@media (max-width: 860px) {
-    .board-header {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .board-actions {
-        width: 100%;
-    }
-
-    .board-filter {
-        flex: 1;
-        width: auto;
-    }
-}
-
-@media (max-width: 640px) {
-    .kanban--board {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* Columnas del Kanban (compactas, fieles al prototipo original) */
+/* Columnas del Kanban: compactas en móvil y alargadas hasta el borde inferior en escritorio */
 .kanban__column {
+    width: 100%;
     background-color: var(--color-bg-surface);
     border: 1px solid var(--color-border-subtle);
     border-top: 2px solid var(--color-border-strong);
     border-radius: 10px;
     padding: 14px 12px;
-    min-height: 365px;
+    min-height: 180px;
     display: flex;
     flex-direction: column;
     box-shadow: var(--shadow-sm);
     transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+@media (min-width: 992px) {
+    .kanban__column {
+        min-height: 365px;
+    }
 }
 
 .kanban__column--over {
@@ -1302,7 +1375,7 @@ h3,
     color: var(--color-error);
 }
 
-/* Contenedor de tarjetas con scroll vertical interno */
+/* Contenedor de tarjetas que se alarga hacia abajo de forma natural */
 .kanban__cards {
     display: flex;
     flex-direction: column;
@@ -1311,27 +1384,17 @@ h3,
 }
 
 .kanban__cards--scroll {
-    max-height: 460px;
-    overflow-y: auto;
     padding-right: 2px;
 }
 
-.kanban__cards--scroll::-webkit-scrollbar {
-    width: 5px;
-}
-
-.kanban__cards--scroll::-webkit-scrollbar-track {
-    background: var(--color-border-subtle);
-    border-radius: 999px;
-}
-
-.kanban__cards--scroll::-webkit-scrollbar-thumb {
-    background: var(--color-accent);
-    border-radius: 999px;
-}
-
-/* Tarjeta de Tarea: compacta, borde sutil + filo izquierdo de 3px del color del estado */
+/* Tarjeta de Tarea: se alarga hacia abajo según su contenido manteniendo el grid responsive */
 .task-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
     background-color: var(--color-bg-elevated);
     border: 1px solid var(--color-border-subtle);
     border-left: 3px solid var(--color-text-secondary);
@@ -1547,10 +1610,10 @@ h3,
 /* Toast flotante Lauki */
 .toast-lauki {
     position: fixed;
-    top: 24px;
-    right: 24px;
+    top: 16px;
+    left: 16px;
+    right: 16px;
     z-index: 9999;
-    max-width: 400px;
     background-color: var(--color-bg-surface);
     color: var(--color-text-primary);
     border: 1px solid var(--color-border-subtle);
@@ -1564,6 +1627,15 @@ h3,
     font-size: 13px;
     font-weight: 500;
     animation: slideInRight 0.25s ease;
+}
+
+@media (min-width: 576px) {
+    .toast-lauki {
+        top: 24px;
+        left: auto;
+        right: 24px;
+        max-width: 400px;
+    }
 }
 
 .toast-lauki--error {
@@ -1587,9 +1659,10 @@ h3,
     padding: 14px 20px;
     box-shadow: var(--shadow-sm);
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 16px;
+    gap: 12px;
     min-height: 64px;
     position: relative;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -1639,6 +1712,8 @@ h3,
 .team-member-card__edit {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
+    width: 100%;
     gap: 10px;
 }
 
@@ -1746,16 +1821,16 @@ h3,
     border-color: rgba(163, 230, 53, 0.4);
 }
 
-@media (max-width: 640px) {
+@media (min-width: 576px) {
     .team-member-card {
-        flex-direction: column;
-        align-items: flex-start;
+        flex-direction: row;
+        align-items: center;
+        gap: 16px;
     }
 
     .team-member-card__view,
     .team-member-card__edit {
-        width: 100%;
-        justify-content: flex-end;
+        width: auto;
     }
 }
 
@@ -1773,13 +1848,20 @@ h3,
     border: 1px solid var(--color-border-subtle);
     border-top: 2px solid transparent;
     border-radius: 10px;
-    padding: 18px 24px;
+    padding: 14px 16px;
     box-shadow: var(--shadow-sm);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 12px;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+@media (min-width: 576px) {
+    .phase-card {
+        padding: 18px 24px;
+        gap: 16px;
+    }
 }
 
 .phase-card:hover,
@@ -1789,11 +1871,20 @@ h3,
     box-shadow: var(--shadow-md);
 }
 
+.phase-card__link,
 .phase-card__info {
     display: flex;
     align-items: center;
     gap: 20px;
     min-width: 0;
+    flex: 1;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.phase-card__link:hover .phase-card__title {
+    color: var(--color-accent);
 }
 
 .phase-card__number {
@@ -1876,13 +1967,13 @@ h3,
    ========================================= */
 .history-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: 1fr;
     gap: 20px;
 }
 
-@media (max-width: 768px) {
+@media (min-width: 768px) {
     .history-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -1986,20 +2077,20 @@ h3,
 
 .readonly-kanban {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: 1fr;
     gap: 16px;
     align-items: stretch;
 }
 
-@media (max-width: 1100px) {
+@media (min-width: 576px) {
     .readonly-kanban {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
-@media (max-width: 640px) {
+@media (min-width: 992px) {
     .readonly-kanban {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
 
@@ -2081,4 +2172,24 @@ h3,
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+}
+
+/* Jerarquía de capas (z-index) */
+.admin__main > .dropdown,
+.admin__main > div:first-child:has(.user-menu-btn) {
+    position: relative;
+    z-index: 1020;
+}
+
+.admin__main .dropdown-menu {
+    z-index: 1025;
+}
+
+.modal-overlay {
+    z-index: 1050;
+}
+
+#lauki-toast-container,
+.toast-lauki {
+    z-index: 9999;
 }
