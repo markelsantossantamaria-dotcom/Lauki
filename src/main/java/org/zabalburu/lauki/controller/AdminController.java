@@ -61,6 +61,22 @@ public class AdminController {
 	    adminCursoUsuarioService.crearCurso(nombre, periodoAcademico);
 	    return "redirect:/admin/cursos";
 	}
+
+	@PostMapping("/admin/cursos/editar")
+	public String editarCurso(
+	        @RequestParam Integer id,
+	        @RequestParam String nombre,
+	        @RequestParam String periodoAcademico,
+	        @RequestParam(name = "activo", required = false, defaultValue = "true") Boolean activo) {
+	    adminCursoUsuarioService.editarCurso(id, nombre, periodoAcademico, activo);
+	    return "redirect:/admin/cursos";
+	}
+
+	@PostMapping("/admin/cursos/{id}/estado")
+	public String cambiarEstadoCurso(@PathVariable Integer id) {
+	    adminCursoUsuarioService.cambiarEstadoCurso(id);
+	    return "redirect:/admin/cursos";
+	}
 	
 	
 	@GetMapping("/admin/usuarios")

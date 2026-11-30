@@ -193,6 +193,14 @@
                                 </td>
                                 <td class="text-end">
                                     <div class="d-inline-flex align-items-center gap-2">
+                                        <form th:action="@{/admin/cursos/{id}/estado(id=${curso.id})}" method="post" class="d-inline m-0">
+                                            <button type="submit"
+                                                    class="btn--row-icon"
+                                                    th:title="${curso.activo ? 'Desactivar curso' : 'Activar curso'}"
+                                                    th:aria-label="${curso.activo ? 'Desactivar curso' : 'Activar curso'}">
+                                                <i th:class="${curso.activo ? 'bi bi-toggle-on text-success' : 'bi bi-toggle-off text-muted'}" style="font-size: 1.25rem;"></i>
+                                            </button>
+                                        </form>
                                         <button type="button"
                                                 class="btn--row-icon"
                                                 title="Editar curso"
@@ -200,7 +208,8 @@
                                                 data-modal-open="modal-editar-curso"
                                                 th:data-curso-id="${curso.id}"
                                                 th:data-curso-nombre="${curso.nombre}"
-                                                th:data-curso-periodo="${curso.periodoAcademico}">
+                                                th:data-curso-periodo="${curso.periodoAcademico}"
+                                                th:data-curso-activo="${curso.activo}">
                                             <i class="bi bi-pencil"></i>
                                         </button>
                                     </div>
@@ -295,7 +304,7 @@
                                        required>
                             </div>
 
-                            <div class="mb-4">
+                            <div class="mb-3">
                                 <label for="edit-curso-periodo" class="login-label">Periodo Académico</label>
                                 <input type="text"
                                        id="edit-curso-periodo"
@@ -305,6 +314,14 @@
                                        pattern="^\d{4}/\d{4}$"
                                        title="Formato requerido: YYYY/YYYY (ej. 2026/2027)"
                                        required>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="edit-curso-activo" class="login-label">Estado</label>
+                                <select id="edit-curso-activo" name="activo" class="pill-input pill-input--plain" required style="padding-right: 2rem;">
+                                    <option value="true">Activo</option>
+                                    <option value="false">Inactivo</option>
+                                </select>
                             </div>
 
                             <div class="modal-card__footer">
@@ -343,10 +360,12 @@
                                 const idInput = document.getElementById('edit-curso-id');
                                 const nombreInput = document.getElementById('edit-curso-nombre');
                                 const periodoInput = document.getElementById('edit-curso-periodo');
+                                const activoInput = document.getElementById('edit-curso-activo');
 
                                 if (idInput) idInput.value = btn.getAttribute('data-curso-id') || '';
                                 if (nombreInput) nombreInput.value = btn.getAttribute('data-curso-nombre') || '';
                                 if (periodoInput) periodoInput.value = btn.getAttribute('data-curso-periodo') || '';
+                                if (activoInput) activoInput.value = btn.getAttribute('data-curso-activo') || 'true';
                             });
                         });
                     });

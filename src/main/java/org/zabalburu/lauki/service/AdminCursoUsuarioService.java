@@ -74,6 +74,39 @@ public class AdminCursoUsuarioService {
 		return crearCurso(nombre, null);
 	}
 
+	@Transactional
+	public Curso editarCurso(Integer id, String nombre, String periodoAcademico, Boolean activo) {
+		Curso curso = cursoRepository.findById(id)
+				.orElseThrow(() -> new RecursoNoEncontradoException(Curso.class, id));
+
+		String nombreLimpio = nombre != null ? nombre.trim() : curso.getNombre();
+		String periodoLimpio = periodoAcademico != null ? periodoAcademico.trim() : curso.getPeriodoAcademico();
+
+		if (periodoLimpio != null && !periodoLimpio.matches("^\\d{4}/\\d{4}$")) {
+			throw new FormatoPeriodoInvalidoException(periodoLimpio);
+		}
+
+		if (cursoRepository.existsByNombreAndPeriodoAcademicoAndIdNot(nombreLimpio, periodoLimpio, id)) {
+			throw new RecursoDuplicadoException(Curso.class, "nombre y periodo", nombreLimpio + " (" + periodoLimpio + ")");
+		}
+
+		curso.setNombre(nombreLimpio);
+		curso.setPeriodoAcademico(periodoLimpio);
+		if (activo != null) {
+			curso.setActivo(activo);
+		}
+
+		return cursoRepository.save(curso);
+	}
+
+	@Transactional
+	public void cambiarEstadoCurso(Integer idCurso) {
+		Curso curso = cursoRepository.findById(idCurso)
+				.orElseThrow(() -> new RecursoNoEncontradoException(Curso.class, idCurso));
+		curso.setActivo(!curso.isActivo());
+		cursoRepository.save(curso);
+	}
+
 	@Transactional(readOnly = true)
 	public List<String> listarPeriodosAcademicos() {
 		return cursoRepository.findDistinctPeriodosAcademicos();
