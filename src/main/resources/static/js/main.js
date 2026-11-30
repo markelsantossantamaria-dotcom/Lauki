@@ -570,19 +570,35 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Filtro por fase en cabecera de Mi Tablero
+    // Filtro por fase en cabecera de Mi Tablero (incluye preselección por ?faseId= desde Fases del Reto)
     const phaseFilterWrapper = document.querySelector('[data-board-phase-filter]');
     if (phaseFilterWrapper) {
         const phaseSelect = phaseFilterWrapper.querySelector('select');
+
+        function applyBoardPhaseFilter(selectedPhase) {
+            document.querySelectorAll('.task-card').forEach(card => {
+                const cardPhase = card.getAttribute('data-task-fase-id');
+                const show = !selectedPhase || selectedPhase === 'todas' || cardPhase === selectedPhase;
+                card.classList.toggle('d-none', !show);
+            });
+            updateKanbanCounts();
+        }
+
+        const urlFaseId = new URLSearchParams(window.location.search).get('faseId');
+        if (urlFaseId && phaseSelect) {
+            const hasOption = Array.from(phaseSelect.options).some(opt => opt.value === urlFaseId);
+            if (hasOption) {
+                setCustomSelectValue(phaseSelect, urlFaseId);
+                applyBoardPhaseFilter(urlFaseId);
+            }
+        } else if (phaseSelect && phaseSelect.value && phaseSelect.value !== 'todas') {
+            setCustomSelectValue(phaseSelect, phaseSelect.value);
+            applyBoardPhaseFilter(phaseSelect.value);
+        }
+
         phaseFilterWrapper.querySelectorAll('.lauki-select__option').forEach(li => {
             li.addEventListener('click', () => {
-                const selectedPhase = phaseSelect.value;
-                document.querySelectorAll('.task-card').forEach(card => {
-                    const cardPhase = card.getAttribute('data-task-fase-id');
-                    const show = selectedPhase === 'todas' || cardPhase === selectedPhase;
-                    card.classList.toggle('d-none', !show);
-                });
-                updateKanbanCounts();
+                applyBoardPhaseFilter(phaseSelect.value);
             });
         });
     }
@@ -845,13 +861,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 article.className = 'phase-card';
                 article.setAttribute('data-active-tasks', '0');
                 article.innerHTML = `
-                    <div class="phase-card__info">
+                    <a class="phase-card__link" href="./tablero.html?faseId=${orden}">
                         <span class="phase-card__number">${padded}</span>
                         <div>
                             <h2 class="phase-card__title">${orden}. ${nombre}</h2>
                             <p class="phase-card__count">0 TAREAS ACTIVAS</p>
                         </div>
-                    </div>
+                    </a>
                     <form action="#" method="post" class="m-0">
                         <button type="submit" class="phase-delete-btn" data-phase-delete-btn title="Eliminar fase" aria-label="Eliminar fase">
                             <i class="bi bi-trash"></i>
