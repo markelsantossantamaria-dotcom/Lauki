@@ -89,6 +89,10 @@
                         <i class="bi bi-flag"></i>
                         <span>Retos</span>
                     </a>
+                    <a href="./promocion.html" class="sidebar__link" title="Cierre de Periodo">
+                        <i class="bi bi-arrow-repeat"></i>
+                        <span>Cierre Periodo</span>
+                    </a>
                 </nav>
             </div>
 
@@ -138,7 +142,6 @@
                  ========================================================================= -->
             <div layout:fragment="content">
 
-                <!-- Cabecera con título a la izquierda y botón + Nuevo Reto a la derecha -->
                 <header class="page-header d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
                     <div>
                         <p class="font-mono text-uppercase m-0" style="color: var(--color-text-secondary); font-size: 12px; letter-spacing: 0.05em;">
@@ -148,11 +151,6 @@
                             Gestión de Retos
                         </h1>
                     </div>
-
-                    <button type="button" class="btn--primary" data-modal-open="modal-nuevo-reto">
-                        <i class="bi bi-plus-lg"></i>
-                        <span>Nuevo Reto</span>
-                    </button>
                 </header>
 
                 <!-- =========================================================================
@@ -208,63 +206,63 @@
                         <div th:id="'curso-retos-' + ${curso.id}" class="collapse">
                             <div class="p-3 pt-0 border-top" style="border-color: var(--color-border-subtle) !important;">
 
-                                <div class="table-responsive mt-3" th:if="${retosPorCurso != null && retosPorCurso[curso.id] != null && !retosPorCurso[curso.id].isEmpty()}">
-                                    <table class="lauki-table">
-                                        <thead>
-                                            <tr>
-                                                <th>Reto</th>
-                                                <th>Estado</th>
-                                                <th class="text-end"><span class="visually-hidden">Acciones</span></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr th:each="reto : ${retosPorCurso[curso.id]}">
-                                                <td>
-                                                    <div class="fw-semibold" th:text="${reto.nombre}">Tienda online</div>
-                                                    <div class="text-muted small" style="font-size: 12px;" th:if="${reto.descripcion != null && !reto.descripcion.isBlank()}" th:text="${reto.descripcion}">Descripción del reto...</div>
-                                                </td>
-                                                <td>
-                                                    <span class="badge-status badge-status--active"
-                                                          th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'ACTIVO'}">
-                                                        En curso
-                                                    </span>
-                                                    <span class="badge-status badge-status--finished"
-                                                          th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'FINALIZADO'}">
-                                                        Finalizado
-                                                    </span>
-                                                    <span class="badge-status"
-                                                          th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'INACTIVO'}">
-                                                        Inactivo
-                                                    </span>
-                                                </td>
-                                                <td class="text-end">
-                                                    <div class="d-inline-flex align-items-center gap-2">
-                                                        <button type="button"
-                                                                class="btn--row-icon"
-                                                                title="Editar reto"
-                                                                aria-label="Editar reto"
-                                                                data-modal-open="modal-editar-reto"
-                                                                th:data-reto-id="${reto.id}"
-                                                                th:data-reto-nombre="${reto.nombre}"
-                                                                th:data-reto-descripcion="${reto.descripcion}"
-                                                                th:data-reto-curso-id="${reto.curso != null ? reto.curso.id : ''}">
-                                                            <i class="bi bi-pencil"></i>
-                                                        </button>
+                                <div class="mt-3 border rounded-3 overflow-hidden" th:if="${retosPorCurso != null && retosPorCurso[curso.id] != null && !retosPorCurso[curso.id].isEmpty()}" style="border-color: var(--color-border-subtle) !important;">
+                                    <div class="row align-items-center mx-0 px-3 px-md-4 py-2 border-bottom d-none d-md-flex" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle) !important;">
+                                        <div class="col-md-6 col-lg-6 pe-md-4 font-mono text-uppercase" style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--color-text-secondary);">Reto</div>
+                                        <div class="col-md-3 col-lg-3 font-mono text-uppercase" style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--color-text-secondary);">Estado</div>
+                                        <div class="col-md-3 col-lg-3 text-end"><span class="visually-hidden">Acciones</span></div>
+                                    </div>
 
-                                                        <form th:action="@{/admin/retos/{id}/finalizar(id=${reto.id})}"
-                                                              method="post"
-                                                              class="m-0 d-inline"
-                                                              th:if="${reto.estadoReto != null && reto.estadoReto.name() != 'FINALIZADO'}">
-                                                            <button type="submit" class="btn--row-finish">
-                                                                <i class="bi bi-flag"></i>
-                                                                <span>Finalizar Reto</span>
-                                                            </button>
-                                                        </form>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
+                                    <div class="row align-items-center mx-0 px-3 px-md-4 py-3 border-bottom reto-fila"
+                                         th:each="reto : ${retosPorCurso[curso.id]}"
+                                         style="border-color: var(--color-border-subtle) !important;">
+                                        
+                                        <div class="col-12 col-md-6 col-lg-6 pe-md-4 mb-2 mb-md-0">
+                                            <div class="fw-semibold text-break" th:text="${reto.nombre}">Tienda online</div>
+                                            <div class="text-muted small text-break mt-1 reto-descripcion"
+                                                 th:if="${reto.descripcion != null && !reto.descripcion.isBlank()}"
+                                                 th:text="${reto.descripcion}">Descripción del reto...</div>
+                                        </div>
+
+                                        <div class="col-6 col-md-3 col-lg-3 d-flex align-items-center">
+                                            <span class="badge-status badge-status--active"
+                                                  th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'ACTIVO'}">
+                                                En curso
+                                            </span>
+                                            <span class="badge-status badge-status--finished"
+                                                  th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'FINALIZADO'}">
+                                                Finalizado
+                                            </span>
+                                            <span class="badge-status"
+                                                  th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'INACTIVO'}">
+                                                Inactivo
+                                            </span>
+                                        </div>
+
+                                        <div class="col-6 col-md-3 col-lg-3 d-flex justify-content-end align-items-center gap-2">
+                                            <button type="button"
+                                                    class="btn--row-icon"
+                                                    title="Editar reto"
+                                                    aria-label="Editar reto"
+                                                    data-modal-open="modal-editar-reto"
+                                                    th:data-reto-id="${reto.id}"
+                                                    th:data-reto-nombre="${reto.nombre}"
+                                                    th:data-reto-descripcion="${reto.descripcion}"
+                                                    th:data-reto-curso-id="${reto.curso != null ? reto.curso.id : ''}">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+
+                                            <form th:action="@{/admin/retos/{id}/finalizar(id=${reto.id})}"
+                                                  method="post"
+                                                  class="m-0 d-inline"
+                                                  th:if="${reto.estadoReto != null && reto.estadoReto.name() != 'FINALIZADO'}">
+                                                <button type="submit" class="btn--row-finish">
+                                                    <i class="bi bi-flag"></i>
+                                                    <span>Finalizar Reto</span>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
                                 </div>
 
                                 <div class="py-4 text-center text-muted small" th:if="${retosPorCurso == null || retosPorCurso[curso.id] == null || retosPorCurso[curso.id].isEmpty()}">
@@ -299,44 +297,44 @@
 
                         <div id="curso-retos-sin-curso" class="collapse">
                             <div class="p-3 pt-0 border-top" style="border-color: var(--color-border-subtle) !important;">
-                                <div class="table-responsive mt-3">
-                                    <table class="lauki-table">
-                                        <thead>
-                                            <tr>
-                                                <th>Reto</th>
-                                                <th>Estado</th>
-                                                <th class="text-end"><span class="visually-hidden">Acciones</span></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr th:each="reto : ${retosSinCurso}">
-                                                <td>
-                                                    <div class="fw-semibold" th:text="${reto.nombre}">Reto sin curso</div>
-                                                    <div class="text-muted small" style="font-size: 12px;" th:if="${reto.descripcion != null && !reto.descripcion.isBlank()}" th:text="${reto.descripcion}">Descripción...</div>
-                                                </td>
-                                                <td>
-                                                    <span class="badge-status badge-status--active" th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'ACTIVO'}">En curso</span>
-                                                    <span class="badge-status badge-status--finished" th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'FINALIZADO'}">Finalizado</span>
-                                                    <span class="badge-status" th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'INACTIVO'}">Inactivo</span>
-                                                </td>
-                                                <td class="text-end">
-                                                    <div class="d-inline-flex align-items-center gap-2">
-                                                        <button type="button"
-                                                                class="btn--row-icon"
-                                                                title="Editar reto"
-                                                                aria-label="Editar reto"
-                                                                data-modal-open="modal-editar-reto"
-                                                                th:data-reto-id="${reto.id}"
-                                                                th:data-reto-nombre="${reto.nombre}"
-                                                                th:data-reto-descripcion="${reto.descripcion}"
-                                                                th:data-reto-curso-id="${reto.curso != null ? reto.curso.id : ''}">
-                                                            <i class="bi bi-pencil"></i>
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
+                                <div class="mt-3 border rounded-3 overflow-hidden" th:if="${retosSinCurso != null && !retosSinCurso.isEmpty()}" style="border-color: var(--color-border-subtle) !important;">
+                                    <div class="row align-items-center mx-0 px-3 px-md-4 py-2 border-bottom d-none d-md-flex" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle) !important;">
+                                        <div class="col-md-6 col-lg-6 pe-md-4 font-mono text-uppercase" style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--color-text-secondary);">Reto</div>
+                                        <div class="col-md-3 col-lg-3 font-mono text-uppercase" style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--color-text-secondary);">Estado</div>
+                                        <div class="col-md-3 col-lg-3 text-end"><span class="visually-hidden">Acciones</span></div>
+                                    </div>
+
+                                    <div class="row align-items-center mx-0 px-3 px-md-4 py-3 border-bottom reto-fila"
+                                         th:each="reto : ${retosSinCurso}"
+                                         style="border-color: var(--color-border-subtle) !important;">
+                                        
+                                        <div class="col-12 col-md-6 col-lg-6 pe-md-4 mb-2 mb-md-0">
+                                            <div class="fw-semibold text-break" th:text="${reto.nombre}">Reto sin curso</div>
+                                            <div class="text-muted small text-break mt-1 reto-descripcion"
+                                                 th:if="${reto.descripcion != null && !reto.descripcion.isBlank()}"
+                                                 th:text="${reto.descripcion}">Descripción...</div>
+                                        </div>
+
+                                        <div class="col-6 col-md-3 col-lg-3 d-flex align-items-center">
+                                            <span class="badge-status badge-status--active" th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'ACTIVO'}">En curso</span>
+                                            <span class="badge-status badge-status--finished" th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'FINALIZADO'}">Finalizado</span>
+                                            <span class="badge-status" th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'INACTIVO'}">Inactivo</span>
+                                        </div>
+
+                                        <div class="col-6 col-md-3 col-lg-3 d-flex justify-content-end align-items-center gap-2">
+                                            <button type="button"
+                                                    class="btn--row-icon"
+                                                    title="Editar reto"
+                                                    aria-label="Editar reto"
+                                                    data-modal-open="modal-editar-reto"
+                                                    th:data-reto-id="${reto.id}"
+                                                    th:data-reto-nombre="${reto.nombre}"
+                                                    th:data-reto-descripcion="${reto.descripcion}"
+                                                    th:data-reto-curso-id="${reto.curso != null ? reto.curso.id : ''}">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>

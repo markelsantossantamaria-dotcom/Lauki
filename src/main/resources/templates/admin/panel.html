@@ -89,6 +89,10 @@
                         <i class="bi bi-flag"></i>
                         <span>Retos</span>
                     </a>
+                    <a href="./promocion.html" class="sidebar__link" title="Cierre de Periodo">
+                        <i class="bi bi-arrow-repeat"></i>
+                        <span>Cierre Periodo</span>
+                    </a>
                 </nav>
             </div>
 
@@ -203,8 +207,20 @@
                             Gestión de<br>Retos
                         </h3>
                         <div class="mt-auto">
-                            <p class="access-card__number font-mono m-0" style="font-size: 28px; font-weight: 500; line-height: 1;">08</p>
+                            <p class="access-card__number font-mono m-0" style="font-size: 28px; font-weight: 500; line-height: 1;" th:text="${totalRetos != null ? #numbers.formatInteger(totalRetos, 2) : '00'}">08</p>
                             <p class="m-0 mt-1" style="font-size: 13px; color: var(--color-text-secondary);">Retos en curso</p>
+                        </div>
+                    </a>
+
+                    <!-- TARJETA 5: CIERRE DE PERIODO -> Lleva a admin/promocion.html -->
+                    <a th:href="@{/admin/promocion}" href="./promocion.html" class="access-card">
+                        <div class="icon-wrapper mb-2"><i class="bi bi-arrow-repeat fs-4"></i></div>
+                        <h3 class="font-display fw-bold m-0 mb-3" style="font-size: 19px; line-height: 1.2;">
+                            Cierre de<br>Periodo
+                        </h3>
+                        <div class="mt-auto">
+                            <p class="access-card__number font-mono m-0" style="font-size: 28px; font-weight: 500; line-height: 1;"><i class="bi bi-mortarboard"></i></p>
+                            <p class="m-0 mt-1" style="font-size: 13px; color: var(--color-text-secondary);">Promoción masiva</p>
                         </div>
                     </a>
 

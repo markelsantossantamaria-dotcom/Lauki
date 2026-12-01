@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title>Cierre de Periodo Académico - Lauki</title>
+</head>
+<body>
+
+    <div layout:fragment="content">
+
+        <header class="page-header d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+            <div>
+                <p class="font-mono text-uppercase m-0" style="color: var(--color-text-secondary); font-size: 12px; letter-spacing: 0.05em;">
+                    Administración · Gestión Académica
+                </p>
+                <h1 class="font-display fw-bold mt-1 mb-0" style="font-size: 32px;">
+                    Cierre de Periodo Académico
+                </h1>
+                <p class="text-muted small mb-0 mt-1">
+                    Promoción masiva con creación automática de cursos superiores, gestión de excepciones y purga recursiva según las necesidades de historial.
+                </p>
+            </div>
+        </header>
+
+        <div class="alert alert-danger d-flex align-items-center mb-4" role="alert" th:if="${error != null}">
+            <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+            <div th:text="${error}">Error al realizar la operación.</div>
+        </div>
+
+        <div class="alert alert-success d-flex align-items-center mb-4" role="alert" th:if="${exito != null}">
+            <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+            <div th:text="${exito}">Operación realizada con éxito.</div>
+        </div>
+
+        <section class="card border p-4 mb-4" style="background-color: var(--color-bg-surface); border-color: var(--color-border-subtle) !important; border-radius: 14px;">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge rounded-circle p-2 d-inline-flex align-items-center justify-content-center"
+                          style="width: 28px; height: 28px; background-color: var(--color-accent); color: white; font-weight: 700; font-size: 12px;">1</span>
+                    <h2 class="font-display fw-bold m-0" style="font-size: 18px;">Selección de Curso Origen</h2>
+                </div>
+
+                <div th:if="${cursoSeleccionado != null}" class="d-flex align-items-center gap-2">
+                    <span class="badge-status badge-status--active" th:if="${!esTerminal}">
+                        <i class="bi bi-arrow-up-circle me-1"></i> Curso de 1º (Promoción predeterminada)
+                    </span>
+                    <span class="badge-status badge-status--finished" th:if="${esTerminal}">
+                        <i class="bi bi-mortarboard me-1"></i> Curso de 2º (Fin de ciclo predeterminado)
+                    </span>
+                </div>
+            </div>
+
+            <form th:action="@{/admin/promocion}" method="get" id="form-seleccion-curso" class="row g-3 align-items-end">
+                <div class="col-12 col-md-6 col-lg-5">
+                    <label for="cursoOrigenId" class="form-label small fw-semibold text-secondary">Curso a procesar</label>
+                    <select id="cursoOrigenId" name="cursoOrigenId" class="form-select lauki-select" onchange="this.form.submit()">
+                        <option th:each="c : ${cursos}"
+                                th:value="${c.id}"
+                                th:text="${c.nombre + (c.periodoAcademico != null ? ' (' + c.periodoAcademico + ')' : '')}"
+                                th:selected="${cursoSeleccionado != null && c.id == cursoSeleccionado.id}">
+                            1º DAW (2025/2026)
+                        </option>
+                    </select>
+                </div>
+
+                <div class="col-12 col-md-6 col-lg-7" th:if="${cursoSeleccionado != null}">
+                    <div class="p-2 px-3 rounded-3" style="background-color: var(--color-bg-elevated); border: 1px solid var(--color-border-subtle); font-size: 13px;">
+                        <span th:if="${!esTerminal && cursoSugerido != null}">
+                            <i class="bi bi-info-circle text-primary me-1"></i>
+                            Promoción automática hacia: <strong th:text="${cursoSugerido.nombre + (cursoSugerido.periodoAcademico != null ? ' (' + cursoSugerido.periodoAcademico + ')' : '')}">2º DAW (2027/2028)</strong>
+                        </span>
+                        <span th:if="${!esTerminal && cursoSugerido == null && etiquetaCursoSuperior != null}">
+                            <i class="bi bi-plus-circle text-primary me-1"></i>
+                            Se creará automáticamente el curso superior <strong th:text="${etiquetaCursoSuperior}">2º ASIR (2027/2028)</strong> y se asignará al alumnado promocionado.
+                        </span>
+                        <span th:if="${!esTerminal && cursoSugerido == null && etiquetaCursoSuperior == null}">
+                            <i class="bi bi-exclamation-circle text-warning me-1"></i>
+                            Curso de primer año. Selecciona el curso de destino en la lista inferior.
+                        </span>
+                        <span th:if="${esTerminal}">
+                            <i class="bi bi-check2-circle text-success me-1"></i>
+                            Curso terminal (2º año). Los egresados sin dependencias en historiales activos serán eliminados; quienes compartan historial con repetidores quedarán inactivos hasta que finalicen.
+                        </span>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <section class="card border p-4 mb-4" style="background-color: var(--color-bg-surface); border-color: var(--color-border-subtle) !important; border-radius: 14px;" th:if="${cursoSeleccionado != null}">
+            
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 border-bottom" style="border-color: var(--color-border-subtle) !important;">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge rounded-circle p-2 d-inline-flex align-items-center justify-content-center"
+                          style="width: 28px; height: 28px; background-color: var(--color-accent); color: white; font-weight: 700; font-size: 12px;">2</span>
+                    <div>
+                        <h2 class="font-display fw-bold m-0" style="font-size: 18px;">Matriz de Alumnado y Excepciones</h2>
+                        <span class="small text-muted" th:text="${alumnos != null ? alumnos.size() : 0} + ' estudiantes matriculados'">0 estudiantes</span>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 align-items-center" th:if="${alumnos != null && !alumnos.isEmpty()}">
+                    <div class="pill-input-wrapper" style="width: 240px;">
+                        <i class="bi bi-search pill-icon-left"></i>
+                        <input type="text" id="buscador-alumnos" class="pill-input" placeholder="Filtrar alumno...">
+                    </div>
+
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-marcar-promocionar" th:if="${!esTerminal}" title="Asignar Promocionar a todos">
+                            <i class="bi bi-arrow-up"></i> Promocionar todos
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-marcar-desactivar" title="Asignar Egresado / Fin de ciclo a todos">
+                            <i class="bi bi-mortarboard"></i> Egresar todos
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-marcar-repetir" title="Asignar Repetidor a todos">
+                            <i class="bi bi-arrow-repeat"></i> Repetidores
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="py-5 text-center text-muted" th:if="${alumnos == null || alumnos.isEmpty()}">
+                <i class="bi bi-people fs-1 d-block mb-2 text-secondary"></i>
+                <p class="mb-0">No hay estudiantes activos matriculados en este curso.</p>
+                <p class="small">Selecciona otro curso o matricula alumnos desde la sección de Usuarios.</p>
+            </div>
+
+            <form th:action="@{/admin/promocion/ejecutar}"
+                  method="post"
+                  id="form-promocion"
+                  th:if="${alumnos != null && !alumnos.isEmpty()}"
+                  th:data-curso-origen-id="${cursoSeleccionado.id}"
+                  th:data-curso-sugerido-id="${cursoSugerido != null ? cursoSugerido.id : (!esTerminal && etiquetaCursoSuperior != null ? -1 : '')}"
+                  th:data-etiqueta-curso-nuevo="${!esTerminal && cursoSugerido == null && etiquetaCursoSuperior != null ? etiquetaCursoSuperior : ''}">
+                <input type="hidden" name="cursoOrigenId" th:value="${cursoSeleccionado.id}">
+                
+                <div class="my-3 p-3 rounded-3 d-flex align-items-center gap-2" style="background-color: var(--color-bg-elevated); border: 1px solid var(--color-border-subtle);">
+                    <input class="form-check-input mt-0" type="checkbox" id="check-finalizar-retos" name="finalizarRetos" value="true" checked>
+                    <label class="form-check-label small fw-medium" for="check-finalizar-retos" style="cursor: pointer;">
+                        Finalizar automáticamente los retos activos de <strong th:text="${cursoSeleccionado.nombre}">este curso</strong> al ejecutar el cierre
+                    </label>
+                </div>
+
+                <div class="border rounded-3 overflow-hidden mt-3" style="border-color: var(--color-border-subtle) !important;">
+                    <div class="row align-items-center mx-0 px-3 px-md-4 py-2 border-bottom d-none d-md-flex fw-bold text-uppercase text-secondary"
+                         style="background-color: var(--color-bg-elevated); font-size: 11px; letter-spacing: 0.05em; border-color: var(--color-border-subtle) !important;">
+                        <div class="col-md-5">Estudiante</div>
+                        <div class="col-md-3">Acción a realizar</div>
+                        <div class="col-md-4">Curso de destino</div>
+                    </div>
+
+                    <div class="row align-items-center mx-0 px-3 px-md-4 py-3 border-bottom fila-alumno"
+                         th:each="alumno : ${alumnos}"
+                         th:data-nombre="${alumno.nombre}"
+                         th:data-correo="${alumno.correo}"
+                         style="border-color: var(--color-border-subtle) !important;">
+                        
+                        <input type="hidden" name="usuarioId" th:value="${alumno.id}">
+
+                        <div class="col-12 col-md-5 mb-2 mb-md-0">
+                            <div class="fw-semibold text-break" th:text="${alumno.nombre}">García, Ana</div>
+                            <div class="text-muted small text-break" th:text="${alumno.correo}">ana.garcia@lauki.edu</div>
+                        </div>
+
+                        <div class="col-12 col-md-3 mb-2 mb-md-0">
+                            <label class="form-label d-md-none small text-muted mb-1">Acción:</label>
+                            <select name="accion" class="form-select form-select-sm select-accion">
+                                <option value="PROMOCIONAR" th:selected="${!esTerminal}">Promocionar (a 2º curso)</option>
+                                <option value="REPETIR">Repetidor (permanece)</option>
+                                <option value="CAMBIO_CICLO">Cambio de formación / ciclo</option>
+                                <option value="DESACTIVAR" th:selected="${esTerminal}">Egresado / Fin de ciclo</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label class="form-label d-md-none small text-muted mb-1">Destino:</label>
+                            <select name="cursoDestinoId" class="form-select form-select-sm select-destino">
+                                <option value="" class="opcion-no-aplica" th:style="${esTerminal ? '' : 'display: none;'}" th:hidden="${!esTerminal}">-- No aplica (Fin de ciclo) --</option>
+                                <option th:if="${!esTerminal && cursoSugerido == null && etiquetaCursoSuperior != null}"
+                                        value="-1"
+                                        class="opcion-auto-superior"
+                                        th:text="${'Crear y asignar: ' + etiquetaCursoSuperior}"
+                                        th:selected="${!esTerminal}">
+                                    Crear y asignar: 2º ASIR (2027/2028)
+                                </option>
+                                <option th:each="cd : ${cursos}"
+                                        th:value="${cd.id}"
+                                        th:text="${cd.nombre + (cd.periodoAcademico != null ? ' (' + cd.periodoAcademico + ')' : '')}"
+                                        th:selected="${!esTerminal && cursoSugerido != null && cd.id == cursoSugerido.id}">
+                                    2º DAW (2027/2028)
+                                </option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top" style="border-color: var(--color-border-subtle) !important;">
+                    <div class="small text-muted">
+                        <i class="bi bi-shield-check me-1"></i>
+                        Transacción atómica: Se preserva el historial necesario para alumnos activos y se purgan recursivamente los datos obsoletos.
+                    </div>
+                    <button type="button" class="btn--primary" id="btn-preparar-cierre">
+                        <i class="bi bi-arrow-repeat"></i>
+                        <span>Revisar y Ejecutar Cierre</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <div class="modal fade" id="modal-confirmar-cierre" tabindex="-1" aria-labelledby="modal-confirmar-cierre-titulo" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content" style="background-color: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); border-radius: 16px;">
+                    <div class="modal-header border-bottom" style="border-color: var(--color-border-subtle) !important;">
+                        <h5 class="modal-title font-display fw-bold" id="modal-confirmar-cierre-titulo">
+                            Confirmar Cierre de Periodo
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <p class="mb-3" style="font-size: 14px;">
+                            Estás a punto de procesar el cierre académico para el curso
+                            <strong th:if="${cursoSeleccionado != null}" th:text="${cursoSeleccionado.nombre}">Curso</strong>.
+                            Revisa el balance de la operación:
+                        </p>
+
+                        <div class="list-group mb-3" style="font-size: 13px;">
+                            <div class="list-group-item d-none justify-content-between align-items-center" id="resumen-curso-nuevo-row" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle);">
+                                <span><i class="bi bi-plus-circle text-success me-2"></i> Nuevo curso superior a crear:</span>
+                                <strong id="resumen-curso-nuevo" class="font-mono"></strong>
+                            </div>
+                            <div class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle);">
+                                <span><i class="bi bi-arrow-up-circle text-primary me-2"></i> Promocionados a curso superior:</span>
+                                <strong id="resumen-promocionados" class="font-mono">0</strong>
+                            </div>
+                            <div class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle);">
+                                <span><i class="bi bi-mortarboard text-secondary me-2"></i> Egresados (eliminación o baja por historial):</span>
+                                <strong id="resumen-desactivados" class="font-mono">0</strong>
+                            </div>
+                            <div class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle);">
+                                <span><i class="bi bi-arrow-repeat text-warning me-2"></i> Alumnos repetidores:</span>
+                                <strong id="resumen-repetidores" class="font-mono">0</strong>
+                            </div>
+                            <div class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle);">
+                                <span><i class="bi bi-shuffle text-info me-2"></i> Cambios de formación / ciclo:</span>
+                                <strong id="resumen-cambios" class="font-mono">0</strong>
+                            </div>
+                            <div class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle);">
+                                <span><i class="bi bi-flag text-danger me-2"></i> Finalizar retos del curso:</span>
+                                <strong id="resumen-retos" class="font-mono">Sí</strong>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-warning d-flex align-items-start gap-2 mb-0 py-2 px-3" style="font-size: 12px;">
+                            <i class="bi bi-info-circle-fill flex-shrink-0 mt-1"></i>
+                            <div>
+                                Los alumnos egresados cuya participación no sea requerida en ningún historial activo serán eliminados junto a sus grupos obsoletos. Quienes compartan historial con repetidores quedarán inactivos hasta que dichos repetidores terminen.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top" style="border-color: var(--color-border-subtle) !important;">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="button" class="btn--primary" id="btn-confirmar-submit">
+                            <i class="bi bi-check2"></i>
+                            <span>Confirmar y Ejecutar</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const formPromocion = document.getElementById('form-promocion');
+                const btnPreparar = document.getElementById('btn-preparar-cierre');
+                const btnConfirmar = document.getElementById('btn-confirmar-submit');
+                const modalElement = document.getElementById('modal-confirmar-cierre');
+                const buscador = document.getElementById('buscador-alumnos');
+
+                const cursoOrigenId = formPromocion ? (formPromocion.dataset.cursoOrigenId || '') : '';
+                const cursoSugeridoId = formPromocion ? (formPromocion.dataset.cursoSugeridoId || '') : '';
+                const etiquetaCursoNuevo = formPromocion ? (formPromocion.dataset.etiquetaCursoNuevo || '') : '';
+
+                function alternarOpcion(opcion, visible) {
+                    if (!opcion) return;
+                    opcion.style.display = visible ? '' : 'none';
+                    opcion.hidden = !visible;
+                    opcion.disabled = !visible;
+                }
+
+                function actualizarFila(fila, forzarDestino) {
+                    const selectAccion = fila.querySelector('.select-accion');
+                    const selectDestino = fila.querySelector('.select-destino');
+                    const opcionNoAplica = selectDestino ? selectDestino.querySelector('.opcion-no-aplica') : null;
+                    const opcionAutoSuperior = selectDestino ? selectDestino.querySelector('.opcion-auto-superior') : null;
+
+                    if (!selectAccion || !selectDestino) return;
+
+                    const valor = selectAccion.value;
+                    if (valor === 'DESACTIVAR') {
+                        alternarOpcion(opcionNoAplica, true);
+                        alternarOpcion(opcionAutoSuperior, false);
+                        selectDestino.value = '';
+                        selectDestino.disabled = true;
+                        return;
+                    }
+
+                    alternarOpcion(opcionNoAplica, false);
+                    selectDestino.disabled = false;
+
+                    if (valor === 'PROMOCIONAR') {
+                        alternarOpcion(opcionAutoSuperior, true);
+                        if (forzarDestino || !selectDestino.value) {
+                            if (cursoSugeridoId && Array.from(selectDestino.options).some(o => o.value === cursoSugeridoId && !o.disabled)) {
+                                selectDestino.value = cursoSugeridoId;
+                            } else {
+                                const primeraValida = Array.from(selectDestino.options).find(o => o.value !== '' && !o.disabled);
+                                if (primeraValida) selectDestino.value = primeraValida.value;
+                            }
+                        }
+                    } else if (valor === 'REPETIR') {
+                        alternarOpcion(opcionAutoSuperior, false);
+                        if (forzarDestino || !selectDestino.value || selectDestino.value === '-1') {
+                            if (cursoOrigenId && Array.from(selectDestino.options).some(o => o.value === cursoOrigenId && !o.disabled)) {
+                                selectDestino.value = cursoOrigenId;
+                            }
+                        }
+                    } else {
+                        alternarOpcion(opcionAutoSuperior, false);
+                        if (forzarDestino || !selectDestino.value || selectDestino.value === '-1') {
+                            const otroCurso = Array.from(selectDestino.options).find(o => o.value !== '' && o.value !== '-1' && o.value !== cursoOrigenId && !o.disabled)
+                                || Array.from(selectDestino.options).find(o => o.value !== '' && o.value !== '-1' && !o.disabled);
+                            if (otroCurso) selectDestino.value = otroCurso.value;
+                        }
+                    }
+                }
+
+                document.querySelectorAll('.fila-alumno').forEach(fila => {
+                    actualizarFila(fila, false);
+                    const selectAccion = fila.querySelector('.select-accion');
+                    if (selectAccion) {
+                        selectAccion.addEventListener('change', () => actualizarFila(fila, true));
+                    }
+                });
+
+                const btnPromocionarTodos = document.getElementById('btn-marcar-promocionar');
+                if (btnPromocionarTodos) {
+                    btnPromocionarTodos.addEventListener('click', () => {
+                        document.querySelectorAll('.fila-alumno:not([style*="display: none"]) .select-accion').forEach(select => {
+                            select.value = 'PROMOCIONAR';
+                            actualizarFila(select.closest('.fila-alumno'), true);
+                        });
+                    });
+                }
+
+                const btnDesactivarTodos = document.getElementById('btn-marcar-desactivar');
+                if (btnDesactivarTodos) {
+                    btnDesactivarTodos.addEventListener('click', () => {
+                        document.querySelectorAll('.fila-alumno:not([style*="display: none"]) .select-accion').forEach(select => {
+                            select.value = 'DESACTIVAR';
+                            actualizarFila(select.closest('.fila-alumno'), true);
+                        });
+                    });
+                }
+
+                const btnRepetirTodos = document.getElementById('btn-marcar-repetir');
+                if (btnRepetirTodos) {
+                    btnRepetirTodos.addEventListener('click', () => {
+                        document.querySelectorAll('.fila-alumno:not([style*="display: none"]) .select-accion').forEach(select => {
+                            select.value = 'REPETIR';
+                            actualizarFila(select.closest('.fila-alumno'), true);
+                        });
+                    });
+                }
+
+                if (buscador) {
+                    buscador.addEventListener('input', function () {
+                        const filtro = this.value.trim().toLowerCase();
+                        document.querySelectorAll('.fila-alumno').forEach(fila => {
+                            const nombre = (fila.getAttribute('data-nombre') || '').toLowerCase();
+                            const correo = (fila.getAttribute('data-correo') || '').toLowerCase();
+                            fila.style.display = (nombre.includes(filtro) || correo.includes(filtro)) ? '' : 'none';
+                        });
+                    });
+                }
+
+                if (btnPreparar && modalElement) {
+                    btnPreparar.addEventListener('click', function () {
+                        let promocionados = 0;
+                        let desactivados = 0;
+                        let repetidores = 0;
+                        let cambios = 0;
+                        let creaCursoSuperior = false;
+
+                        document.querySelectorAll('.fila-alumno').forEach(fila => {
+                            const selectAccion = fila.querySelector('.select-accion');
+                            const selectDestino = fila.querySelector('.select-destino');
+                            if (!selectAccion) return;
+                            switch (selectAccion.value) {
+                                case 'PROMOCIONAR':
+                                    promocionados++;
+                                    if (selectDestino && selectDestino.value === '-1') {
+                                        creaCursoSuperior = true;
+                                    }
+                                    break;
+                                case 'DESACTIVAR': desactivados++; break;
+                                case 'REPETIR': repetidores++; break;
+                                case 'CAMBIO_CICLO': cambios++; break;
+                            }
+                        });
+
+                        const rowCursoNuevo = document.getElementById('resumen-curso-nuevo-row');
+                        const textoCursoNuevo = document.getElementById('resumen-curso-nuevo');
+                        if (rowCursoNuevo && textoCursoNuevo) {
+                            if (creaCursoSuperior && etiquetaCursoNuevo) {
+                                textoCursoNuevo.textContent = etiquetaCursoNuevo;
+                                rowCursoNuevo.classList.remove('d-none');
+                                rowCursoNuevo.classList.add('d-flex');
+                            } else {
+                                rowCursoNuevo.classList.remove('d-flex');
+                                rowCursoNuevo.classList.add('d-none');
+                            }
+                        }
+
+                        document.getElementById('resumen-promocionados').textContent = promocionados;
+                        document.getElementById('resumen-desactivados').textContent = desactivados;
+                        document.getElementById('resumen-repetidores').textContent = repetidores;
+                        document.getElementById('resumen-cambios').textContent = cambios;
+
+                        const checkRetos = document.getElementById('check-finalizar-retos');
+                        document.getElementById('resumen-retos').textContent = (checkRetos && checkRetos.checked) ? 'Sí' : 'No';
+
+                        const modalInstance = new bootstrap.Modal(modalElement);
+                        modalInstance.show();
+                    });
+                }
+
+                if (btnConfirmar && formPromocion) {
+                    btnConfirmar.addEventListener('click', function () {
+                        document.querySelectorAll('.select-destino').forEach(select => {
+                            select.disabled = false;
+                            const seleccionada = select.options[select.selectedIndex];
+                            if (seleccionada) {
+                                seleccionada.disabled = false;
+                            }
+                        });
+                        formPromocion.submit();
+                    });
+                }
+            });
+        </script>
+
+    </div>
+
+</body>
+</html>
