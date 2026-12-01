@@ -21,13 +21,14 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-        	.authorizeHttpRequests(auth -> auth
-        	    .requestMatchers("/login", "/css/**", "/js/**").permitAll()
-        	    .requestMatchers("/admin", "/admin/**").hasRole("ADMINISTRADOR")
-        	    .requestMatchers("/estudiante/**", "/tablero/**", "/grupo/**", "/api/**")
-        	        .hasAnyRole("ESTUDIANTE", "ADMINISTRADOR")
-        	    .anyRequest().authenticated()
-        	)
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/login", "/css/**", "/js/**").permitAll()
+                .requestMatchers("/admin", "/admin/**").hasRole("ADMINISTRADOR")
+                .requestMatchers("/estudiante", "/estudiante/**").hasRole("ESTUDIANTE")
+                .requestMatchers("/tablero/**", "/grupo/**", "/api/**")
+                    .hasAnyRole("ESTUDIANTE", "ADMINISTRADOR")
+                .anyRequest().authenticated()
+            )
             .formLogin(form -> form
                 .loginPage("/login")
                 .successHandler((request, response, authentication) -> {
@@ -36,7 +37,7 @@ public class SecurityConfig {
                     if (isAdmin) {
                         response.sendRedirect("/admin/panel");
                     } else {
-                        response.sendRedirect("/estudiante/tablero");
+                        response.sendRedirect("/estudiante/inicio");
                     }
                 })
                 .permitAll()
