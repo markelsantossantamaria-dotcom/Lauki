@@ -24,4 +24,6 @@ public interface TareaRepository extends JpaRepository<Tarea, Integer> {
     boolean existsByFase_Id(Integer idFase);
 
     List<Tarea> findAllByFase_Grupo_Id(Integer idGrupo);
+
+    boolean existsByUsuario_Id(Integer idUsuario);
 }

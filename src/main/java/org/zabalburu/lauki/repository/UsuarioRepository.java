@@ -29,6 +29,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
 	
 	List<Usuario> findAllByCurso_IdAndActivo(Integer idCurso, boolean activo);
 	
+	List<Usuario> findAllByCurso_IdAndRolSistemaAndActivo(Integer idCurso, RolSistema rolSistema, boolean activo);
+	
 	boolean existsByCorreo(String correo);
 	
 	
