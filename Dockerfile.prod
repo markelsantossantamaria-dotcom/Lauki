@@ -1,0 +1,23 @@
+# Imagen base oficial de Eclipse Temurin JRE 21 sobre Alpine Linux
+FROM eclipse-temurin:21-jre-alpine
+
+# Directorio de trabajo en el contenedor
+WORKDIR /app
+
+# Crear un usuario sin privilegios por seguridad (no ejecutar como root)
+RUN addgroup -S spring && adduser -S spring -G spring
+
+# Copiar el archivo .jar generado por Maven
+COPY target/*.jar app.jar
+
+# Asignar permisos al usuario spring
+RUN chown -R spring:spring /app
+
+# Cambiar al usuario seguro
+USER spring:spring
+
+# Exponer el puerto de la aplicación
+EXPOSE 8080
+
+# Comando de arranque de la aplicación
+ENTRYPOINT ["java", "-Djava.security.egd=file:/dev/./urandom", "-jar", "app.jar"]

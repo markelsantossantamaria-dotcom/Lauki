@@ -1,6 +1,9 @@
 package org.zabalburu.lauki.config;
 
+import java.util.List;
+
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.zabalburu.lauki.domain.enums.RolSistema;
@@ -12,14 +15,17 @@ public class DataInitializer implements CommandLineRunner {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JdbcTemplate jdbcTemplate;
 
-    public DataInitializer(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+    public DataInitializer(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, JdbcTemplate jdbcTemplate) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
     public void run(String... args) throws Exception {
+
         String correoAdmin = "admin@zabalburu.org";
 
         if (!usuarioRepository.existsByCorreo(correoAdmin)) {
@@ -46,4 +52,5 @@ public class DataInitializer implements CommandLineRunner {
             usuarioRepository.save(estudiante);
         }
     }
+
 }

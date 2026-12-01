@@ -57,8 +57,15 @@ public class AdminController {
 	}
 
 	@PostMapping("/admin/cursos")
-	public String crearCurso(@RequestParam String nombre, @RequestParam String periodoAcademico) {
-	    adminCursoUsuarioService.crearCurso(nombre, periodoAcademico);
+	public String crearCurso(
+	        @RequestParam String nombre,
+	        @RequestParam String periodoAcademico,
+	        RedirectAttributes redirectAttributes) {
+	    try {
+	        adminCursoUsuarioService.crearCurso(nombre, periodoAcademico);
+	    } catch (Exception e) {
+	        redirectAttributes.addFlashAttribute("error", e.getMessage());
+	    }
 	    return "redirect:/admin/cursos";
 	}
 
@@ -67,8 +74,13 @@ public class AdminController {
 	        @RequestParam Integer id,
 	        @RequestParam String nombre,
 	        @RequestParam String periodoAcademico,
-	        @RequestParam(name = "activo", required = false, defaultValue = "true") Boolean activo) {
-	    adminCursoUsuarioService.editarCurso(id, nombre, periodoAcademico, activo);
+	        @RequestParam(name = "activo", required = false, defaultValue = "true") Boolean activo,
+	        RedirectAttributes redirectAttributes) {
+	    try {
+	        adminCursoUsuarioService.editarCurso(id, nombre, periodoAcademico, activo);
+	    } catch (Exception e) {
+	        redirectAttributes.addFlashAttribute("error", e.getMessage());
+	    }
 	    return "redirect:/admin/cursos";
 	}
 
@@ -145,10 +157,25 @@ public class AdminController {
 	public String listarRetos(Model model) {
 	    model.addAttribute("seccionActiva", "retos");
 	    List<Reto> retos = adminGrupoRetoService.listarTodosLosRetos();
+	    List<Curso> cursos = adminCursoUsuarioService.listarTodosLosCursosActivos();
 	    List<Grupo> grupos = adminGrupoRetoService.listarTodosLosGrupos();
 	    model.addAttribute("retos", retos);
-	    model.addAttribute("cursos", adminCursoUsuarioService.listarTodosLosCursosActivos());
+	    model.addAttribute("cursos", cursos);
 	    model.addAttribute("grupos", grupos);
+
+	    Map<Integer, List<Reto>> retosPorCurso = cursos.stream()
+	            .collect(Collectors.toMap(
+	                    Curso::getId,
+	                    c -> retos.stream()
+	                            .filter(r -> r.getCurso() != null && r.getCurso().getId().equals(c.getId()))
+	                            .collect(Collectors.toList())
+	            ));
+	    model.addAttribute("retosPorCurso", retosPorCurso);
+
+	    List<Reto> retosSinCurso = retos.stream()
+	            .filter(r -> r.getCurso() == null)
+	            .collect(Collectors.toList());
+	    model.addAttribute("retosSinCurso", retosSinCurso);
 
 	    Map<Integer, List<Grupo>> gruposPorReto = grupos.stream()
 	            .filter(g -> g.getReto() != null && g.getReto().getId() != null)

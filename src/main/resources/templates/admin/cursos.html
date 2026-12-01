@@ -155,6 +155,11 @@
                     </button>
                 </header>
 
+                <div class="alert alert-danger d-flex align-items-center mb-4" role="alert" th:if="${error != null}">
+                    <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                    <div th:text="${error}">Error al realizar la operación.</div>
+                </div>
+
                 <!-- =========================================================================
                      BACKEND (AdminController.java & Curso.java): TABLA DE CURSOS
                      - En el <tbody>, iterad sobre la lista de cursos enviada desde el modelo

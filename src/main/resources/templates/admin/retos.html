@@ -164,100 +164,191 @@
                        y badge-status--finished con th:if="${reto.finalizado}".
                      - Finalizar reto: conectar th:action="@{/admin/retos/{id}/finalizar(id=${reto.id})}"
                      ========================================================================= -->
-                <section class="table-card" aria-label="Listado de retos">
-                    <table class="lauki-table">
-                        <thead>
-                            <tr>
-                                <th>Reto</th>
-                                <th>Curso</th>
-                                <th>Grupos</th>
-                                <th>Estado</th>
-                                <th class="text-end"><span class="visually-hidden">Acciones</span></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr th:each="reto : ${retos}">
-                                <td class="fw-semibold" th:text="${reto.nombre}">Tienda online</td>
-                                <td>
-                                    <span class="font-mono" style="font-size: 13px;" th:text="${reto.curso != null ? reto.curso.nombre : '—'}">1º DAW</span>
-                                </td>
-                                <td>
-                                    <span th:if="${gruposPorReto != null && gruposPorReto.containsKey(reto.id) && !gruposPorReto.get(reto.id).isEmpty()}">
-                                        <span th:each="g, iterStat : ${gruposPorReto.get(reto.id)}"
-                                              th:text="${g.nombre + (!iterStat.last ? ', ' : '')}">
-                                            Equipo Alfa
-                                        </span>
-                                    </span>
-                                    <span class="text-muted fst-italic small"
-                                          th:if="${gruposPorReto == null || !gruposPorReto.containsKey(reto.id) || gruposPorReto.get(reto.id).isEmpty()}">
-                                        Sin grupos
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="badge-status badge-status--active"
-                                          th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'ACTIVO'}">
-                                        En curso
-                                    </span>
-                                    <span class="badge-status badge-status--finished"
-                                          th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'FINALIZADO'}">
-                                        Finalizado
-                                    </span>
-                                    <span class="badge-status"
-                                          th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'INACTIVO'}">
-                                        Inactivo
-                                    </span>
-                                </td>
-                                <td class="text-end">
-                                    <div class="d-inline-flex align-items-center gap-2">
-                                        <button type="button"
-                                                class="btn--row-icon"
-                                                title="Editar reto"
-                                                aria-label="Editar reto"
-                                                data-modal-open="modal-editar-reto"
-                                                th:data-reto-id="${reto.id}"
-                                                th:data-reto-nombre="${reto.nombre}"
-                                                th:data-reto-descripcion="${reto.descripcion}"
-                                                th:data-reto-curso-id="${reto.curso != null ? reto.curso.id : ''}">
-                                            <i class="bi bi-pencil"></i>
-                                        </button>
+                <div class="courses-retos-list" aria-label="Listado de retos por curso">
 
-                                        <form th:action="@{/admin/retos/{id}/finalizar(id=${reto.id})}"
-                                              method="post"
-                                              class="m-0 d-inline"
-                                              th:if="${reto.estadoReto != null && reto.estadoReto.name() != 'FINALIZADO'}">
-                                            <button type="submit" class="btn--row-finish">
-                                                <i class="bi bi-flag"></i>
-                                                <span>Finalizar Reto</span>
-                                            </button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
+                    <div class="card border mb-3 overflow-hidden course-reto-card"
+                         th:each="curso : ${cursos}"
+                         th:data-curso-id="${curso.id}"
+                         style="background-color: var(--color-bg-surface); border-color: var(--color-border-subtle); border-radius: 14px;">
 
-                            <tr th:if="${retos == null || retos.isEmpty()}">
-                                <td colspan="5" class="text-center py-4 text-muted">
+                        <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-3 course-accordion-header"
+                             role="button"
+                             style="cursor: pointer; user-select: none;"
+                             th:data-bs-target="'#curso-retos-' + ${curso.id}"
+                             aria-expanded="false"
+                             th:aria-controls="'curso-retos-' + ${curso.id}">
+
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="bi bi-chevron-right course-accordion-chevron" style="font-size: 14px; color: var(--color-text-secondary); transition: transform 0.2s ease;"></i>
+                                <div>
+                                    <h2 class="font-display fw-bold m-0" style="font-size: 18px; color: var(--color-text-primary);" th:text="${curso.nombre}">1º DAW</h2>
+                                    <span class="font-mono" style="font-size: 12px; color: var(--color-text-secondary);" th:text="${curso.periodoAcademico}">2026/2027</span>
+                                </div>
+                                <span class="badge rounded-pill ms-2"
+                                      data-reto-count-badge
+                                      style="background-color: var(--color-bg-base); color: var(--color-text-primary); border: 1px solid var(--color-border-subtle); font-size: 12px; font-weight: 500;"
+                                      th:text="${(retosPorCurso != null && retosPorCurso[curso.id] != null ? #lists.size(retosPorCurso[curso.id]) : 0) + ' ' + (retosPorCurso != null && retosPorCurso[curso.id] != null && #lists.size(retosPorCurso[curso.id]) == 1 ? 'Reto' : 'Retos')}">
+                                    0 Retos
+                                </span>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-2" onclick="event.stopPropagation()">
+                                <button type="button" 
+                                        class="btn--primary"
+                                        style="padding: 7px 16px; font-size: 13px;"
+                                        data-action="abrir-modal-nuevo-reto-curso"
+                                        th:data-curso-id="${curso.id}"
+                                        th:data-curso-nombre="${curso.nombre}">
+                                    <i class="bi bi-plus-lg"></i>
+                                    <span>Nuevo Reto</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div th:id="'curso-retos-' + ${curso.id}" class="collapse">
+                            <div class="p-3 pt-0 border-top" style="border-color: var(--color-border-subtle) !important;">
+
+                                <div class="table-responsive mt-3" th:if="${retosPorCurso != null && retosPorCurso[curso.id] != null && !retosPorCurso[curso.id].isEmpty()}">
+                                    <table class="lauki-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Reto</th>
+                                                <th>Estado</th>
+                                                <th class="text-end"><span class="visually-hidden">Acciones</span></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr th:each="reto : ${retosPorCurso[curso.id]}">
+                                                <td>
+                                                    <div class="fw-semibold" th:text="${reto.nombre}">Tienda online</div>
+                                                    <div class="text-muted small" style="font-size: 12px;" th:if="${reto.descripcion != null && !reto.descripcion.isBlank()}" th:text="${reto.descripcion}">Descripción del reto...</div>
+                                                </td>
+                                                <td>
+                                                    <span class="badge-status badge-status--active"
+                                                          th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'ACTIVO'}">
+                                                        En curso
+                                                    </span>
+                                                    <span class="badge-status badge-status--finished"
+                                                          th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'FINALIZADO'}">
+                                                        Finalizado
+                                                    </span>
+                                                    <span class="badge-status"
+                                                          th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'INACTIVO'}">
+                                                        Inactivo
+                                                    </span>
+                                                </td>
+                                                <td class="text-end">
+                                                    <div class="d-inline-flex align-items-center gap-2">
+                                                        <button type="button"
+                                                                class="btn--row-icon"
+                                                                title="Editar reto"
+                                                                aria-label="Editar reto"
+                                                                data-modal-open="modal-editar-reto"
+                                                                th:data-reto-id="${reto.id}"
+                                                                th:data-reto-nombre="${reto.nombre}"
+                                                                th:data-reto-descripcion="${reto.descripcion}"
+                                                                th:data-reto-curso-id="${reto.curso != null ? reto.curso.id : ''}">
+                                                            <i class="bi bi-pencil"></i>
+                                                        </button>
+
+                                                        <form th:action="@{/admin/retos/{id}/finalizar(id=${reto.id})}"
+                                                              method="post"
+                                                              class="m-0 d-inline"
+                                                              th:if="${reto.estadoReto != null && reto.estadoReto.name() != 'FINALIZADO'}">
+                                                            <button type="submit" class="btn--row-finish">
+                                                                <i class="bi bi-flag"></i>
+                                                                <span>Finalizar Reto</span>
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div class="py-4 text-center text-muted small" th:if="${retosPorCurso == null || retosPorCurso[curso.id] == null || retosPorCurso[curso.id].isEmpty()}">
                                     <i class="bi bi-flag fs-3 d-block mb-2 text-secondary"></i>
-                                    No hay retos creados todavía. Utiliza el botón "+ Nuevo Reto".
-                                </td>
-                            </tr>
+                                    No hay retos creados para este curso. Pulsa en "+ Nuevo Reto".
+                                </div>
+                            </div>
+                        </div>
+                    </div>
 
-                            <tr th:remove="all">
-                                <td class="fw-semibold">Tienda online</td>
-                                <td><span class="font-mono" style="font-size: 13px;">1º DAW</span></td>
-                                <td>Equipo Alfa</td>
-                                <td>
-                                    <span class="badge-status badge-status--active">En curso</span>
-                                </td>
-                                <td class="text-end">
-                                    <div class="d-inline-flex align-items-center gap-2">
-                                        <button type="button" class="btn--row-icon"><i class="bi bi-pencil"></i></button>
-                                        <button type="button" class="btn--row-finish"><i class="bi bi-flag"></i><span>Finalizar Reto</span></button>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </section>
+                    <div class="card border mb-3 overflow-hidden" th:if="${retosSinCurso != null && !retosSinCurso.isEmpty()}" style="background-color: var(--color-bg-surface); border-color: var(--color-border-subtle); border-radius: 14px;">
+                        <div class="p-3 d-flex flex-wrap align-items-center justify-content-between gap-3 course-accordion-header"
+                             role="button"
+                             style="cursor: pointer; user-select: none;"
+                             data-bs-target="#curso-retos-sin-curso"
+                             aria-expanded="false"
+                             aria-controls="curso-retos-sin-curso">
+
+                            <div class="d-flex align-items-center gap-3">
+                                <i class="bi bi-chevron-right course-accordion-chevron" style="font-size: 14px; color: var(--color-text-secondary); transition: transform 0.2s ease;"></i>
+                                <div>
+                                    <h2 class="font-display fw-bold m-0" style="font-size: 18px; color: var(--color-accent);">Sin Curso Asignado</h2>
+                                    <span class="font-mono" style="font-size: 12px; color: var(--color-text-secondary);">Retos huérfanos</span>
+                                </div>
+                                <span class="badge rounded-pill ms-2"
+                                      style="background-color: var(--color-bg-base); color: var(--color-text-primary); border: 1px solid var(--color-border-subtle); font-size: 12px; font-weight: 500;"
+                                      th:text="${#lists.size(retosSinCurso) + ' ' + (#lists.size(retosSinCurso) == 1 ? 'Reto' : 'Retos')}">
+                                    0 Retos
+                                </span>
+                            </div>
+                        </div>
+
+                        <div id="curso-retos-sin-curso" class="collapse">
+                            <div class="p-3 pt-0 border-top" style="border-color: var(--color-border-subtle) !important;">
+                                <div class="table-responsive mt-3">
+                                    <table class="lauki-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Reto</th>
+                                                <th>Estado</th>
+                                                <th class="text-end"><span class="visually-hidden">Acciones</span></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr th:each="reto : ${retosSinCurso}">
+                                                <td>
+                                                    <div class="fw-semibold" th:text="${reto.nombre}">Reto sin curso</div>
+                                                    <div class="text-muted small" style="font-size: 12px;" th:if="${reto.descripcion != null && !reto.descripcion.isBlank()}" th:text="${reto.descripcion}">Descripción...</div>
+                                                </td>
+                                                <td>
+                                                    <span class="badge-status badge-status--active" th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'ACTIVO'}">En curso</span>
+                                                    <span class="badge-status badge-status--finished" th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'FINALIZADO'}">Finalizado</span>
+                                                    <span class="badge-status" th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'INACTIVO'}">Inactivo</span>
+                                                </td>
+                                                <td class="text-end">
+                                                    <div class="d-inline-flex align-items-center gap-2">
+                                                        <button type="button"
+                                                                class="btn--row-icon"
+                                                                title="Editar reto"
+                                                                aria-label="Editar reto"
+                                                                data-modal-open="modal-editar-reto"
+                                                                th:data-reto-id="${reto.id}"
+                                                                th:data-reto-nombre="${reto.nombre}"
+                                                                th:data-reto-descripcion="${reto.descripcion}"
+                                                                th:data-reto-curso-id="${reto.curso != null ? reto.curso.id : ''}">
+                                                            <i class="bi bi-pencil"></i>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 py-5 text-center text-muted" th:if="${cursos == null || cursos.isEmpty()}">
+                        <i class="bi bi-book fs-1 d-block mb-2 text-secondary"></i>
+                        <p class="mb-0">No hay cursos activos disponibles.</p>
+                        <p class="small">Crea o activa un curso antes de crear retos.</p>
+                    </div>
+
+                </div>
 
                 <div class="modal-overlay d-none" id="modal-nuevo-reto" role="dialog" aria-modal="true" aria-labelledby="modal-reto-title">
                     <div class="modal-card">
@@ -364,6 +455,59 @@
 
                 <script>
                     document.addEventListener('DOMContentLoaded', function () {
+                        document.querySelectorAll('.course-accordion-header').forEach(function (header) {
+                            const targetId = header.getAttribute('data-bs-target');
+                            const collapseEl = targetId ? document.querySelector(targetId) : null;
+                            const chevron = header.querySelector('.course-accordion-chevron');
+                            if (!collapseEl) return;
+
+                            header.addEventListener('click', function (e) {
+                                if (e.target.closest('button') || e.target.closest('[data-action]')) {
+                                    return;
+                                }
+                                if (window.bootstrap && bootstrap.Collapse) {
+                                    const bsCollapse = bootstrap.Collapse.getOrCreateInstance(collapseEl, { toggle: false });
+                                    bsCollapse.toggle();
+                                } else {
+                                    const isShown = collapseEl.classList.toggle('show');
+                                    header.setAttribute('aria-expanded', isShown ? 'true' : 'false');
+                                    if (chevron) chevron.style.transform = isShown ? 'rotate(90deg)' : 'rotate(0deg)';
+                                }
+                            });
+
+                            collapseEl.addEventListener('show.bs.collapse', function () {
+                                header.setAttribute('aria-expanded', 'true');
+                                if (chevron) chevron.style.transform = 'rotate(90deg)';
+                            });
+
+                            collapseEl.addEventListener('hide.bs.collapse', function () {
+                                header.setAttribute('aria-expanded', 'false');
+                                if (chevron) chevron.style.transform = 'rotate(0deg)';
+                            });
+                        });
+
+                        document.querySelectorAll('[data-action="abrir-modal-nuevo-reto-curso"]').forEach(function (btn) {
+                            btn.addEventListener('click', function (e) {
+                                e.stopPropagation();
+                                const cursoId = btn.getAttribute('data-curso-id');
+                                const modal = document.getElementById('modal-nuevo-reto');
+                                const cursoSelect = document.getElementById('reto-curso');
+
+                                if (cursoSelect && cursoId) {
+                                    cursoSelect.value = cursoId;
+                                }
+
+                                if (modal) {
+                                    modal.classList.remove('d-none');
+                                    const nombreInput = document.getElementById('reto-nombre');
+                                    if (nombreInput) {
+                                        nombreInput.value = '';
+                                        setTimeout(function () { nombreInput.focus(); }, 50);
+                                    }
+                                }
+                            });
+                        });
+
                         document.querySelectorAll('[data-modal-open]').forEach(function (trigger) {
                             trigger.addEventListener('click', function () {
                                 const targetId = trigger.getAttribute('data-modal-open');
