@@ -59,7 +59,8 @@ public class TareaMapper {
 				entity.getFechaFinalizacionReal(),
 				ultimoMotivoBloqueo,
 				totalComentarios,
-				listaLogs
+				listaLogs,
+				usuario != null ? usuario.obtenerUrlFotoPerfil() : null
 		);
 	}
 

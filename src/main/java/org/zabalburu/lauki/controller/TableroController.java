@@ -49,7 +49,8 @@ public class TableroController {
     public record ResponsableVista(
     		Integer id, 
     		String nombreCompleto, 
-    		String iniciales
+    		String iniciales,
+    		String fotoUrl
     		) {}
 
     public record TareaVista(
@@ -95,7 +96,8 @@ public class TableroController {
         		.stream()
                 .map(miembro -> new ResponsableVista(miembro.usuarioId(),
                 		miembro.nombreCompleto(), 
-                		miembro.inicial()))
+                		miembro.inicial(),
+                		miembro.fotoUrl()))
                 .toList();
         
         Map<Integer, ResponsableVista> miembrosPorId = miembrosEquipo.stream()
@@ -181,7 +183,8 @@ public class TableroController {
         if (tarea.responsableId() != null) {
             ResponsableVista miembro = miembrosPorId.get(tarea.responsableId());
             String nombre = miembro != null ? miembro.nombreCompleto() : "Responsable fuera del equipo";
-            responsable = new ResponsableVista(tarea.responsableId(), nombre, tarea.responsableInicial());
+            String fotoUrl = miembro != null && miembro.fotoUrl() != null ? miembro.fotoUrl() : tarea.responsableFotoUrl();
+            responsable = new ResponsableVista(tarea.responsableId(), nombre, tarea.responsableInicial(), fotoUrl);
         }
         List<LogTareaResponse> comentarios = tarea.logs().stream()
                 .filter(log -> log.tipoEvento() == TipoEventoLog.COMENTARIO)

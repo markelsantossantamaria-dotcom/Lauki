@@ -1,6 +1,8 @@
 package org.zabalburu.lauki.service;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -13,12 +15,22 @@ import org.zabalburu.lauki.dto.request.CrearUsuarioRequest;
 import org.zabalburu.lauki.exception.FormatoPeriodoInvalidoException;
 import org.zabalburu.lauki.exception.RecursoDuplicadoException;
 import org.zabalburu.lauki.exception.RecursoNoEncontradoException;
+import org.zabalburu.lauki.exception.ReglaNegocioException;
 import org.zabalburu.lauki.mapper.UsuarioMapper;
 import org.zabalburu.lauki.repository.CursoRepository;
 import org.zabalburu.lauki.repository.UsuarioRepository;
 
 @Service
 public class AdminCursoUsuarioService {
+	private static final long MAX_FOTO_BYTES = 2L * 1024 * 1024;
+	private static final Set<String> TIPOS_FOTO_PERMITIDOS = Set.of(
+			"image/jpeg",
+			"image/png",
+			"image/webp"
+	);
+
+	public record FotoPerfilDTO(byte[] datos, String contentType) {}
+
 	private final UsuarioRepository usuarioRepository;
 	private final CursoRepository cursoRepository;
 	private final PasswordEncoder passwordEncoder;
@@ -38,8 +50,7 @@ public class AdminCursoUsuarioService {
 
 	@Transactional(readOnly = true)
 	public List<Curso> listarTodosLosCursos(){
-		List<Curso> cursos = cursoRepository.findAll();
-		return cursos;
+		return cursoRepository.findAllByOrderByPeriodoAcademicoDescNombreAsc();
 	}
 	
 	@Transactional(readOnly = true)
@@ -188,5 +199,118 @@ public class AdminCursoUsuarioService {
 		}
 
 		return usuarioRepository.save(usuario);
+	}
+
+	@Transactional
+	public void eliminarUsuario(Integer id) {
+		Usuario usuario = usuarioRepository.findById(id)
+				.orElseThrow(() -> new RecursoNoEncontradoException(Usuario.class, id));
+		usuarioRepository.delete(usuario);
+	}
+
+	@Transactional
+	public void cambiarContrasenaPropia(
+			String correo,
+			String contrasenaActual,
+			String nuevaContrasena,
+			String confirmarContrasena) {
+		if (contrasenaActual == null || contrasenaActual.isBlank()
+				|| nuevaContrasena == null || nuevaContrasena.isBlank()
+				|| confirmarContrasena == null || confirmarContrasena.isBlank()) {
+			throw new ReglaNegocioException("Debes completar todos los campos.");
+		}
+
+		Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(correo != null ? correo.trim() : "")
+				.orElseThrow(() -> new RecursoNoEncontradoException(Usuario.class, null));
+
+		if (!passwordEncoder.matches(contrasenaActual, usuario.getContrasena())) {
+			throw new ReglaNegocioException("La contraseña actual no es correcta.");
+		}
+
+		if (!nuevaContrasena.equals(confirmarContrasena)) {
+			throw new ReglaNegocioException("Las nuevas contraseñas no coinciden.");
+		}
+
+		if (nuevaContrasena.length() < 6) {
+			throw new ReglaNegocioException("La nueva contraseña debe tener al menos 6 caracteres.");
+		}
+
+		if (nuevaContrasena.length() > 255) {
+			throw new ReglaNegocioException("La nueva contraseña no puede exceder los 255 caracteres.");
+		}
+
+		if (passwordEncoder.matches(nuevaContrasena, usuario.getContrasena())) {
+			throw new ReglaNegocioException("La nueva contraseña debe ser diferente a la actual.");
+		}
+
+		usuario.setContrasena(passwordEncoder.encode(nuevaContrasena));
+		usuarioRepository.save(usuario);
+	}
+
+	@Transactional
+	public Usuario actualizarFotoPerfil(String correo, byte[] contenido, String contentType) {
+		if (contenido == null || contenido.length == 0) {
+			throw new ReglaNegocioException("Debes seleccionar una imagen para tu foto de perfil.");
+		}
+		if (contenido.length > MAX_FOTO_BYTES) {
+			throw new ReglaNegocioException("La imagen no puede superar los 2 MB.");
+		}
+
+		String tipoNormalizado = contentType != null ? contentType.trim().toLowerCase() : "";
+		if ("image/jpg".equals(tipoNormalizado)) {
+			tipoNormalizado = "image/jpeg";
+		}
+		if (!TIPOS_FOTO_PERMITIDOS.contains(tipoNormalizado) || !esFirmaImagenValida(contenido, tipoNormalizado)) {
+			throw new ReglaNegocioException("Formato no admitido. Usa una imagen JPG, PNG o WEBP.");
+		}
+
+		Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(correo != null ? correo.trim() : "")
+				.orElseThrow(() -> new RecursoNoEncontradoException(Usuario.class, null));
+
+		usuario.setFotoPerfil(contenido);
+		usuario.setFotoPerfilTipo(tipoNormalizado);
+		usuario.setFotoPerfilVersion(System.currentTimeMillis());
+
+		return usuarioRepository.save(usuario);
+	}
+
+	@Transactional
+	public Usuario eliminarFotoPerfil(String correo) {
+		Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(correo != null ? correo.trim() : "")
+				.orElseThrow(() -> new RecursoNoEncontradoException(Usuario.class, null));
+
+		usuario.setFotoPerfil(null);
+		usuario.setFotoPerfilTipo(null);
+		usuario.setFotoPerfilVersion(null);
+
+		return usuarioRepository.save(usuario);
+	}
+
+	@Transactional(readOnly = true)
+	public Optional<FotoPerfilDTO> obtenerFotoPerfil(Integer idUsuario) {
+		if (idUsuario == null) {
+			return Optional.empty();
+		}
+		return usuarioRepository.findById(idUsuario)
+				.filter(u -> u.getFotoPerfil() != null && u.getFotoPerfil().length > 0 && u.getFotoPerfilTipo() != null)
+				.map(u -> new FotoPerfilDTO(u.getFotoPerfil(), u.getFotoPerfilTipo()));
+	}
+
+	private boolean esFirmaImagenValida(byte[] datos, String tipo) {
+		return switch (tipo) {
+			case "image/jpeg" -> datos.length >= 3
+					&& (datos[0] & 0xFF) == 0xFF
+					&& (datos[1] & 0xFF) == 0xD8
+					&& (datos[2] & 0xFF) == 0xFF;
+			case "image/png" -> datos.length >= 8
+					&& (datos[0] & 0xFF) == 0x89
+					&& datos[1] == 0x50
+					&& datos[2] == 0x4E
+					&& datos[3] == 0x47;
+			case "image/webp" -> datos.length >= 12
+					&& datos[0] == 'R' && datos[1] == 'I' && datos[2] == 'F' && datos[3] == 'F'
+					&& datos[8] == 'W' && datos[9] == 'E' && datos[10] == 'B' && datos[11] == 'P';
+			default -> false;
+		};
 	}
 }
