@@ -25,6 +25,7 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
+        cifrarContrasenasPendientes();
 
         String correoAdmin = "admin@zabalburu.org";
 
@@ -51,6 +52,21 @@ public class DataInitializer implements CommandLineRunner {
 
             usuarioRepository.save(estudiante);
         }
+    }
+
+    private void cifrarContrasenasPendientes() {
+        List<Usuario> usuarios = usuarioRepository.findAll();
+        for (Usuario usuario : usuarios) {
+            String contrasena = usuario.getContrasena();
+            if (contrasena != null && !contrasena.isBlank() && !esHashBCrypt(contrasena)) {
+                usuario.setContrasena(passwordEncoder.encode(contrasena));
+                usuarioRepository.save(usuario);
+            }
+        }
+    }
+
+    private boolean esHashBCrypt(String valor) {
+        return valor.matches("^\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}$");
     }
 
 }

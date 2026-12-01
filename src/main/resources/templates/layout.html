@@ -48,7 +48,7 @@
                 <a sec:authorize="hasRole('ADMINISTRADOR')" th:href="@{/admin}" class="text-decoration-none text-reset">
                     Lauki<span class="brand-dot" style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
                 </a>
-                <a sec:authorize="!hasRole('ADMINISTRADOR')" th:href="@{/estudiante/tablero}" class="text-decoration-none text-reset">
+                <a sec:authorize="!hasRole('ADMINISTRADOR')" th:href="@{/estudiante/inicio}" class="text-decoration-none text-reset">
                     Lauki<span class="brand-dot" style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
                 </a>
             </h2>
@@ -112,7 +112,7 @@
                     <a sec:authorize="hasRole('ADMINISTRADOR')" th:href="@{/admin}" class="text-decoration-none text-reset">
                         Lauki<span class="brand-dot" style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
                     </a>
-                    <a sec:authorize="!hasRole('ADMINISTRADOR')" th:href="@{/estudiante/tablero}" class="text-decoration-none text-reset">
+                    <a sec:authorize="!hasRole('ADMINISTRADOR')" th:href="@{/estudiante/inicio}" class="text-decoration-none text-reset">
                         Lauki<span class="brand-dot" style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
                     </a>
                 </h2>
