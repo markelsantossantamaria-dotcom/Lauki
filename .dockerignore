@@ -1,0 +1,13 @@
+target/
+.git/
+.gitignore
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+.env
+.env.*
+docker-compose*.yml
+*.md
+*.log
