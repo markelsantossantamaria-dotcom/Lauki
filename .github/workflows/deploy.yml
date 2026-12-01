@@ -19,7 +19,6 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
-          cache: 'maven'
 
       - name: 🔨 3. Compilar artefacto JAR
         run: mvn clean package -DskipTests
