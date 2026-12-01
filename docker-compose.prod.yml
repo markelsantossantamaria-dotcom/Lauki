@@ -4,22 +4,58 @@ services:
     container_name: lauki_mysql_container
     restart: unless-stopped
     ports:
-      - "3306:3306"
+      - "${MYSQL_PORT:-3306}:3306"
     environment:
-      MYSQL_DATABASE: lauki_db
-      MYSQL_USER: lauki_admin
-      MYSQL_PASSWORD: lauki_secure_password_2026
-      MYSQL_ROOT_PASSWORD: root_master_password_lauki
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-lauki_db}
+      MYSQL_USER: ${MYSQL_USER:-lauki_admin}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-lauki_secure_password_2026}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_master_password_lauki}
     volumes:
       - lauki_mysql_data:/var/lib/mysql
     networks:
       - lauki_network
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_master_password_lauki"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 10s
       timeout: 5s
       retries: 5
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+
+  adminer:
+    image: adminer:4.8.1
+    container_name: lauki_adminer_container
+    restart: unless-stopped
+    ports:
+      - "${ADMINER_PORT:-3307}:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: ${DB_HOST:-mysql-lauki}
+      ADMINER_DESIGN: nette
+    depends_on:
+      mysql-lauki:
+        condition: service_healthy
+    networks:
+      - lauki_network
+
+  lauki-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lauki_app_container
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      DB_HOST: ${DB_HOST:-mysql-lauki}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${MYSQL_DATABASE:-lauki_db}
+      DB_USER: ${MYSQL_USER:-lauki_admin}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-lauki_secure_password_2026}
+    depends_on:
+      mysql-lauki:
+        condition: service_healthy
+    networks:
+      - lauki_network
 
 volumes:
   lauki_mysql_data:
