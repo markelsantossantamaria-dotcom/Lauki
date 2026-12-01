@@ -1,0 +1,42 @@
+name: CI/CD Despliegue en AlmaLinux
+
+on:
+  push:
+    branches:
+      - main     # Se ejecuta automáticamente al hacer push a la rama principal
+
+jobs:
+  deploy:
+    name: Compilar y Desplegar en Máquina Virtual
+    runs-on: self-hosted   # Se ejecuta directamente en vuestra MV AlmaLinux
+
+    steps:
+      - name: 📥 1. Descargar último código del repositorio
+        uses: actions/checkout@v4
+
+      - name: ☕ 2. Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: 🔨 3. Compilar artefacto JAR
+        run: |
+          chmod +x mvnw
+          ./mvnw clean package -DskipTests
+
+      - name: 🔐 4. Asegurar fichero .env en la MV
+        run: |
+          if [ ! -f .env ]; then
+            cp .env.example .env
+          fi
+
+      - name: 🐳 5. Reconstruir y reiniciar contenedores Docker
+        run: |
+          docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
+
+      - name: ✅ 6. Comprobar salud de los contenedores
+        run: |
+          sleep 10
+          docker compose -f docker-compose.prod.yml ps
