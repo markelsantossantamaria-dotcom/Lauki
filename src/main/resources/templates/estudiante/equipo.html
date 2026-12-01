@@ -59,6 +59,10 @@
             </div>
 
             <nav class="d-flex flex-column gap-1" aria-label="Navegación de estudiante">
+                <a href="./inicio.html" class="sidebar__link" title="Inicio">
+                    <i class="bi bi-house"></i>
+                    <span>Inicio</span>
+                </a>
                 <a href="./tablero.html" class="sidebar__link" title="Mi Tablero">
                     <i class="bi bi-kanban"></i>
                     <span>Mi Tablero</span>
@@ -126,14 +130,14 @@
 
             <!-- CONTENEDOR DE TOASTS DE FEEDBACK -->
             <div id="lauki-toast-container" aria-live="polite">
-                <div th:if="${toastExito != null}" th:remove="all" class="toast-lauki toast-lauki--success" role="status">
+                <div th:if="${toastExito != null}" class="toast-lauki toast-lauki--success" role="status">
                     <i class="bi bi-check-circle-fill" style="color: var(--color-success); font-size: 16px;"></i>
                     <span th:text="${toastExito}">Rol actualizado correctamente</span>
                     <button type="button" class="icon-btn ms-auto" onclick="this.parentElement.remove()" aria-label="Cerrar aviso">
                         <i class="bi bi-x-lg" style="font-size: 12px;"></i>
                     </button>
                 </div>
-                <div th:if="${toastError != null}" th:remove="all" class="toast-lauki toast-lauki--error" role="alert">
+                <div th:if="${toastError != null}" class="toast-lauki toast-lauki--error" role="alert">
                     <i class="bi bi-exclamation-circle-fill" style="color: var(--color-error); font-size: 16px;"></i>
                     <span th:text="${toastError}">Error al actualizar el rol</span>
                     <button type="button" class="icon-btn ms-auto" onclick="this.parentElement.remove()" aria-label="Cerrar aviso">
@@ -329,3 +333,4 @@
 <script th:remove="all" src="../../static/js/main.js"></script>
 </body>
 </html>
+```[cite: 60]

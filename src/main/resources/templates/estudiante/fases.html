@@ -59,6 +59,10 @@
             </div>
 
             <nav class="d-flex flex-column gap-1" aria-label="Navegación de estudiante">
+                <a href="./inicio.html" class="sidebar__link" title="Inicio">
+                    <i class="bi bi-house"></i>
+                    <span>Inicio</span>
+                </a>
                 <a href="./tablero.html" class="sidebar__link" title="Mi Tablero">
                     <i class="bi bi-kanban"></i>
                     <span>Mi Tablero</span>
@@ -126,14 +130,14 @@
 
             <!-- CONTENEDOR DE TOASTS DE FEEDBACK -->
             <div id="lauki-toast-container" aria-live="polite">
-                <div th:if="${toastExito != null}" th:remove="all" class="toast-lauki toast-lauki--success" role="status">
+                <div th:if="${toastExito != null}" class="toast-lauki toast-lauki--success" role="status">
                     <i class="bi bi-check-circle-fill" style="color: var(--color-success); font-size: 16px;"></i>
                     <span th:text="${toastExito}">Fase creada correctamente</span>
                     <button type="button" class="icon-btn ms-auto" onclick="this.parentElement.remove()" aria-label="Cerrar aviso">
                         <i class="bi bi-x-lg" style="font-size: 12px;"></i>
                     </button>
                 </div>
-                <div th:if="${toastError != null}" th:remove="all" class="toast-lauki toast-lauki--error" role="alert">
+                <div th:if="${toastError != null}" class="toast-lauki toast-lauki--error" role="alert">
                     <i class="bi bi-exclamation-circle-fill" style="color: var(--color-error); font-size: 16px;"></i>
                     <span th:text="${toastError}">No se puede eliminar la fase</span>
                     <button type="button" class="icon-btn ms-auto" onclick="this.parentElement.remove()" aria-label="Cerrar aviso">
@@ -169,11 +173,13 @@
                  ================================================================= -->
             <section class="phases-list" aria-label="Listado de fases del reto">
 
-                <!-- BACKEND: Iteración real sobre fases ordenadas por numeroOrden -->
+                <!-- BACKEND: Iteración real sobre fases ordenadas por numeroOrden (al pulsar lleva al tablero de esa fase) -->
                 <article class="phase-card"
                          th:each="fase : ${fases}"
                          th:attr="data-active-tasks=${fase.tareasActivas != null ? fase.tareasActivas : 2}">
-                    <div class="phase-card__info">
+                    <a class="phase-card__link"
+                       href="./tablero.html?faseId=1"
+                       th:href="@{/estudiante/tablero(faseId=${fase.id})}">
                         <span class="phase-card__number"
                               th:text="${fase.numeroOrden < 10 ? '0' + fase.numeroOrden : fase.numeroOrden}">01</span>
                         <div>
@@ -184,7 +190,7 @@
                                 2 TAREAS ACTIVAS
                             </p>
                         </div>
-                    </div>
+                    </a>
 
                     <form th:action="@{/estudiante/fases/eliminar}" method="post" class="m-0">
                         <input type="hidden" name="id" th:value="${fase.id}">
@@ -200,13 +206,13 @@
 
                 <!-- DATOS DE MUESTRA PARA VISTA PREVIA EN VS CODE (Descartados por Thymeleaf) -->
                 <article class="phase-card" th:remove="all" data-active-tasks="0">
-                    <div class="phase-card__info">
+                    <a class="phase-card__link" href="./tablero.html?faseId=2">
                         <span class="phase-card__number">02</span>
                         <div>
                             <h2 class="phase-card__title">2. Diseño</h2>
                             <p class="phase-card__count">0 TAREAS ACTIVAS</p>
                         </div>
-                    </div>
+                    </a>
 
                     <form action="#" method="post" class="m-0">
                         <button type="submit"
@@ -296,3 +302,4 @@
 <script th:remove="all" src="../../static/js/main.js"></script>
 </body>
 </html>
+```[cite: 61]

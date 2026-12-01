@@ -34,6 +34,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TableroController {
 
+    private static final String VISTA_INICIO = "estudiante/inicio";
+    private static final String REDIRECCION_INICIO = "redirect:/estudiante/inicio";
     private static final String VISTA_TABLERO = "estudiante/tablero";
     private static final String REDIRECCION_TABLERO = "redirect:/estudiante/tablero";
 
@@ -65,8 +67,21 @@ public class TableroController {
             List<LogTareaResponse> comentarios
             ) {}
 
+    @GetMapping({"/estudiante", "/estudiante/"})
+    public String redirigirInicio() {
+        return REDIRECCION_INICIO;
+    }
+
+    @GetMapping("/estudiante/inicio")
+    public String inicio(Model model) {
+        model.addAttribute("seccionActiva", "inicio");
+        return VISTA_INICIO;
+    }
+
     @GetMapping({"/tablero", "/estudiante/tablero"})
     public String tablero(Authentication authentication, Model model) {
+        model.addAttribute("seccionActiva", "tablero");
+
         String correo = authentication.getName();
         Integer idGrupo;
         try {

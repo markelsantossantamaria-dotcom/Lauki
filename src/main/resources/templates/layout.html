@@ -25,20 +25,13 @@
 <body>
 
     <!-- SPLASH SCREEN (Se muestra una vez por sesión mediante sessionStorage en main.js) -->
-    <div id="lauki-splash"
-        style="position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.3s ease; background: var(--color-bg-base);">
-        <h1 id="splash-logo" class="font-display"
-            style="font-size: 70px; font-weight: 700; letter-spacing: -0.04em; margin:0; transition: transform 1.2s ease; transform: scale(0.94);">
-            Lauki<span id="splash-dot"
-                style="opacity: 0; color: var(--color-accent); transition: opacity 0.5s ease; font-size: 0.6em; vertical-align: 0.1em;">▮</span>
+    <div id="lauki-splash" class="lauki-splash">
+        <h1 id="splash-logo" class="lauki-splash__logo font-display">
+            Lauki<span id="splash-dot" class="lauki-splash__dot">.</span>
         </h1>
-        <p class="font-mono" style="font-size: 14px; color: var(--color-text-secondary); margin-top: 16px;">Organiza ·
-            Colabora · Entrega</p>
-        <div
-            style="width: 150px; height: 2px; background: var(--color-border-subtle); margin-top: 32px; border-radius: 2px; overflow: hidden;">
-            <div id="splash-progress"
-                style="height: 100%; width: 0%; background: var(--color-accent); transition: width 2.5s cubic-bezier(0.2, 0.8, 0.2, 1);">
-            </div>
+        <p class="lauki-splash__tagline font-mono">Organiza · Colabora · Entrega</p>
+        <div class="lauki-splash__bar">
+            <div id="splash-progress" class="lauki-splash__progress"></div>
         </div>
     </div>
 
@@ -50,17 +43,20 @@
             <button type="button" class="btn p-0 text-reset" id="mobile-menu-toggle" aria-label="Abrir menú">
                 <i class="bi bi-list fs-3"></i>
             </button>
-            <h2 class="m-0 font-display fs-5 fw-bold">
+
+            <h2 class="topbar__brand m-0 font-display fs-5 fw-bold">
                 <a sec:authorize="hasRole('ADMINISTRADOR')" th:href="@{/admin}" class="text-decoration-none text-reset">
-                    Lauki<span style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
+                    Lauki<span class="brand-dot" style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
                 </a>
-                <a sec:authorize="!hasRole('ADMINISTRADOR')" th:href="@{/tablero}" class="text-decoration-none text-reset">
-                    Lauki<span style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
+                <a sec:authorize="!hasRole('ADMINISTRADOR')" th:href="@{/estudiante/tablero}" class="text-decoration-none text-reset">
+                    Lauki<span class="brand-dot" style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
                 </a>
             </h2>
+
             <div class="dropdown">
-                <button class="user-menu-btn p-0" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="width: 32px; height: 32px; justify-content: center; overflow: hidden;">
-                    <span class="avatar w-100 h-100"
+                <button class="user-menu-btn user-menu-btn--mobile p-0" type="button" data-bs-toggle="dropdown"
+                    aria-expanded="false" style="width: 32px; height: 32px; justify-content: center; overflow: hidden;">
+                    <span class="avatar w-100 h-100 user-menu-btn__initials"
                           sec:authorize="isAuthenticated()"
                           th:attr="data-avatar-user-id=${usuarioActualId}, data-avatar-initials=${usuarioActualIniciales != null ? usuarioActualIniciales : #strings.substring(#authentication.name, 0, 2).toUpperCase()}">
                         <img th:if="${usuarioActualFotoUrl != null}"
@@ -71,9 +67,9 @@
                               style="font-size: 12px; font-weight:bold;"
                               th:text="${usuarioActualIniciales != null ? usuarioActualIniciales : #strings.substring(#authentication.name, 0, 2).toUpperCase()}">MR</span>
                     </span>
-                    <span style="font-size: 12px; font-weight:bold;" sec:authorize="!isAuthenticated()">MR</span>
+                    <span class="user-menu-btn__initials" style="font-size: 12px; font-weight:bold;" sec:authorize="!isAuthenticated()">MR</span>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow"
+                <ul class="dropdown-menu dropdown-menu-end shadow lauki-dropdown"
                     style="background-color: var(--color-bg-surface); border-color: var(--color-border-subtle);">
                     <li sec:authorize="isAuthenticated()">
                         <button type="button"
@@ -110,27 +106,26 @@
         <!-- SIDEBAR -->
         <aside class="sidebar d-flex flex-column">
 
-            <!-- Cabecera: Hamburguesa y Logo -->
-            <div class="sidebar__header p-4 d-flex align-items-center gap-3">
+            <!-- Cabecera: Logo a la izquierda y Hamburguesa a la derecha -->
+            <div class="sidebar__header p-4 d-flex align-items-center justify-content-between">
+                <h2 class="sidebar__brand m-0 font-display fw-bold" style="font-size: 28px;">
+                    <a sec:authorize="hasRole('ADMINISTRADOR')" th:href="@{/admin}" class="text-decoration-none text-reset">
+                        Lauki<span class="brand-dot" style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
+                    </a>
+                    <a sec:authorize="!hasRole('ADMINISTRADOR')" th:href="@{/estudiante/tablero}" class="text-decoration-none text-reset">
+                        Lauki<span class="brand-dot" style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
+                    </a>
+                </h2>
                 <button type="button" class="btn p-0 text-reset sidebar__toggle" data-sidebar-toggle
                     aria-label="Colapsar menú">
                     <i class="bi bi-list fs-3"></i>
                 </button>
-                <h2 class="sidebar__brand m-0 font-display fw-bold" style="font-size: 28px;">
-                    <a sec:authorize="hasRole('ADMINISTRADOR')" th:href="@{/admin}" class="text-decoration-none text-reset">
-                        Lauki<span style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
-                    </a>
-                    <a sec:authorize="!hasRole('ADMINISTRADOR')" th:href="@{/tablero}" class="text-decoration-none text-reset">
-                        Lauki<span style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
-                    </a>
-                </h2>
             </div>
 
             <!-- =========================================================================
                  BACKEND: MENÚ DE NAVEGACIÓN SEGÚN ROL (Usuario.java)
-                 - En AdminController.java, pasad model.addAttribute("seccionActiva", "cursos")
-                   (o "inicio", "usuarios", "grupos", "retos") para iluminar la pestaña activa.
-                 - th:href funciona en Spring Boot y href="./admin/..." funciona en VS Code.
+                 - Pasad model.addAttribute("seccionActiva", "...") desde el controlador
+                   para iluminar la pestaña correspondiente.
                  ========================================================================= -->
             <nav class="flex-grow-1 px-3 mt-2" aria-label="Menú principal">
 
@@ -176,33 +171,57 @@
                         th:classappend="${seccionActiva == 'promocion'} ? 'sidebar__link--active' : ''">
                         <i class="bi bi-arrow-repeat"></i> <span>Cierre Periodo</span>
                     </a>
-					
+
                 </div>
 
-                <!--/* BLOQUE 2: ESTUDIANTE (Rutas de TableroController.java) - Descomentar y condicionar con th:if cuando el rol sea ESTUDIANTE*/-->
+                <!-- BLOQUE 2: ESTUDIANTE (Rutas unificadas bajo /estudiante) -->
                 <div id="menu-estudiante" sec:authorize="hasRole('ESTUDIANTE')">
 
-                    <a th:href="@{/tablero}" href="#" title="Mi Tablero" class="sidebar__link mb-1">
+                    <!-- 1. INICIO -> Lleva a estudiante/inicio.html -->
+                    <a th:href="@{/estudiante/inicio}" href="./estudiante/inicio.html" title="Inicio"
+                        class="sidebar__link mb-1"
+                        th:classappend="${seccionActiva == 'inicio' or seccionActiva == null} ? 'sidebar__link--active' : ''">
+                        <i class="bi bi-house"></i> <span>Inicio</span>
+                    </a>
 
+                    <!-- 2. MI TABLERO -> Lleva a estudiante/tablero.html -->
+                    <a th:href="@{/estudiante/tablero}" href="./estudiante/tablero.html" title="Mi Tablero"
+                        class="sidebar__link mb-1"
+                        th:classappend="${seccionActiva == 'tablero'} ? 'sidebar__link--active' : ''">
                         <i class="bi bi-kanban"></i> <span>Mi Tablero</span>
                     </a>
-                    <a th:href="@{/equipo}" href="#" title="Mi Equipo" class="sidebar__link mb-1">
+
+                    <!-- 3. MI EQUIPO -> Lleva a estudiante/equipo.html -->
+                    <a th:href="@{/estudiante/equipo}" href="./estudiante/equipo.html" title="Mi Equipo"
+                        class="sidebar__link mb-1"
+                        th:classappend="${seccionActiva == 'equipo'} ? 'sidebar__link--active' : ''">
                         <i class="bi bi-people"></i> <span>Mi Equipo</span>
                     </a>
-                    <a th:href="@{/fases}" href="#" title="Fases del Reto" class="sidebar__link mb-1">
-                        <i class="bi bi-layers"></i> <span>Fases del Reto</span>
+
+                    <!-- 4. FASES DEL RETO -> Lleva a estudiante/fases.html -->
+                    <a th:href="@{/estudiante/fases}" href="./estudiante/fases.html" title="Fases del Reto"
+                        class="sidebar__link mb-1"
+                        th:classappend="${seccionActiva == 'fases'} ? 'sidebar__link--active' : ''">
+                        <i class="bi bi-diagram-3"></i> <span>Fases del Reto</span>
                     </a>
-                    <a th:href="@{/historial}" href="#" title="Historial" class="sidebar__link mb-1">
+
+                    <!-- 5. HISTORIAL -> Lleva a estudiante/historial.html -->
+                    <a th:href="@{/estudiante/historial}" href="./estudiante/historial.html" title="Historial"
+                        class="sidebar__link mb-1"
+                        th:classappend="${seccionActiva == 'historial'} ? 'sidebar__link--active' : ''">
                         <i class="bi bi-clock-history"></i> <span>Historial</span>
                     </a>
+
                 </div>
-                
 
             </nav>
 
-            <!-- Footer de la Sidebar: Controles de Acento y Tema -->
-            <div class="sidebar__footer p-4 border-top d-flex justify-content-between align-items-center"
-                style="border-color: var(--color-border-subtle) !important;">
+            <!-- Footer de la Sidebar: Tema a la izquierda y Acentos a la derecha -->
+            <div class="sidebar__footer p-4 border-top d-flex justify-content-between align-items-center">
+                <button type="button" class="theme-circle-btn shadow-sm" id="theme-toggle" aria-label="Cambiar tema">
+                    <i class="bi bi-moon"></i>
+                </button>
+
                 <div class="accent-group" role="group" aria-label="Selector de color de acento">
                     <button type="button" class="accent-swatch accent-swatch--magenta active"
                         data-accent-option="magenta" aria-label="Acento Magenta">
@@ -213,10 +232,6 @@
                         <i class="bi bi-check2"></i>
                     </button>
                 </div>
-
-                <button type="button" class="theme-circle-btn shadow-sm" id="theme-toggle" aria-label="Cambiar tema">
-                    <i class="bi bi-moon"></i>
-                </button>
             </div>
         </aside>
 
@@ -236,11 +251,12 @@
                               th:text="${usuarioActualIniciales != null ? usuarioActualIniciales : #strings.substring(#authentication.name, 0, 2).toUpperCase()}">MR</span>
                     </div>
                     <div class="avatar" sec:authorize="!isAuthenticated()">MR</div>
-                    <span style="font-size: 14px; font-weight: 500;" sec:authorize="isAuthenticated()" th:text="${usuarioActualNombre != null ? usuarioActualNombre : #authentication.name}">Marta Ruiz</span>
-                    <span style="font-size: 14px; font-weight: 500;" sec:authorize="!isAuthenticated()">Marta Ruiz</span>
-                    <i class="bi bi-chevron-down" style="font-size: 12px; color: var(--color-text-secondary);"></i>
+                    <span class="user-menu-btn__name" style="font-size: 14px; font-weight: 500;" sec:authorize="isAuthenticated()"
+                        th:text="${usuarioActualNombre != null ? usuarioActualNombre : #authentication.name}">Marta Ruiz</span>
+                    <span class="user-menu-btn__name" style="font-size: 14px; font-weight: 500;" sec:authorize="!isAuthenticated()">Marta Ruiz</span>
+                    <i class="bi bi-chevron-down user-menu-btn__chevron" style="font-size: 12px; color: var(--color-text-secondary);"></i>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end shadow"
+                <ul class="dropdown-menu dropdown-menu-end shadow lauki-dropdown"
                     style="background-color: var(--color-bg-surface); border-color: var(--color-border-subtle);">
                     <li sec:authorize="isAuthenticated()">
                         <button type="button"
