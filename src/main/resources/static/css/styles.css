@@ -3,19 +3,20 @@
    ========================================= */
 :root,
 [data-theme="light"] {
-    --color-bg-base: #FFFFFF;
+    --color-bg-base: #FDFCFB;
     --color-bg-surface: #FFFFFF;
-    --color-bg-elevated: #F3F4F6;
+    --color-bg-elevated: #F9F8F6;
+    --color-bg-dots: rgba(17, 24, 39, 0.065);
     --color-text-primary: #111827;
     --color-text-secondary: #4B5563;
     --color-text-disabled: #5A5F66;
-    --color-border-subtle: #E5E7EB;
-    --color-border-strong: #D1D5DB;
+    --color-border-subtle: #EFECE6;
+    --color-border-strong: #DDD9D2;
     --color-success: #16A34A;
     --color-warning: #D97706;
     --color-error: #DC2626;
     --color-progress: #0969DA;
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow-sm: 0 1px 3px rgba(17, 24, 39, 0.05);
     --shadow-md: 0 4px 12px rgba(17, 24, 39, 0.08);
     --shadow-lg: 0 10px 25px rgba(17, 24, 39, 0.12);
 }
@@ -24,6 +25,7 @@
     --color-bg-base: #141518;
     --color-bg-surface: #1B1E24;
     --color-bg-elevated: #23262E;
+    --color-bg-dots: rgba(255, 255, 255, 0.065);
     --color-text-primary: #F2F3F5;
     --color-text-secondary: #9AA0A8;
     --color-text-disabled: #5A5F66;
@@ -68,12 +70,17 @@
 html,
 body,
 #root {
+    min-height: 100vh;
+    min-height: 100dvh;
+    width: 100%;
     max-width: 100%;
     overflow-x: clip;
 }
 
 body {
     background-color: var(--color-bg-base);
+    background-image: radial-gradient(var(--color-bg-dots) 1px, transparent 1px);
+    background-size: 20px 20px;
     color: var(--color-text-primary);
     font-family: 'Inter', sans-serif;
     margin: 0;
@@ -91,9 +98,104 @@ h3,
     font-family: 'JetBrains Mono', monospace;
 }
 
+.brand-dot {
+    color: var(--color-accent);
+}
+
+/* =========================================
+   3.1. SPLASH SCREEN (layout.html)
+   ========================================= */
+.lauki-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    text-align: center;
+    background-color: var(--color-bg-base);
+    background-image: radial-gradient(var(--color-bg-dots) 1px, transparent 1px);
+    background-size: 20px 20px;
+    transition: opacity 0.3s ease;
+}
+
+.lauki-splash__logo {
+    font-size: clamp(4.75rem, 11vw, 7.75rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    margin: 0;
+    color: var(--color-text-primary);
+    transition: transform 1.2s ease;
+    transform: scale(0.94);
+}
+
+.lauki-splash__dot {
+    opacity: 0;
+    color: var(--color-accent);
+    transition: opacity 0.5s ease;
+}
+
+.lauki-splash__tagline {
+    font-size: 14px;
+    color: var(--color-text-secondary);
+    margin: 18px 0 0 0;
+}
+
+.lauki-splash__bar {
+    width: 170px;
+    height: 2px;
+    background: var(--color-border-subtle);
+    margin-top: 32px;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.lauki-splash__progress {
+    height: 100%;
+    width: 0%;
+    background: var(--color-accent);
+    transition: width 2.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 @keyframes slideInRight {
     from { transform: translateX(100%); opacity: 0; }
     to { transform: translateX(0); opacity: 1; }
+}
+
+/* =========================================
+   3.2. BARRA DE SCROLL PERSONALIZADA
+   ========================================= */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: var(--color-border-strong);
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background-clip: content-box;
+    transition: background-color 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-accent);
+}
+
+::-webkit-scrollbar-corner {
+    background: transparent;
 }
 
 /* =========================================
@@ -103,8 +205,10 @@ h3,
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    min-height: 100dvh;
     width: 100%;
-    overflow-x: clip;
+    max-width: 100%;
+    box-sizing: border-box;
 }
 
 .topbar {
@@ -117,6 +221,10 @@ h3,
     flex-shrink: 0;
 }
 
+.topbar__brand {
+    letter-spacing: -0.03em;
+}
+
 .sidebar-backdrop {
     position: fixed;
     inset: 0;
@@ -127,7 +235,9 @@ h3,
 .admin__main {
     flex: 1;
     width: 100%;
+    max-width: 100%;
     min-width: 0;
+    box-sizing: border-box;
     padding: 1.25rem 1rem;
     position: relative;
     z-index: 1;
@@ -139,7 +249,8 @@ h3,
     position: relative;
     z-index: auto;
     width: 100%;
-    max-width: none;
+    max-width: 100%;
+    min-width: 0;
 }
 
 .page-header h1 {
@@ -158,6 +269,8 @@ h3,
     display: grid;
     grid-template-columns: 1fr;
     gap: 20px;
+    width: 100%;
+    min-width: 0;
 }
 
 .access-card__number {
@@ -186,12 +299,11 @@ h3,
     }
 }
 
-/* Bootstrap lg (>= 992px): Escritorio con sidebar fija y estado colapsable */
+/* Bootstrap lg (>= 992px): Escritorio con sidebar fija de arriba abajo y estado colapsable */
 @media (min-width: 992px) {
     .admin {
-        display: grid;
-        grid-template-columns: 250px minmax(0, 1fr);
-        transition: grid-template-columns 0.25s ease;
+        padding-left: 250px;
+        transition: padding-left 0.25s ease;
     }
 
     .topbar {
@@ -203,7 +315,11 @@ h3,
     }
 
     [data-sidebar="collapsed"] .admin {
-        grid-template-columns: 72px minmax(0, 1fr);
+        padding-left: 72px;
+    }
+
+    [data-sidebar="collapsed"] .sidebar {
+        width: 72px;
     }
 
     [data-sidebar="collapsed"] .sidebar__header {
@@ -237,7 +353,7 @@ h3,
     }
 
     [data-sidebar="collapsed"] .admin__main > :not(.toast-lauki):not(.modal-overlay) {
-        max-width: none;
+        max-width: 100%;
     }
 }
 
@@ -246,11 +362,15 @@ h3,
    ========================================= */
 .sidebar {
     position: fixed;
-    inset: 0 auto 0 0;
+    top: 0;
+    bottom: 0;
+    left: 0;
     z-index: 40;
     width: 250px;
+    height: 100vh;
+    height: 100dvh;
     transform: translateX(-100%);
-    transition: transform 0.3s ease;
+    transition: transform 0.3s ease, width 0.25s ease;
     background-color: var(--color-bg-surface);
     border-right: 1px solid var(--color-border-subtle);
     box-shadow: var(--shadow-sm);
@@ -262,20 +382,22 @@ h3,
     box-shadow: var(--shadow-lg);
 }
 
+.sidebar__brand {
+    font-size: 30px;
+    letter-spacing: -0.03em;
+}
+
+.sidebar__footer {
+    border-color: var(--color-border-subtle) !important;
+}
+
 .sidebar__toggle {
     display: none !important;
 }
 
 @media (min-width: 992px) {
     .sidebar {
-        position: sticky;
-        top: 0;
-        inset: auto;
-        width: auto;
-        height: 100vh;
         transform: none;
-        transition: none;
-        z-index: 2;
     }
 
     .sidebar__toggle {
@@ -325,6 +447,7 @@ h3,
     border: 1px solid var(--color-border-subtle);
     border-radius: 8px;
     padding: 20px 24px;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     text-decoration: none;
@@ -366,6 +489,27 @@ h3,
     border-color: var(--color-border-strong);
 }
 
+.user-menu-btn--mobile {
+    width: 32px;
+    height: 32px;
+    justify-content: center;
+}
+
+.user-menu-btn__initials {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.user-menu-btn__name {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.user-menu-btn__chevron {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+}
+
 .user-menu-btn .avatar {
     background: #2A2E36;
     color: #FFFFFF;
@@ -377,6 +521,11 @@ h3,
     justify-content: center;
     font-size: 12px;
     font-weight: 600;
+}
+
+.lauki-dropdown {
+    background-color: var(--color-bg-surface);
+    border-color: var(--color-border-subtle);
 }
 
 /* =========================================
