@@ -181,6 +181,34 @@ document.addEventListener('DOMContentLoaded', () => {
             const form = modal.querySelector('form');
             if (form) form.reset();
         });
+        const errorBox = document.getElementById('cambiar-contrasena-error');
+        if (errorBox) {
+            errorBox.classList.add('d-none');
+            errorBox.classList.remove('d-flex');
+        }
+        const fotoErrorBox = document.getElementById('cambiar-foto-error');
+        if (fotoErrorBox) {
+            fotoErrorBox.classList.add('d-none');
+            fotoErrorBox.classList.remove('d-flex');
+        }
+        const formFoto = document.getElementById('form-cambiar-foto');
+        const previewFoto = document.getElementById('preview-foto-perfil');
+        const labelArchivo = document.getElementById('nombre-archivo-foto');
+        if (formFoto && previewFoto) {
+            const currentUrl = formFoto.dataset.currentFotoUrl || '';
+            const currentInitials = formFoto.dataset.currentInitials || '';
+            renderAvatarContent(previewFoto, currentUrl, currentInitials);
+        }
+        if (labelArchivo) {
+            labelArchivo.textContent = 'JPG, PNG o WEBP · Máx. 2 MB';
+        }
+        document.querySelectorAll('[data-toggle-password]').forEach(btn => {
+            const targetId = btn.getAttribute('data-toggle-password');
+            const input = targetId ? document.getElementById(targetId) : null;
+            if (input) input.setAttribute('type', 'password');
+            const icon = btn.querySelector('i');
+            if (icon) icon.className = 'bi bi-eye-slash';
+        });
     }
 
     document.querySelectorAll('[data-modal-close]').forEach(btn => {
@@ -511,6 +539,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 4000);
     }
 
+    function renderAvatarContent(container, fotoUrl, initials, altText) {
+        if (!container) return;
+        container.replaceChildren();
+        if (fotoUrl) {
+            const img = document.createElement('img');
+            img.src = fotoUrl;
+            img.alt = altText || initials || '';
+            img.className = 'avatar__img';
+            container.appendChild(img);
+        } else {
+            const span = document.createElement('span');
+            span.textContent = initials || '';
+            container.appendChild(span);
+        }
+    }
+
     // Sincronización del icono/avatar de responsable en Nueva Tarea y Editar Tarea
     function updateResponsablePreview(selectEl) {
         if (!selectEl) return;
@@ -521,10 +565,11 @@ document.addEventListener('DOMContentLoaded', () => {
             preview.className = 'task-card__avatar task-card__avatar--unassigned';
             preview.innerHTML = '<i class="bi bi-exclamation-triangle"></i>';
         } else {
+            const fotoUrl = selectedOpt.getAttribute('data-foto-url') || '';
             const parts = selectedOpt.textContent.trim().split(/\s+/);
-            const initials = (parts[0]?.[0] || '') + (parts[1]?.[0] || '');
+            const initials = ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase();
             preview.className = 'task-card__avatar';
-            preview.textContent = initials.toUpperCase();
+            renderAvatarContent(preview, fotoUrl, initials, selectedOpt.textContent.trim());
         }
     }
 
@@ -863,4 +908,240 @@ document.addEventListener('DOMContentLoaded', () => {
             closeAllModals();
         }
     });
+
+    document.querySelectorAll('[data-toggle-password]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-toggle-password');
+            const input = targetId ? document.getElementById(targetId) : null;
+            if (!input) return;
+            const isPassword = input.getAttribute('type') === 'password';
+            input.setAttribute('type', isPassword ? 'text' : 'password');
+            const icon = btn.querySelector('i');
+            if (icon) {
+                icon.className = isPassword ? 'bi bi-eye' : 'bi bi-eye-slash';
+            }
+        });
+    });
+
+    const formCambiarContrasena = document.getElementById('form-cambiar-contrasena');
+    if (formCambiarContrasena) {
+        const errorBox = document.getElementById('cambiar-contrasena-error');
+        const errorTexto = document.getElementById('cambiar-contrasena-error-texto');
+        const submitBtn = document.getElementById('btn-submit-cambiar-contrasena');
+
+        function mostrarErrorContrasena(mensaje) {
+            if (!errorBox || !errorTexto) return;
+            errorTexto.textContent = mensaje;
+            errorBox.classList.remove('d-none');
+            errorBox.classList.add('d-flex');
+        }
+
+        function limpiarErrorContrasena() {
+            if (!errorBox) return;
+            errorBox.classList.add('d-none');
+            errorBox.classList.remove('d-flex');
+        }
+
+        formCambiarContrasena.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            limpiarErrorContrasena();
+
+            const actual = document.getElementById('perfil-contrasena-actual')?.value || '';
+            const nueva = document.getElementById('perfil-nueva-contrasena')?.value || '';
+            const confirmar = document.getElementById('perfil-confirmar-contrasena')?.value || '';
+
+            if (!actual.trim() || !nueva.trim() || !confirmar.trim()) {
+                mostrarErrorContrasena('Debes completar todos los campos.');
+                return;
+            }
+            if (nueva !== confirmar) {
+                mostrarErrorContrasena('Las nuevas contraseñas no coinciden.');
+                return;
+            }
+            if (nueva.length < 6) {
+                mostrarErrorContrasena('La nueva contraseña debe tener al menos 6 caracteres.');
+                return;
+            }
+
+            const csrfToken = formCambiarContrasena.querySelector('input[name="_csrf"]')?.value;
+            const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+            if (csrfToken) {
+                headers['X-CSRF-TOKEN'] = csrfToken;
+            }
+
+            if (submitBtn) submitBtn.disabled = true;
+            try {
+                const body = new URLSearchParams({
+                    contrasenaActual: actual,
+                    nuevaContrasena: nueva,
+                    confirmarContrasena: confirmar
+                });
+                const response = await fetch(formCambiarContrasena.action, {
+                    method: 'POST',
+                    headers,
+                    body
+                });
+                const data = await response.json().catch(() => null);
+                if (!response.ok || !data?.ok) {
+                    mostrarErrorContrasena(data?.error || 'No se pudo actualizar la contraseña.');
+                    return;
+                }
+                closeAllModals();
+                showLaukiToast(data.mensaje || 'Contraseña actualizada correctamente.', 'success');
+            } catch {
+                mostrarErrorContrasena('No se pudo conectar con el servidor.');
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        });
+    }
+
+    const formCambiarFoto = document.getElementById('form-cambiar-foto');
+    if (formCambiarFoto) {
+        const inputFoto = document.getElementById('input-foto-perfil');
+        const previewFoto = document.getElementById('preview-foto-perfil');
+        const labelArchivo = document.getElementById('nombre-archivo-foto');
+        const errorBox = document.getElementById('cambiar-foto-error');
+        const errorTexto = document.getElementById('cambiar-foto-error-texto');
+        const submitBtn = document.getElementById('btn-submit-cambiar-foto');
+        const eliminarBtn = document.getElementById('btn-eliminar-foto-perfil');
+        const tiposPermitidos = ['image/jpeg', 'image/png', 'image/webp'];
+        const maxBytes = 2 * 1024 * 1024;
+        let previewObjectUrl = null;
+
+        function mostrarErrorFoto(mensaje) {
+            if (!errorBox || !errorTexto) return;
+            errorTexto.textContent = mensaje;
+            errorBox.classList.remove('d-none');
+            errorBox.classList.add('d-flex');
+        }
+
+        function limpiarErrorFoto() {
+            if (!errorBox) return;
+            errorBox.classList.add('d-none');
+            errorBox.classList.remove('d-flex');
+        }
+
+        function sincronizarAvataresEnPagina(usuarioId, fotoUrl) {
+            if (usuarioId == null) return;
+            const idStr = String(usuarioId);
+            document.querySelectorAll(`[data-avatar-user-id="${idStr}"]`).forEach(el => {
+                const initials = el.getAttribute('data-avatar-initials') || formCambiarFoto.dataset.currentInitials || '';
+                renderAvatarContent(el, fotoUrl || '', initials);
+            });
+            ['nueva-tarea-responsable', 'edit-tarea-responsable'].forEach(selectId => {
+                const selectEl = document.getElementById(selectId);
+                if (!selectEl) return;
+                Array.from(selectEl.options).forEach(opt => {
+                    if (opt.value === idStr) {
+                        if (fotoUrl) {
+                            opt.setAttribute('data-foto-url', fotoUrl);
+                        } else {
+                            opt.removeAttribute('data-foto-url');
+                        }
+                    }
+                });
+                updateResponsablePreview(selectEl);
+            });
+        }
+
+        inputFoto?.addEventListener('change', () => {
+            limpiarErrorFoto();
+            const file = inputFoto.files?.[0];
+            if (!file) return;
+
+            if (!tiposPermitidos.includes(file.type)) {
+                mostrarErrorFoto('Formato no admitido. Usa JPG, PNG o WEBP.');
+                inputFoto.value = '';
+                return;
+            }
+            if (file.size > maxBytes) {
+                mostrarErrorFoto('La imagen no puede superar los 2 MB.');
+                inputFoto.value = '';
+                return;
+            }
+
+            if (previewObjectUrl) {
+                URL.revokeObjectURL(previewObjectUrl);
+            }
+            previewObjectUrl = URL.createObjectURL(file);
+            renderAvatarContent(previewFoto, previewObjectUrl, formCambiarFoto.dataset.currentInitials || '');
+            if (labelArchivo) {
+                labelArchivo.textContent = file.name;
+            }
+        });
+
+        formCambiarFoto.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            limpiarErrorFoto();
+
+            const file = inputFoto?.files?.[0];
+            if (!file) {
+                mostrarErrorFoto('Selecciona una imagen antes de guardar.');
+                return;
+            }
+
+            const csrfToken = formCambiarFoto.querySelector('input[name="_csrf"]')?.value;
+            const headers = {};
+            if (csrfToken) headers['X-CSRF-TOKEN'] = csrfToken;
+
+            const formData = new FormData();
+            formData.append('foto', file);
+
+            if (submitBtn) submitBtn.disabled = true;
+            try {
+                const response = await fetch(formCambiarFoto.action, {
+                    method: 'POST',
+                    headers,
+                    body: formData
+                });
+                const data = await response.json().catch(() => null);
+                if (!response.ok || !data?.ok) {
+                    mostrarErrorFoto(data?.error || 'No se pudo actualizar la foto de perfil.');
+                    return;
+                }
+                formCambiarFoto.dataset.currentFotoUrl = data.fotoUrl || '';
+                eliminarBtn?.classList.remove('d-none');
+                sincronizarAvataresEnPagina(data.usuarioId, data.fotoUrl);
+                closeAllModals();
+                showLaukiToast(data.mensaje || 'Foto de perfil actualizada correctamente.', 'success');
+            } catch {
+                mostrarErrorFoto('No se pudo conectar con el servidor.');
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        });
+
+        eliminarBtn?.addEventListener('click', async () => {
+            limpiarErrorFoto();
+            const deleteUrl = formCambiarFoto.dataset.deleteUrl;
+            if (!deleteUrl) return;
+
+            const csrfToken = formCambiarFoto.querySelector('input[name="_csrf"]')?.value;
+            const headers = {};
+            if (csrfToken) headers['X-CSRF-TOKEN'] = csrfToken;
+
+            eliminarBtn.disabled = true;
+            try {
+                const response = await fetch(deleteUrl, {
+                    method: 'POST',
+                    headers
+                });
+                const data = await response.json().catch(() => null);
+                if (!response.ok || !data?.ok) {
+                    mostrarErrorFoto(data?.error || 'No se pudo eliminar la foto de perfil.');
+                    return;
+                }
+                formCambiarFoto.dataset.currentFotoUrl = '';
+                eliminarBtn.classList.add('d-none');
+                sincronizarAvataresEnPagina(data.usuarioId, null);
+                closeAllModals();
+                showLaukiToast(data.mensaje || 'Foto de perfil eliminada.', 'success');
+            } catch {
+                mostrarErrorFoto('No se pudo conectar con el servidor.');
+            } finally {
+                eliminarBtn.disabled = false;
+            }
+        });
+    }
 });

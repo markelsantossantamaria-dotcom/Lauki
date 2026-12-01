@@ -51,15 +51,49 @@
                 <i class="bi bi-list fs-3"></i>
             </button>
             <h2 class="m-0 font-display fs-5 fw-bold">
-                Lauki<span style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
+                <a sec:authorize="hasRole('ADMINISTRADOR')" th:href="@{/admin}" class="text-decoration-none text-reset">
+                    Lauki<span style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
+                </a>
+                <a sec:authorize="!hasRole('ADMINISTRADOR')" th:href="@{/tablero}" class="text-decoration-none text-reset">
+                    Lauki<span style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
+                </a>
             </h2>
             <div class="dropdown">
-                <button class="user-menu-btn p-0" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="width: 32px; height: 32px; justify-content: center;">
-                    <span style="font-size: 12px; font-weight:bold;" sec:authorize="isAuthenticated()" th:text="${#strings.substring(#authentication.name, 0, 2).toUpperCase()}">MR</span>
+                <button class="user-menu-btn p-0" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="width: 32px; height: 32px; justify-content: center; overflow: hidden;">
+                    <span class="avatar w-100 h-100"
+                          sec:authorize="isAuthenticated()"
+                          th:attr="data-avatar-user-id=${usuarioActualId}, data-avatar-initials=${usuarioActualIniciales != null ? usuarioActualIniciales : #strings.substring(#authentication.name, 0, 2).toUpperCase()}">
+                        <img th:if="${usuarioActualFotoUrl != null}"
+                             th:src="${usuarioActualFotoUrl}"
+                             th:alt="${usuarioActualNombre}"
+                             class="avatar__img">
+                        <span th:if="${usuarioActualFotoUrl == null}"
+                              style="font-size: 12px; font-weight:bold;"
+                              th:text="${usuarioActualIniciales != null ? usuarioActualIniciales : #strings.substring(#authentication.name, 0, 2).toUpperCase()}">MR</span>
+                    </span>
                     <span style="font-size: 12px; font-weight:bold;" sec:authorize="!isAuthenticated()">MR</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow"
                     style="background-color: var(--color-bg-surface); border-color: var(--color-border-subtle);">
+                    <li sec:authorize="isAuthenticated()">
+                        <button type="button"
+                                class="dropdown-item d-flex align-items-center"
+                                data-modal-open="modal-cambiar-foto"
+                                style="color: var(--color-text-primary);">
+                            <i class="bi bi-camera me-2"></i> Cambiar foto de perfil
+                        </button>
+                    </li>
+                    <li sec:authorize="isAuthenticated()">
+                        <button type="button"
+                                class="dropdown-item d-flex align-items-center"
+                                data-modal-open="modal-cambiar-contrasena"
+                                style="color: var(--color-text-primary);">
+                            <i class="bi bi-key me-2"></i> Cambiar contraseña
+                        </button>
+                    </li>
+                    <li sec:authorize="isAuthenticated()">
+                        <hr class="dropdown-divider my-1" style="border-color: var(--color-border-subtle);">
+                    </li>
                     <li>
                         <form th:action="@{/logout}" method="post" class="m-0">
                             <button type="submit" class="dropdown-item text-danger d-flex align-items-center">
@@ -83,7 +117,12 @@
                     <i class="bi bi-list fs-3"></i>
                 </button>
                 <h2 class="sidebar__brand m-0 font-display fw-bold" style="font-size: 28px;">
-                    Lauki<span style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
+                    <a sec:authorize="hasRole('ADMINISTRADOR')" th:href="@{/admin}" class="text-decoration-none text-reset">
+                        Lauki<span style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
+                    </a>
+                    <a sec:authorize="!hasRole('ADMINISTRADOR')" th:href="@{/tablero}" class="text-decoration-none text-reset">
+                        Lauki<span style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
+                    </a>
                 </h2>
             </div>
 
@@ -129,6 +168,13 @@
                         class="sidebar__link mb-1"
                         th:classappend="${seccionActiva == 'retos'} ? 'sidebar__link--active' : ''">
                         <i class="bi bi-flag"></i> <span>Retos</span>
+                    </a>
+
+                    <!-- 6. CIERRE DE PERIODO / PROMOCIÓN -> Lleva a admin/promocion.html -->
+                    <a th:href="@{/admin/promocion}" href="./admin/promocion.html" title="Cierre de Periodo"
+                        class="sidebar__link mb-1"
+                        th:classappend="${seccionActiva == 'promocion'} ? 'sidebar__link--active' : ''">
+                        <i class="bi bi-arrow-repeat"></i> <span>Cierre Periodo</span>
                     </a>
 					
                 </div>
@@ -179,14 +225,42 @@
 
             <div class="d-none d-md-flex justify-content-end mb-3 dropdown">
                 <button class="user-menu-btn" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    <div class="avatar" sec:authorize="isAuthenticated()" th:text="${#strings.substring(#authentication.name, 0, 2).toUpperCase()}">MR</div>
+                    <div class="avatar"
+                         sec:authorize="isAuthenticated()"
+                         th:attr="data-avatar-user-id=${usuarioActualId}, data-avatar-initials=${usuarioActualIniciales != null ? usuarioActualIniciales : #strings.substring(#authentication.name, 0, 2).toUpperCase()}">
+                        <img th:if="${usuarioActualFotoUrl != null}"
+                             th:src="${usuarioActualFotoUrl}"
+                             th:alt="${usuarioActualNombre}"
+                             class="avatar__img">
+                        <span th:if="${usuarioActualFotoUrl == null}"
+                              th:text="${usuarioActualIniciales != null ? usuarioActualIniciales : #strings.substring(#authentication.name, 0, 2).toUpperCase()}">MR</span>
+                    </div>
                     <div class="avatar" sec:authorize="!isAuthenticated()">MR</div>
-                    <span style="font-size: 14px; font-weight: 500;" sec:authorize="isAuthenticated()" th:text="${#authentication.name}">Marta Ruiz</span>
+                    <span style="font-size: 14px; font-weight: 500;" sec:authorize="isAuthenticated()" th:text="${usuarioActualNombre != null ? usuarioActualNombre : #authentication.name}">Marta Ruiz</span>
                     <span style="font-size: 14px; font-weight: 500;" sec:authorize="!isAuthenticated()">Marta Ruiz</span>
                     <i class="bi bi-chevron-down" style="font-size: 12px; color: var(--color-text-secondary);"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow"
                     style="background-color: var(--color-bg-surface); border-color: var(--color-border-subtle);">
+                    <li sec:authorize="isAuthenticated()">
+                        <button type="button"
+                                class="dropdown-item d-flex align-items-center"
+                                data-modal-open="modal-cambiar-foto"
+                                style="color: var(--color-text-primary);">
+                            <i class="bi bi-camera me-2"></i> Cambiar foto de perfil
+                        </button>
+                    </li>
+                    <li sec:authorize="isAuthenticated()">
+                        <button type="button"
+                                class="dropdown-item d-flex align-items-center"
+                                data-modal-open="modal-cambiar-contrasena"
+                                style="color: var(--color-text-primary);">
+                            <i class="bi bi-key me-2"></i> Cambiar contraseña
+                        </button>
+                    </li>
+                    <li sec:authorize="isAuthenticated()">
+                        <hr class="dropdown-divider my-1" style="border-color: var(--color-border-subtle);">
+                    </li>
                     <li>
                         <form th:action="@{/logout}" method="post" class="m-0">
                             <button type="submit" class="dropdown-item text-danger d-flex align-items-center">
@@ -201,6 +275,162 @@
             <div data-layout-fragment="content"></div>
 
         </main>
+    </div>
+
+    <div class="modal-overlay d-none"
+         id="modal-cambiar-foto"
+         sec:authorize="isAuthenticated()"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="modal-cambiar-foto-title">
+        <div class="modal-card" style="max-width: 440px;">
+            <div class="modal-card__header">
+                <h2 id="modal-cambiar-foto-title" class="modal-card__title">Foto de perfil</h2>
+                <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar modal">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div id="cambiar-foto-error"
+                 role="alert"
+                 class="d-none align-items-center gap-2 py-2 px-3 mb-3"
+                 style="background-color: rgba(220, 38, 38, 0.08); border: 1px solid var(--color-error); color: var(--color-error); border-radius: 8px; font-size: 13px;">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span id="cambiar-foto-error-texto"></span>
+            </div>
+
+            <form th:action="@{/perfil/foto}"
+                  method="post"
+                  enctype="multipart/form-data"
+                  id="form-cambiar-foto"
+                  th:attr="data-delete-url=@{/perfil/foto/eliminar}, data-current-foto-url=${usuarioActualFotoUrl ?: ''}, data-current-initials=${usuarioActualIniciales != null ? usuarioActualIniciales : #strings.substring(#authentication.name, 0, 2).toUpperCase()}">
+                <div class="d-flex flex-column align-items-center text-center mb-4">
+                    <div id="preview-foto-perfil" class="profile-photo-preview mb-3">
+                        <img th:if="${usuarioActualFotoUrl != null}"
+                             th:src="${usuarioActualFotoUrl}"
+                             th:alt="${usuarioActualNombre}"
+                             class="avatar__img">
+                        <span th:if="${usuarioActualFotoUrl == null}"
+                              th:text="${usuarioActualIniciales != null ? usuarioActualIniciales : #strings.substring(#authentication.name, 0, 2).toUpperCase()}">MR</span>
+                    </div>
+
+                    <input type="file"
+                           id="input-foto-perfil"
+                           name="foto"
+                           accept="image/jpeg,image/png,image/webp"
+                           class="d-none">
+
+                    <label for="input-foto-perfil" class="btn--outline btn--sm mb-2" style="cursor: pointer;">
+                        <i class="bi bi-upload"></i>
+                        <span>Seleccionar imagen</span>
+                    </label>
+                    <p id="nombre-archivo-foto" class="m-0 small" style="color: var(--color-text-secondary); font-size: 12px;">
+                        JPG, PNG o WEBP · Máx. 2 MB
+                    </p>
+                </div>
+
+                <div class="modal-card__footer justify-content-between">
+                    <button type="button"
+                            id="btn-eliminar-foto-perfil"
+                            class="btn--danger btn--sm"
+                            th:classappend="${usuarioActualFotoUrl == null} ? ' d-none' : ''">
+                        Eliminar foto
+                    </button>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <button type="button" class="btn--ghost" data-modal-close>Cancelar</button>
+                        <button type="submit" class="btn--primary" id="btn-submit-cambiar-foto">Guardar foto</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="modal-overlay d-none"
+         id="modal-cambiar-contrasena"
+         sec:authorize="isAuthenticated()"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="modal-cambiar-contrasena-title">
+        <div class="modal-card">
+            <div class="modal-card__header">
+                <h2 id="modal-cambiar-contrasena-title" class="modal-card__title">Cambiar contraseña</h2>
+                <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar modal">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+
+            <div id="cambiar-contrasena-error"
+                 role="alert"
+                 class="d-none align-items-center gap-2 py-2 px-3 mb-3"
+                 style="background-color: rgba(220, 38, 38, 0.08); border: 1px solid var(--color-error); color: var(--color-error); border-radius: 8px; font-size: 13px;">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span id="cambiar-contrasena-error-texto"></span>
+            </div>
+
+            <form th:action="@{/perfil/cambiar-contrasena}" method="post" id="form-cambiar-contrasena" novalidate>
+                <div class="mb-3">
+                    <label for="perfil-contrasena-actual" class="login-label">Contraseña actual</label>
+                    <div class="pill-input-wrapper">
+                        <i class="bi bi-lock pill-icon-left"></i>
+                        <input type="password"
+                               id="perfil-contrasena-actual"
+                               name="contrasenaActual"
+                               class="pill-input pill-input--password"
+                               placeholder="••••••••"
+                               autocomplete="current-password"
+                               required>
+                        <button type="button" class="pill-icon-btn" data-toggle-password="perfil-contrasena-actual" aria-label="Mostrar u ocultar contraseña actual">
+                            <i class="bi bi-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="perfil-nueva-contrasena" class="login-label">Nueva contraseña</label>
+                    <div class="pill-input-wrapper">
+                        <i class="bi bi-shield-lock pill-icon-left"></i>
+                        <input type="password"
+                               id="perfil-nueva-contrasena"
+                               name="nuevaContrasena"
+                               class="pill-input pill-input--password"
+                               placeholder="Mínimo 6 caracteres"
+                               autocomplete="new-password"
+                               minlength="6"
+                               required>
+                        <button type="button" class="pill-icon-btn" data-toggle-password="perfil-nueva-contrasena" aria-label="Mostrar u ocultar nueva contraseña">
+                            <i class="bi bi-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="perfil-confirmar-contrasena" class="login-label">Repetir nueva contraseña</label>
+                    <div class="pill-input-wrapper">
+                        <i class="bi bi-shield-check pill-icon-left"></i>
+                        <input type="password"
+                               id="perfil-confirmar-contrasena"
+                               name="confirmarContrasena"
+                               class="pill-input pill-input--password"
+                               placeholder="Repite la nueva contraseña"
+                               autocomplete="new-password"
+                               minlength="6"
+                               required>
+                        <button type="button" class="pill-icon-btn" data-toggle-password="perfil-confirmar-contrasena" aria-label="Mostrar u ocultar confirmación de contraseña">
+                            <i class="bi bi-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="modal-card__footer">
+                    <button type="button" class="btn--ghost" data-modal-close>
+                        Cancelar
+                    </button>
+                    <button type="submit" class="btn--primary" id="btn-submit-cambiar-contrasena">
+                        Guardar contraseña
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>

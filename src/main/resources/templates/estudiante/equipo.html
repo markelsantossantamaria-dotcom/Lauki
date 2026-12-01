@@ -167,7 +167,15 @@
                 <!-- BACKEND: Iteración real sobre miembros del grupo activo -->
                 <article class="team-member-card" th:each="miembro : ${miembros}">
                     <div class="team-member-card__info">
-                        <span class="team-member-card__avatar" th:text="${miembro.inicial}">M</span>
+                        <span class="team-member-card__avatar"
+                              th:attr="data-avatar-user-id=${miembro.usuarioId}, data-avatar-initials=${miembro.inicial}">
+                            <img th:if="${miembro.fotoUrl != null}"
+                                 th:src="${miembro.fotoUrl}"
+                                 th:alt="${miembro.nombreCompleto}"
+                                 class="avatar__img">
+                            <span th:if="${miembro.fotoUrl == null}"
+                                  th:text="${miembro.inicial}">M</span>
+                        </span>
                         <span class="team-member-card__name" th:text="${miembro.nombreCompleto}">Marta Ruiz</span>
                     </div>
 

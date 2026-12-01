@@ -263,8 +263,14 @@
                                       class="task-card__avatar"
                                       role="img"
                                       th:title="${tarea.responsable.nombreCompleto}"
-                                      th:attr="aria-label=${tarea.responsable.nombreCompleto}"
-                                      th:text="${tarea.responsable.iniciales}">MR</span>
+                                      th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
+                                    <img th:if="${tarea.responsable.fotoUrl != null}"
+                                         th:src="${tarea.responsable.fotoUrl}"
+                                         th:alt="${tarea.responsable.nombreCompleto}"
+                                         class="avatar__img">
+                                    <span th:if="${tarea.responsable.fotoUrl == null}"
+                                          th:text="${tarea.responsable.iniciales}">MR</span>
+                                </span>
 
                                 <span th:if="${tarea.responsable == null}"
                                       class="task-card__avatar task-card__avatar--unassigned"
@@ -340,8 +346,14 @@
                                       class="task-card__avatar"
                                       role="img"
                                       th:title="${tarea.responsable.nombreCompleto}"
-                                      th:attr="aria-label=${tarea.responsable.nombreCompleto}"
-                                      th:text="${tarea.responsable.iniciales}">MR</span>
+                                      th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
+                                    <img th:if="${tarea.responsable.fotoUrl != null}"
+                                         th:src="${tarea.responsable.fotoUrl}"
+                                         th:alt="${tarea.responsable.nombreCompleto}"
+                                         class="avatar__img">
+                                    <span th:if="${tarea.responsable.fotoUrl == null}"
+                                          th:text="${tarea.responsable.iniciales}">MR</span>
+                                </span>
 
                                 <span th:if="${tarea.responsable == null}"
                                       class="task-card__avatar task-card__avatar--unassigned"
@@ -415,8 +427,14 @@
                                       class="task-card__avatar"
                                       role="img"
                                       th:title="${tarea.responsable.nombreCompleto}"
-                                      th:attr="aria-label=${tarea.responsable.nombreCompleto}"
-                                      th:text="${tarea.responsable.iniciales}">MR</span>
+                                      th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
+                                    <img th:if="${tarea.responsable.fotoUrl != null}"
+                                         th:src="${tarea.responsable.fotoUrl}"
+                                         th:alt="${tarea.responsable.nombreCompleto}"
+                                         class="avatar__img">
+                                    <span th:if="${tarea.responsable.fotoUrl == null}"
+                                          th:text="${tarea.responsable.iniciales}">MR</span>
+                                </span>
                             </div>
                         </article>
                     </div>
@@ -482,8 +500,14 @@
                                       class="task-card__avatar"
                                       role="img"
                                       th:title="${tarea.responsable.nombreCompleto}"
-                                      th:attr="aria-label=${tarea.responsable.nombreCompleto}"
-                                      th:text="${tarea.responsable.iniciales}">MR</span>
+                                      th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
+                                    <img th:if="${tarea.responsable.fotoUrl != null}"
+                                         th:src="${tarea.responsable.fotoUrl}"
+                                         th:alt="${tarea.responsable.nombreCompleto}"
+                                         class="avatar__img">
+                                    <span th:if="${tarea.responsable.fotoUrl == null}"
+                                          th:text="${tarea.responsable.iniciales}">MR</span>
+                                </span>
                             </div>
                         </article>
                     </div>
@@ -556,8 +580,14 @@
                                       class="task-card__avatar"
                                       role="img"
                                       th:title="${tarea.responsable.nombreCompleto}"
-                                      th:attr="aria-label=${tarea.responsable.nombreCompleto}"
-                                      th:text="${tarea.responsable.iniciales}">MR</span>
+                                      th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
+                                    <img th:if="${tarea.responsable.fotoUrl != null}"
+                                         th:src="${tarea.responsable.fotoUrl}"
+                                         th:alt="${tarea.responsable.nombreCompleto}"
+                                         class="avatar__img">
+                                    <span th:if="${tarea.responsable.fotoUrl == null}"
+                                          th:text="${tarea.responsable.iniciales}">MR</span>
+                                </span>
                             </div>
                         </article>
                     </div>
@@ -632,6 +662,7 @@
                                         <option value="" selected>Sin responsable</option>
                                         <option th:each="miembro : ${miembrosEquipo}"
                                                 th:value="${miembro.id}"
+                                                th:attr="data-foto-url=${miembro.fotoUrl}"
                                                 th:text="${miembro.nombreCompleto}">Marta Ruiz</option>
                                         <option th:remove="all" value="2">Pablo Gómez</option>
                                         <option th:remove="all" value="3">Lucía Torres</option>
@@ -712,6 +743,7 @@
                                         <option value="">Sin responsable</option>
                                         <option th:each="miembro : ${miembrosEquipo}"
                                                 th:value="${miembro.id}"
+                                                th:attr="data-foto-url=${miembro.fotoUrl}"
                                                 th:text="${miembro.nombreCompleto}">Marta Ruiz</option>
                                         <option th:remove="all" value="2">Pablo Gómez</option>
                                         <option th:remove="all" value="3">Lucía Torres</option>
