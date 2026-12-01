@@ -3,6 +3,10 @@ spring:
     name: Lauki
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
   thymeleaf:
     cache: false
     prefix: classpath:/templates/

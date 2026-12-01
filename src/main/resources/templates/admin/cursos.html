@@ -89,6 +89,10 @@
                         <i class="bi bi-flag"></i>
                         <span>Retos</span>
                     </a>
+                    <a href="./promocion.html" class="sidebar__link" title="Cierre de Periodo">
+                        <i class="bi bi-arrow-repeat"></i>
+                        <span>Cierre Periodo</span>
+                    </a>
                 </nav>
             </div>
 
@@ -155,6 +159,11 @@
                     </button>
                 </header>
 
+                <div class="alert alert-danger d-flex align-items-center mb-4" role="alert" th:if="${error != null}">
+                    <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                    <div th:text="${error}">Error al realizar la operación.</div>
+                </div>
+
                 <!-- =========================================================================
                      BACKEND (AdminController.java & Curso.java): TABLA DE CURSOS
                      - En el <tbody>, iterad sobre la lista de cursos enviada desde el modelo
@@ -169,6 +178,23 @@
                         <i class="bi bi-search pill-icon-left"></i>
                         <input type="text" id="filtro-curso-input" class="pill-input" placeholder="Buscar curso o periodo...">
                     </div>
+
+                    <div class="d-inline-flex align-items-center p-1 rounded-pill" style="background-color: var(--color-bg-elevated); border: 1px solid var(--color-border-subtle); gap: 4px;">
+                        <button type="button"
+                                id="tab-estado-activo"
+                                class="btn-filtro-estado active"
+                                data-estado="true">
+                            <i class="bi bi-check-circle me-1"></i>
+                            <span>Activos</span>
+                        </button>
+                        <button type="button"
+                                id="tab-estado-inactivo"
+                                class="btn-filtro-estado"
+                                data-estado="false">
+                            <i class="bi bi-slash-circle me-1"></i>
+                            <span>Inactivos</span>
+                        </button>
+                    </div>
                 </div>
 
                 <section class="table-card" aria-label="Listado de cursos">
@@ -182,7 +208,7 @@
                             </tr>
                         </thead>
                         <tbody id="tabla-cursos-body">
-                            <tr th:each="curso : ${cursos}" class="curso-row" th:data-nombre="${curso.nombre}" th:data-periodo="${curso.periodoAcademico}">
+                            <tr th:each="curso : ${cursos}" class="curso-row" th:data-nombre="${curso.nombre}" th:data-periodo="${curso.periodoAcademico}" th:data-activo="${curso.activo}">
                                 <td class="fw-semibold" th:text="${curso.nombre}">1º DAW</td>
                                 <td>
                                     <span class="font-mono" style="font-size: 13px;" th:text="${curso.periodoAcademico ?: '—'}">2026/2027</span>
@@ -193,14 +219,6 @@
                                 </td>
                                 <td class="text-end">
                                     <div class="d-inline-flex align-items-center gap-2">
-                                        <form th:action="@{/admin/cursos/{id}/estado(id=${curso.id})}" method="post" class="d-inline m-0">
-                                            <button type="submit"
-                                                    class="btn--row-icon"
-                                                    th:title="${curso.activo ? 'Desactivar curso' : 'Activar curso'}"
-                                                    th:aria-label="${curso.activo ? 'Desactivar curso' : 'Activar curso'}">
-                                                <i th:class="${curso.activo ? 'bi bi-toggle-on text-success' : 'bi bi-toggle-off text-muted'}" style="font-size: 1.25rem;"></i>
-                                            </button>
-                                        </form>
                                         <button type="button"
                                                 class="btn--row-icon"
                                                 title="Editar curso"
@@ -215,7 +233,7 @@
                                     </div>
                                 </td>
                             </tr>
-                            <tr th:remove="all">
+                            <tr th:remove="all" class="curso-row" data-activo="true" data-nombre="1º DAW" data-periodo="2026/2027">
                                 <td class="fw-semibold">1º DAW</td>
                                 <td><span class="font-mono" style="font-size: 13px;">2026/2027</span></td>
                                 <td><span class="badge-status badge-status--active">Activo</span></td>
@@ -336,24 +354,88 @@
                     </div>
                 </div>
 
+                <style>
+                    .btn-filtro-estado {
+                        border: none;
+                        background: transparent;
+                        color: var(--color-text-secondary);
+                        font-size: 13px;
+                        font-weight: 600;
+                        padding: 6px 16px;
+                        border-radius: 999px;
+                        cursor: pointer;
+                        transition: all 0.2s ease;
+                        display: inline-flex;
+                        align-items: center;
+                    }
+                    .btn-filtro-estado:hover {
+                        color: var(--color-text-primary);
+                    }
+                    .btn-filtro-estado.active {
+                        background-color: var(--color-accent);
+                        color: #ffffff;
+                    }
+                    [data-theme="dark"] .btn-filtro-estado.active {
+                        color: #0E0F12;
+                    }
+                </style>
+
                 <script>
                     document.addEventListener('DOMContentLoaded', function () {
+                        let estadoActivo = 'true';
+
                         const input = document.getElementById('filtro-curso-input');
-                        if (input) {
-                            input.addEventListener('input', function () {
-                                const query = this.value.toLowerCase().trim();
-                                const rows = document.querySelectorAll('.curso-row');
-                                rows.forEach(function (row) {
-                                    const nombre = (row.getAttribute('data-nombre') || '').toLowerCase();
-                                    const periodo = (row.getAttribute('data-periodo') || '').toLowerCase();
-                                    if (nombre.includes(query) || periodo.includes(query)) {
-                                        row.classList.remove('d-none');
-                                    } else {
-                                        row.classList.add('d-none');
-                                    }
-                                });
+                        const tabActivo = document.getElementById('tab-estado-activo');
+                        const tabInactivo = document.getElementById('tab-estado-inactivo');
+
+                        function aplicarFiltro() {
+                            const query = (input ? input.value : '').toLowerCase().trim();
+                            const rows = document.querySelectorAll('.curso-row');
+                            rows.forEach(function (row) {
+                                const nombre = (row.getAttribute('data-nombre') || '').toLowerCase();
+                                const periodo = (row.getAttribute('data-periodo') || '').toLowerCase();
+                                const activo = (row.getAttribute('data-activo') || 'true').toLowerCase();
+
+                                const coincideEstado = activo === estadoActivo;
+                                const coincideTexto = !query || nombre.includes(query) || periodo.includes(query);
+
+                                if (coincideEstado && coincideTexto) {
+                                    row.classList.remove('d-none');
+                                } else {
+                                    row.classList.add('d-none');
+                                }
                             });
                         }
+
+                        function cambiarEstado(estado) {
+                            estadoActivo = estado;
+                            if (estado === 'true') {
+                                if (tabActivo) tabActivo.classList.add('active');
+                                if (tabInactivo) tabInactivo.classList.remove('active');
+                            } else {
+                                if (tabInactivo) tabInactivo.classList.add('active');
+                                if (tabActivo) tabActivo.classList.remove('active');
+                            }
+                            aplicarFiltro();
+                        }
+
+                        if (tabActivo) {
+                            tabActivo.addEventListener('click', function () {
+                                cambiarEstado('true');
+                            });
+                        }
+
+                        if (tabInactivo) {
+                            tabInactivo.addEventListener('click', function () {
+                                cambiarEstado('false');
+                            });
+                        }
+
+                        if (input) {
+                            input.addEventListener('input', aplicarFiltro);
+                        }
+
+                        cambiarEstado('true');
 
                         document.querySelectorAll('[data-modal-open="modal-editar-curso"]').forEach(function (btn) {
                             btn.addEventListener('click', function () {

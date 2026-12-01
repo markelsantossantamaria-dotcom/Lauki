@@ -361,6 +361,32 @@ h3,
     justify-content: center;
     font-size: 12px;
     font-weight: 600;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.avatar__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 50%;
+}
+
+.profile-photo-preview {
+    width: 92px;
+    height: 92px;
+    border-radius: 50%;
+    background: #2A2E36;
+    color: #FFFFFF;
+    border: 2px solid var(--color-border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 700;
+    overflow: hidden;
+    flex-shrink: 0;
 }
 
 /* =========================================
@@ -1031,6 +1057,24 @@ h3,
 /* =========================================
    12. GESTIÓN DE RETOS (Badges de estado, Textarea y Acciones de fila)
    ========================================= */
+.reto-fila {
+    transition: background-color 0.15s ease;
+}
+
+.reto-fila:hover {
+    background-color: var(--color-bg-elevated);
+}
+
+.reto-fila:last-child {
+    border-bottom: none !important;
+}
+
+.reto-descripcion {
+    font-size: 13px;
+    line-height: 1.5;
+    max-width: 510px;
+}
+
 .badge-status {
     display: inline-flex;
     align-items: center;
@@ -1520,6 +1564,7 @@ h3,
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    overflow: hidden;
 }
 
 [data-theme="light"] .task-card__avatar:not(.task-card__avatar--unassigned) {
@@ -1627,6 +1672,7 @@ h3,
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    overflow: hidden;
 }
 
 .team-member-card__name {
@@ -2081,4 +2127,5 @@ h3,
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
+    overflow: hidden;
 }

@@ -1,0 +1,26 @@
+# ==========================================
+# FASE 1: Compilación con JDK 21
+# ==========================================
+FROM eclipse-temurin:21-jdk-alpine AS builder
+WORKDIR /build
+
+COPY .mvn/ .mvn/
+COPY mvnw pom.xml ./
+RUN chmod +x mvnw && ./mvnw dependency:go-offline -B
+
+COPY src/ src/
+RUN ./mvnw clean package -DskipTests
+
+# ==========================================
+# FASE 2: Runtime ligero JRE 21
+# ==========================================
+FROM eclipse-temurin:21-jre-alpine AS runner
+WORKDIR /app
+
+RUN addgroup -S spring && adduser -S spring -G spring
+COPY --from=builder /build/target/*.jar app.jar
+RUN chown -R spring:spring /app
+
+USER spring:spring
+EXPOSE 8080
+ENTRYPOINT ["java", "-Djava.security.egd=file:/dev/./urandom", "-jar", "app.jar"]

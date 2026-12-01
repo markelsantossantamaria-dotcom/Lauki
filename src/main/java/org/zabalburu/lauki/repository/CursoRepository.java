@@ -16,6 +16,9 @@ public interface CursoRepository extends JpaRepository<Curso, Integer> {
 	//Consulta para buscar cursos activos e inactivos
 	List<Curso> findAllByActivo(boolean activo);
 
+	@Query("SELECT c FROM Curso c ORDER BY c.periodoAcademico DESC, c.nombre ASC")
+	List<Curso> findAllByOrderByPeriodoAcademicoDescNombreAsc();
+
 	//Consulta para buscar curso por nombre
 	Optional<Curso> findByNombreContainingIgnoreCase(String nombre);
 	
@@ -32,4 +35,7 @@ public interface CursoRepository extends JpaRepository<Curso, Integer> {
 
 	@Query("SELECT COUNT(c) > 0 FROM Curso c WHERE REPLACE(LOWER(c.nombre), ' ', '') = REPLACE(LOWER(:nombre), ' ', '')")
     boolean existsByNombre(@Param("nombre") String nombre);
+
+	@Query("SELECT c FROM Curso c WHERE REPLACE(LOWER(c.nombre), ' ', '') = REPLACE(LOWER(:nombre), ' ', '') AND ((:periodoAcademico IS NULL AND c.periodoAcademico IS NULL) OR c.periodoAcademico = :periodoAcademico)")
+	List<Curso> findAllByNombreNormalizadoAndPeriodoAcademico(@Param("nombre") String nombre, @Param("periodoAcademico") String periodoAcademico);
 }

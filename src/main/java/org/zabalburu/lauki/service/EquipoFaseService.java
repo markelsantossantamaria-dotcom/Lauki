@@ -52,7 +52,11 @@ public class EquipoFaseService {
             Integer usuarioId,
             String nombreCompleto,
             String inicial,
-            RolEnGrupo rol) {
+            RolEnGrupo rol,
+            String fotoUrl) {
+        public MiembroEquipoDTO(Integer usuarioId, String nombreCompleto, String inicial, RolEnGrupo rol) {
+            this(usuarioId, nombreCompleto, inicial, rol, null);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -322,7 +326,8 @@ public class EquipoFaseService {
                 usuario.map(Usuario::getId).orElse(null),
                 nombre,
                 inicial,
-                rol);
+                rol,
+                usuario.map(Usuario::obtenerUrlFotoPerfil).orElse(null));
     }
 
     private void validarRetoActivo(Grupo grupo) {

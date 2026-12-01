@@ -19,4 +19,8 @@ public interface LogTareaRepository extends JpaRepository<LogTarea, Integer> {
     // 3. Filtro de tarea por evento
     List<LogTarea> findAllByTarea_IdAndTipoEventoLog(Integer idTarea, TipoEventoLog tipoEventoLog);
 
+    boolean existsByUsuario_Id(Integer idUsuario);
+
+    List<LogTarea> findAllByTarea_Fase_Grupo_Id(Integer idGrupo);
+
 }

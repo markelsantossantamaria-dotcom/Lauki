@@ -4,11 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -18,8 +18,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.zabalburu.lauki.domain.Curso;
+import org.zabalburu.lauki.domain.Usuario;
 import org.zabalburu.lauki.exception.FormatoPeriodoInvalidoException;
 import org.zabalburu.lauki.exception.RecursoDuplicadoException;
+import org.zabalburu.lauki.exception.RecursoNoEncontradoException;
 import org.zabalburu.lauki.mapper.UsuarioMapper;
 import org.zabalburu.lauki.repository.CursoRepository;
 import org.zabalburu.lauki.repository.UsuarioRepository;
@@ -98,5 +100,37 @@ class AdminCursoUsuarioServiceTest {
 
         assertFalse(curso.isActivo());
         verify(cursoRepository).save(curso);
+    }
+
+    @Test
+    void eliminarUsuario_conIdExistente_eliminaUsuario() {
+        Usuario usuario = new Usuario();
+        usuario.setId(1);
+        when(usuarioRepository.findById(1)).thenReturn(Optional.of(usuario));
+
+        service.eliminarUsuario(1);
+
+        verify(usuarioRepository).delete(usuario);
+    }
+
+    @Test
+    void eliminarUsuario_conIdInexistente_lanzaRecursoNoEncontradoException() {
+        when(usuarioRepository.findById(99)).thenReturn(Optional.empty());
+
+        assertThrows(RecursoNoEncontradoException.class, () -> service.eliminarUsuario(99));
+    }
+
+    @Test
+    void listarTodosLosCursos_devuelveCursosOrdenadosPorPeriodoDesc() {
+        Curso curso1 = new Curso(1, "1º DAW", "2027/2028", true);
+        Curso curso2 = new Curso(2, "1º DAW", "2026/2027", true);
+        when(cursoRepository.findAllByOrderByPeriodoAcademicoDescNombreAsc()).thenReturn(List.of(curso1, curso2));
+
+        List<Curso> resultado = service.listarTodosLosCursos();
+
+        assertEquals(2, resultado.size());
+        assertEquals("2027/2028", resultado.get(0).getPeriodoAcademico());
+        assertEquals("2026/2027", resultado.get(1).getPeriodoAcademico());
+        verify(cursoRepository).findAllByOrderByPeriodoAcademicoDescNombreAsc();
     }
 }
