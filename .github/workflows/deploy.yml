@@ -3,12 +3,12 @@ name: CI/CD Despliegue en AlmaLinux
 on:
   push:
     branches:
-      - main     # Se ejecuta automáticamente al hacer push a la rama principal
+      - main
 
 jobs:
   deploy:
     name: Compilar y Desplegar en Máquina Virtual
-    runs-on: self-hosted   # Se ejecuta directamente en vuestra MV AlmaLinux
+    runs-on: self-hosted
 
     steps:
       - name: 📥 1. Descargar último código del repositorio
@@ -22,9 +22,7 @@ jobs:
           cache: 'maven'
 
       - name: 🔨 3. Compilar artefacto JAR
-        run: |
-          chmod +x mvnw
-          ./mvn clean package -DskipTests
+        run: mvn clean package -DskipTests
 
       - name: 🔐 4. Asegurar fichero .env en la MV
         run: |
