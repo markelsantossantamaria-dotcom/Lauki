@@ -24,7 +24,7 @@ jobs:
       - name: 🔨 3. Compilar artefacto JAR
         run: |
           chmod +x mvnw
-          ./mvnw clean package -DskipTests
+          ./mvn clean package -DskipTests
 
       - name: 🔐 4. Asegurar fichero .env en la MV
         run: |
