@@ -307,6 +307,27 @@ class KanbanTareaServiceTest {
     }
 
     @Test
+    void noPermiteComentarUnaTareaDeOtroGrupo() {
+        when(tareaRepository.findById(ID_TAREA)).thenReturn(Optional.of(tarea));
+
+        assertThrows(UsuarioNoPerteneceAlGrupoException.class,
+                () -> servicio.comentar(CORREO_ACTOR, ID_TAREA, new ComentarioRequest("Comentario")));
+        assertTrue(tarea.getLogs().isEmpty());
+        verify(tareaRepository, never()).flush();
+    }
+
+    @Test
+    void noPermiteComentarUnaTareaDeUnRetoFinalizado() {
+        cargarTareaDelGrupo();
+        reto.setEstadoReto(EstadoReto.FINALIZADO);
+
+        assertThrows(RetoNoEditableException.class,
+                () -> servicio.comentar(CORREO_ACTOR, ID_TAREA, new ComentarioRequest("Comentario")));
+        assertTrue(tarea.getLogs().isEmpty());
+        verify(tareaRepository, never()).flush();
+    }
+
+    @Test
     void rechazaEditarUnaTareaDeOtroGrupo() {
         when(tareaRepository.findById(ID_TAREA)).thenReturn(Optional.of(tarea));
 

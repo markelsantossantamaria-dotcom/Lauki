@@ -1,10 +1,8 @@
 package org.zabalburu.lauki.exception;
 
-import java.net.URI;
-
-import org.springframework.http.HttpHeaders;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -22,8 +20,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @ControllerAdvice(assignableTypes = TableroController.class)
 public class MvcExceptionHandler {
-
-	private static final String RUTA_TABLERO = "/estudiante/tablero";
 
 	private static final String MSG_DATOS_INVALIDOS = "Los datos enviados no son válidos";
 	private static final String MSG_CAMPO_INVALIDO = "El valor del campo '%s' no es válido";
@@ -54,6 +50,12 @@ public class MvcExceptionHandler {
 		return redirigirConError(mensaje, request, redirect);
 	}
 
+	@ExceptionHandler(MissingServletRequestParameterException.class)
+	public String handleParametroAusente(MissingServletRequestParameterException ex, HttpServletRequest request,
+			RedirectAttributes redirect) {
+		return redirigirConError(MSG_CAMPO_INVALIDO.formatted(ex.getParameterName()), request, redirect);
+	}
+
 	// ---------- Cualquier otro fallo ----------
 
 	@ExceptionHandler(RuntimeException.class)
@@ -66,27 +68,6 @@ public class MvcExceptionHandler {
 
 	private String redirigirConError(String mensaje, HttpServletRequest request, RedirectAttributes redirect) {
 		redirect.addFlashAttribute("toastError", mensaje);
-		return "redirect:" + calcularDestino(request);
-	}
-
-	/**
-	 * Vuelve a la página desde la que se envió la petición (cabecera Referer).
-	 * Solo se aprovecha la ruta y la query, nunca el host, para no redirigir a sitios externos.
-	 * Sin Referer válido, vuelve al tablero.
-	 */
-	private String calcularDestino(HttpServletRequest request) {
-		String referer = request.getHeader(HttpHeaders.REFERER);
-		if (referer != null) {
-			try {
-				URI uri = URI.create(referer);
-				String ruta = uri.getRawPath();
-				if (ruta != null && ruta.startsWith("/") && !ruta.startsWith("//") && !ruta.startsWith("/\\")) {
-					return uri.getRawQuery() != null ? ruta + "?" + uri.getRawQuery() : ruta;
-				}
-			} catch (IllegalArgumentException e) {
-				log.debug("Cabecera Referer no válida: {}", referer);
-			}
-		}
-		return RUTA_TABLERO;
+		return TableroController.redirigirAlTablero(request, redirect);
 	}
 }

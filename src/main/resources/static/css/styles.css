@@ -1823,6 +1823,7 @@ h3,
 
 .task-card__indicators {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 4px;
 }
@@ -1865,6 +1866,21 @@ h3,
     overflow: hidden;
 }
 
+.task-card__footer .task-card__avatar {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+/* Live Server no genera el atributo src de Thymeleaf. */
+.task-card__footer .task-card__avatar > .avatar__img:not([src]) {
+    display: none;
+}
+
 [data-theme="light"] .task-card__avatar:not(.task-card__avatar--unassigned) {
     background-color: #E5E7EB;
     color: #111827;
@@ -1885,6 +1901,16 @@ h3,
     border-radius: 10px;
     border: 1px solid var(--color-border-subtle);
     background-color: var(--color-bg-elevated);
+}
+
+.task-logs-list {
+    max-height: min(360px, 55vh);
+}
+
+.task-logs-list .task-log-event {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--color-text-secondary);
 }
 
 /* Toast flotante Lauki */
@@ -2000,11 +2026,17 @@ h3,
     color: var(--color-text-primary);
     font-size: 13px;
     font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
+    line-height: 1;
+    white-space: nowrap;
     flex-shrink: 0;
     overflow: hidden;
+}
+
+/* La vista previa estática no genera el atributo src de Thymeleaf. */
+.team-member-card__avatar > .avatar__img:is(:not([src]), [src=""]) {
+    display: none;
 }
 
 .team-member-card__name {

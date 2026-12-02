@@ -1,6 +1,7 @@
 package org.zabalburu.lauki.controller;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -27,6 +28,7 @@ import org.zabalburu.lauki.exception.RecursoNoEncontradoException;
 import org.zabalburu.lauki.service.EquipoFaseService;
 import org.zabalburu.lauki.service.KanbanTareaService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -64,7 +66,8 @@ public class TableroController {
             LocalDateTime fechaCreacion, 
             String motivoBloqueo,
             long totalComentarios, 
-            List<LogTareaResponse> comentarios
+            List<LogTareaResponse> comentarios,
+            List<LogTareaResponse> logs
             ) {}
 
     @GetMapping({"/estudiante", "/estudiante/"})
@@ -79,7 +82,8 @@ public class TableroController {
     }
 
     @GetMapping({"/tablero", "/estudiante/tablero"})
-    public String tablero(Authentication authentication, Model model) {
+    public String tablero(Authentication authentication, @RequestParam(name = "faseId", required = false) String faseId,
+            Model model) {
         model.addAttribute("seccionActiva", "tablero");
 
         String correo = authentication.getName();
@@ -124,6 +128,8 @@ public class TableroController {
                         Collectors.toList())));
 
         model.addAttribute("fases", fases);
+        fases.stream().filter(fase -> fase.id().toString().equals(faseId)).findFirst()
+                .ifPresent(fase -> model.addAttribute("faseFiltroId", fase.id()));
         model.addAttribute("miembrosEquipo", miembrosEquipo);
         agregarColumnas(model, tareasPorEstado);
         return VISTA_TABLERO;
@@ -131,9 +137,9 @@ public class TableroController {
 
     @PostMapping("/estudiante/tareas/crear")
     public String crearTarea(Authentication authentication, @Valid @ModelAttribute CrearTareaRequest solicitud,
-            RedirectAttributes redirectAttributes) {
+            HttpServletRequest request, RedirectAttributes redirectAttributes) {
         kanbanTareaService.crearTarea(authentication.getName(), solicitud);
-        return confirmarCambio(redirectAttributes, "Tarea creada correctamente");
+        return confirmarCambio(request, redirectAttributes, "Tarea creada correctamente");
     }
 
     @PostMapping("/estudiante/tareas/editar")
@@ -142,42 +148,42 @@ public class TableroController {
             @RequestParam("titulo") String titulo, 
             @RequestParam("faseId") Integer faseId,
             @RequestParam(name = "responsableId", required = false) Integer responsableId,
-            RedirectAttributes redirectAttributes) {
+            HttpServletRequest request, RedirectAttributes redirectAttributes) {
         kanbanTareaService.editarTarea(authentication.getName(), id, titulo, faseId, responsableId);
-        return confirmarCambio(redirectAttributes, "Tarea actualizada correctamente");
+        return confirmarCambio(request, redirectAttributes, "Tarea actualizada correctamente");
     }
 
     @PostMapping("/estudiante/tareas/eliminar")
     public String eliminarTarea(Authentication authentication, 
     		@RequestParam("id") Integer id,
-            RedirectAttributes redirectAttributes) {
+            HttpServletRequest request, RedirectAttributes redirectAttributes) {
         kanbanTareaService.eliminarTarea(authentication.getName(), id);
-        return confirmarCambio(redirectAttributes, "Tarea eliminada correctamente");
+        return confirmarCambio(request, redirectAttributes, "Tarea eliminada correctamente");
     }
 
     @PostMapping("/estudiante/tareas/descripcion")
     public String actualizarDescripcion(Authentication authentication, 
     		@RequestParam("id") Integer id,
             @RequestParam("descripcion") String descripcion, 
-            RedirectAttributes redirectAttributes) {
+            HttpServletRequest request, RedirectAttributes redirectAttributes) {
         kanbanTareaService.actualizarDescripcion(authentication.getName(), id, descripcion);
-        return confirmarCambio(redirectAttributes, "Descripción actualizada correctamente");
+        return confirmarCambio(request, redirectAttributes, "Descripción actualizada correctamente");
     }
 
     @PostMapping("/estudiante/tareas/comentar")
     public String comentar(Authentication authentication, 
     		@RequestParam("tareaId") Integer tareaId,
             @RequestParam("contenido") String contenido, 
-            RedirectAttributes redirectAttributes) {
+            HttpServletRequest request, RedirectAttributes redirectAttributes) {
         kanbanTareaService.comentar(authentication.getName(), tareaId, new ComentarioRequest(contenido));
-        return confirmarCambio(redirectAttributes, "Comentario añadido correctamente");
+        return confirmarCambio(request, redirectAttributes, "Comentario añadido correctamente");
     }
 
     @PostMapping("/estudiante/tareas/bloquear")
     public String bloquear(Authentication authentication, @Valid @ModelAttribute BloqueoTareaRequest solicitud,
-            RedirectAttributes redirectAttributes) {
+            HttpServletRequest request, RedirectAttributes redirectAttributes) {
         kanbanTareaService.bloquear(authentication.getName(), solicitud);
-        return confirmarCambio(redirectAttributes, "Tarea bloqueada correctamente");
+        return confirmarCambio(request, redirectAttributes, "Tarea bloqueada correctamente");
     }
 
     private static void agregarColumnas(Model model, Map<EstadoTarea, List<TareaVista>> tareasPorEstado) {
@@ -201,7 +207,10 @@ public class TableroController {
             String fotoUrl = miembro != null && miembro.fotoUrl() != null ? miembro.fotoUrl() : tarea.responsableFotoUrl();
             responsable = new ResponsableVista(tarea.responsableId(), nombre, tarea.responsableInicial(), fotoUrl);
         }
-        List<LogTareaResponse> comentarios = tarea.logs().stream()
+        List<LogTareaResponse> logs = tarea.logs().stream()
+                .sorted(Comparator.comparing(LogTareaResponse::fechaRegistro).reversed())
+                .toList();
+        List<LogTareaResponse> comentarios = logs.stream()
                 .filter(log -> log.tipoEvento() == TipoEventoLog.COMENTARIO)
                 .toList();
         return new TareaVista(tarea.id(), 
@@ -212,11 +221,21 @@ public class TableroController {
                 tarea.fechaCreacion(), 
                 tarea.ultimoMotivoBloqueo(), 
                 tarea.totalComentarios(), 
-                comentarios);
+                comentarios,
+                logs);
     }
 
-    private static String confirmarCambio(RedirectAttributes redirectAttributes, String mensaje) {
+    private static String confirmarCambio(HttpServletRequest request, RedirectAttributes redirectAttributes, String mensaje) {
         redirectAttributes.addFlashAttribute("toastExito", mensaje);
+        return redirigirAlTablero(request, redirectAttributes);
+    }
+
+    public static String redirigirAlTablero(HttpServletRequest request, RedirectAttributes redirectAttributes) {
+        String faseFiltroId = request.getParameter("faseFiltroId");
+        if (faseFiltroId != null && faseFiltroId.matches("[1-9][0-9]{0,9}")) {
+            // El GET valida la pertenencia de la fase al grupo y decide si aplica el filtro.
+            redirectAttributes.addAttribute("faseId", faseFiltroId);
+        }
         return REDIRECCION_TABLERO;
     }
 }

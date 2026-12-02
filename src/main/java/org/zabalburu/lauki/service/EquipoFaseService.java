@@ -160,13 +160,15 @@ public class EquipoFaseService {
         }
 
         String nombreNormalizado = nombre.trim();
+        List<Fase> fasesDelGrupo = faseRepository.findAllByGrupo_IdOrderByOrdenAsc(grupo.getId());
         boolean nombreDuplicado = faseRepository.existsByNombreFaseAndGrupo_Id(nombreNormalizado, grupo.getId())
-                || faseRepository.findAllByGrupo_IdOrderByOrdenAsc(grupo.getId()).stream()
+                || fasesDelGrupo.stream()
                         .anyMatch(faseExistente -> faseExistente.getNombreFase() != null
                                 && faseExistente.getNombreFase().equalsIgnoreCase(nombreNormalizado));
         if (nombreDuplicado) {
             throw new ReglaNegocioException("Ya existe una fase con el nombre " + nombreNormalizado);
         }
+        validarOrdenDisponible(fasesDelGrupo, orden);
 
         Fase fase = new Fase();
         fase.setGrupo(grupo);
@@ -198,14 +200,17 @@ public class EquipoFaseService {
                 .orElseThrow(() -> new RecursoNoEncontradoException(Fase.class, idFase));
 
         String nombreNormalizado = nombre.trim();
-        boolean nombreDuplicado = faseRepository
+        List<Fase> otrasFases = faseRepository
                 .findAllByGrupo_IdOrderByOrdenAsc(grupo.getId()).stream()
                 .filter(otra -> !otra.getId().equals(fase.getId()))
+                .toList();
+        boolean nombreDuplicado = otrasFases.stream()
                 .anyMatch(otra -> otra.getNombreFase() != null
                         && otra.getNombreFase().equalsIgnoreCase(nombreNormalizado));
         if (nombreDuplicado) {
             throw new ReglaNegocioException("Ya existe una fase con el nombre " + nombreNormalizado);
         }
+        validarOrdenDisponible(otrasFases, orden);
 
         fase.setNombreFase(nombreNormalizado);
         fase.setOrden(orden);
@@ -216,6 +221,12 @@ public class EquipoFaseService {
     public Fase editarFase(String correo, Integer idFase, String nombre, Integer orden) {
         Usuario usuario = buscarUsuarioPorCorreo(correo);
         return editarFase(usuario.getId(), idFase, nombre, orden);
+    }
+
+    private void validarOrdenDisponible(List<Fase> fases, Integer orden) {
+        if (fases.stream().anyMatch(fase -> orden.equals(fase.getOrden()))) {
+            throw new ReglaNegocioException("Ya existe una fase con ese número de orden en el grupo.");
+        }
     }
 
     @Transactional

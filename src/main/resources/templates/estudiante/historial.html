@@ -143,21 +143,21 @@
 
             <!-- =================================================================
                  CUADRÍCULA DE RETOS FINALIZADOS (CLICABLES -> MODO SOLO LECTURA)
-                 BACKEND (HistorialController.java):
+                 BACKEND (GrupoFaseController.java):
                  - Model attribute 'retosFinalizados' (List<RetoHistorialDTO> con:
-                   id, codigo [ej: 'RETO 01'], nombre, fechaCierre [ej: '2024-06-14'])
-                 - Ruta detalle lectura: @GetMapping("/estudiante/historial/{id}")
+                   id del grupo, codigo, nombre y fechaCierre si está disponible)
+                 - Ruta detalle lectura: @GetMapping("/estudiante/historial/{idGrupo}")
                  ================================================================= -->
             <section class="history-grid" aria-label="Retos finalizados del equipo">
 
                 <!-- BACKEND: Iteración real sobre retos pasados -->
                 <a class="history-card"
-                   th:each="reto, iterStat : ${retosFinalizados}"
+                   th:each="reto : ${retosFinalizados}"
                    href="./historial-detalle.html"
                    th:href="@{/estudiante/historial/{id}(id=${reto.id})}">
                     <div>
                         <p class="history-card__code"
-                           th:text="${reto.codigo != null ? reto.codigo : ('RETO ' + (iterStat.count < 10 ? '0' + iterStat.count : iterStat.count))}">
+                           th:text="${reto.codigo}">
                             RETO 01
                         </p>
                         <h2 class="history-card__title" th:text="${reto.nombre}">Desarrollo Web</h2>
@@ -166,6 +166,7 @@
                     <div class="history-card__footer">
                         <span class="badge-status badge-status--finished">FINALIZADO</span>
                         <span class="history-card__date"
+                              th:if="${reto.fechaCierre != null}"
                               th:text="${'Cierre · ' + reto.fechaCierre}">Cierre · 2024-06-14</span>
                     </div>
                 </a>
