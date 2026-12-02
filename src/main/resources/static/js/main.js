@@ -163,6 +163,7 @@ document.addEventListener('DOMContentLoaded', () => {
     */
 
     /* 6. GESTIÓN GENÉRICA DE MODALES (Nuevo Curso, Usuario, Grupo, Reto...) */
+    let taskHistoryTrigger = null;
     document.querySelectorAll('[data-modal-open]').forEach(trigger => {
         trigger.addEventListener('click', () => {
             const targetId = trigger.getAttribute('data-modal-open');
@@ -209,6 +210,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const icon = btn.querySelector('i');
             if (icon) icon.className = 'bi bi-eye-slash';
         });
+        const historyTrigger = taskHistoryTrigger;
+        taskHistoryTrigger = null;
+        historyTrigger?.focus();
     }
 
     document.querySelectorAll('[data-modal-close]').forEach(btn => {
@@ -255,13 +259,17 @@ document.addEventListener('DOMContentLoaded', () => {
         const menu = wrapper.querySelector('.lauki-select__menu');
 
         if (!nativeSelect || !trigger || !triggerText || !menu) return;
+        const studentSelect = wrapper.closest('[data-student-selects]');
 
         // Construye las opciones visuales a partir de los <option> (incluidos los generados por Thymeleaf)
         Array.from(nativeSelect.options).forEach((opt, index) => {
             const li = document.createElement('li');
             li.className = 'lauki-select__option' + (opt.selected ? ' is-selected' : '');
             li.setAttribute('role', 'option');
-            li.innerHTML = `<span>${opt.textContent}</span><i class="bi bi-check-circle ${opt.selected ? '' : 'd-none'}"></i>`;
+            // Administración recibe el texto ya escapado en el option generado con th:text.
+            const label = studentSelect ? '' : opt.innerHTML;
+            li.innerHTML = `<span>${label}</span><i class="bi bi-check-circle ${opt.selected ? '' : 'd-none'}"></i>`;
+            if (studentSelect) li.querySelector('span').textContent = opt.textContent;
 
             li.addEventListener('click', () => {
                 nativeSelect.value = opt.value;
@@ -511,7 +519,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* 9. TABLERO KANBAN (ROL ESTUDIANTE: Filtro de fase, Modales de tarea y Drag & Drop) */
-    function showLaukiToast(message, type = 'success') {
+    function showLaukiToast(message, type = 'success', { plainText = false } = {}) {
         let container = document.getElementById('lauki-toast-container');
         if (!container) {
             container = document.createElement('div');
@@ -525,11 +533,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const iconColor = type === 'error' ? 'var(--color-error)' : 'var(--color-success)';
         toast.innerHTML = `
             <i class="bi ${iconClass}" style="color: ${iconColor}; font-size: 16px;"></i>
-            <span>${message}</span>
+            <span>${plainText ? '' : message}</span>
             <button type="button" class="icon-btn ms-auto" aria-label="Cerrar aviso">
                 <i class="bi bi-x-lg" style="font-size: 12px;"></i>
             </button>
         `;
+        if (plainText) toast.querySelector('span').textContent = message;
         toast.querySelector('button').addEventListener('click', () => toast.remove());
         container.appendChild(toast);
         setTimeout(() => {
@@ -607,7 +616,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Actualizar contadores de columnas del Kanban
     function updateKanbanCounts() {
-        document.querySelectorAll('.kanban__column').forEach(col => {
+        document.querySelectorAll('.kanban--board .kanban__column').forEach(col => {
             const visibleCards = Array.from(col.querySelectorAll('.task-card'))
                 .filter(card => !card.classList.contains('d-none'));
             const counter = col.querySelector('.kanban__column-count');
@@ -618,37 +627,49 @@ document.addEventListener('DOMContentLoaded', () => {
     // Filtro por fase en cabecera de Mi Tablero (incluye preselección por ?faseId= desde Fases del Reto)
     const phaseFilterWrapper = document.querySelector('[data-board-phase-filter]');
     if (phaseFilterWrapper) {
-        const phaseSelect = phaseFilterWrapper.querySelector('select');
+        const phaseSelect = phaseFilterWrapper.querySelector('#filtro-fase-select');
 
         function applyBoardPhaseFilter(selectedPhase) {
-            document.querySelectorAll('.task-card').forEach(card => {
+            const filterId = Array.from(phaseSelect.options).some(opt => opt.value === selectedPhase)
+                && selectedPhase !== 'todas' ? selectedPhase : '';
+            setCustomSelectValue(phaseSelect, filterId || 'todas');
+            document.querySelectorAll('.kanban--board .task-card').forEach(card => {
                 const cardPhase = card.getAttribute('data-task-fase-id');
-                const show = !selectedPhase || selectedPhase === 'todas' || cardPhase === selectedPhase;
-                card.classList.toggle('d-none', !show);
+                card.classList.toggle('d-none', Boolean(filterId && cardPhase !== filterId));
+            });
+            document.querySelectorAll('input[name="faseFiltroId"]').forEach(input => {
+                input.value = filterId;
             });
             updateKanbanCounts();
-        }
 
-        const urlFaseId = new URLSearchParams(window.location.search).get('faseId');
-        if (urlFaseId && phaseSelect) {
-            const hasOption = Array.from(phaseSelect.options).some(opt => opt.value === urlFaseId);
-            if (hasOption) {
-                setCustomSelectValue(phaseSelect, urlFaseId);
-                applyBoardPhaseFilter(urlFaseId);
+            const url = new URL(window.location.href);
+            if (filterId) {
+                url.searchParams.set('faseId', filterId);
+            } else {
+                url.searchParams.delete('faseId');
             }
-        } else if (phaseSelect && phaseSelect.value && phaseSelect.value !== 'todas') {
-            setCustomSelectValue(phaseSelect, phaseSelect.value);
-            applyBoardPhaseFilter(phaseSelect.value);
+            if (url.href !== window.location.href && url.protocol !== 'file:') {
+                window.history.replaceState(window.history.state, '', url);
+            }
         }
 
+        applyBoardPhaseFilter(new URLSearchParams(window.location.search).get('faseId') || phaseSelect.value);
+        window.addEventListener('popstate', () => {
+            applyBoardPhaseFilter(new URLSearchParams(window.location.search).get('faseId'));
+        });
         phaseFilterWrapper.querySelectorAll('.lauki-select__option').forEach(li => {
             li.addEventListener('click', () => {
                 applyBoardPhaseFilter(phaseSelect.value);
             });
         });
+        phaseSelect.addEventListener('change', () => applyBoardPhaseFilter(phaseSelect.value));
+        document.querySelector('[data-modal-open="modal-nueva-tarea"]')?.addEventListener('click', () => {
+            const newTaskPhase = document.getElementById('nueva-tarea-fase');
+            setCustomSelectValue(newTaskPhase, phaseSelect.value === 'todas' ? '' : phaseSelect.value);
+        });
     }
 
-    // Apertura de modales desde tarjetas (Editar, Descripción, Comentarios)
+    // Apertura de los modales de edición y descripción desde las tarjetas.
     document.querySelectorAll('.task-card').forEach(card => {
         const openEdit = () => {
             const modal = document.getElementById('modal-editar-tarea');
@@ -660,10 +681,7 @@ document.addEventListener('DOMContentLoaded', () => {
             modal.classList.remove('d-none');
         };
 
-        card.addEventListener('click', (e) => {
-            if (e.target.closest('[data-open-desc-task]') || e.target.closest('[data-open-comments-task]')) return;
-            openEdit();
-        });
+        card.addEventListener('click', openEdit);
 
         card.querySelector('[data-open-desc-task]')?.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -674,20 +692,6 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('desc-tarea-texto').value = card.getAttribute('data-task-descripcion') || '';
             modal.classList.remove('d-none');
         });
-
-        card.querySelector('[data-open-comments-task]')?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const modal = document.getElementById('modal-comentarios-tarea');
-            if (!modal) return;
-            document.getElementById('comments-tarea-id').value = card.getAttribute('data-task-id') || '';
-            document.getElementById('modal-comments-tarea-title').textContent = card.getAttribute('data-task-titulo') || 'Comentarios';
-            const commentsList = modal.querySelector('#comments-list-container');
-            const taskComments = card.querySelector('template[data-task-comments]')?.content;
-            const emptyComments = modal.querySelector('#comments-empty-template').content;
-            const comments = taskComments?.firstElementChild ? taskComments : emptyComments;
-            commentsList.replaceChildren(comments.cloneNode(true));
-            modal.classList.remove('d-none');
-        });
     });
 
     // Arrastre de tarjetas del Kanban
@@ -695,13 +699,195 @@ document.addEventListener('DOMContentLoaded', () => {
     if (boardSection) {
         let draggedCard = null;
         let pendingBlockCard = null;
-        const cardsBeingMoved = new WeakSet();
+        const pendingTaskRequests = new WeakSet();
+        const commentDrafts = new Map();
+        const commentsModal = document.getElementById('modal-comentarios-tarea');
+        const commentsForm = document.getElementById('form-comentar-tarea');
+        const commentInput = document.getElementById('nuevo-comentario-texto');
+        const commentSubmit = commentsForm?.querySelector('button[type="submit"]');
+        const commentError = document.getElementById('comentario-tarea-error');
+        const historyModal = document.getElementById('modal-historial-tarea');
+        const historyClose = historyModal?.querySelector('[data-modal-close]');
+        const historyList = document.getElementById('task-logs-list');
+        const baseTaskUrl = boardSection.getAttribute('data-move-url');
+        let commentsCard = null;
+        let historyCard = null;
+
+        function showTaskEntries(card, templateSelector, listId, emptyId) {
+            const entries = card.querySelector(templateSelector)?.content;
+            const content = entries?.firstElementChild ? entries : document.getElementById(emptyId).content;
+            document.getElementById(listId).replaceChildren(content.cloneNode(true));
+        }
+
+        function showComments(card) {
+            showTaskEntries(card, 'template[data-task-comments]', 'comments-list-container', 'comments-empty-template');
+            document.getElementById('comments-list-container').scrollTop = 0;
+        }
+
+        function showTaskHistory(card) {
+            showTaskEntries(card, 'template[data-task-logs]', 'task-logs-list', 'task-logs-empty-template');
+        }
+
+        function syncCommentControls(card) {
+            if (commentsCard !== card) return;
+            const pending = pendingTaskRequests.has(card);
+            commentSubmit.disabled = pending;
+            commentInput.readOnly = pending;
+        }
+
+        if (historyModal) {
+            document.addEventListener('keydown', (e) => {
+                if (!taskHistoryTrigger || e.key !== 'Tab') return;
+                e.preventDefault();
+                const next = document.activeElement === historyClose ? historyList : historyClose;
+                next.focus();
+            });
+            document.addEventListener('focusin', (e) => {
+                if (taskHistoryTrigger && !historyModal.contains(e.target)) historyClose.focus();
+            });
+        }
+
+        function buildLogEntry(log, showEvent) {
+            const article = document.createElement('article');
+            article.className = 'mb-3';
+            const header = document.createElement('div');
+            header.className = 'd-flex flex-wrap justify-content-between gap-2 small';
+            const author = document.createElement('strong');
+            author.textContent = log.responsableNombre;
+            const time = document.createElement('time');
+            time.dateTime = log.fechaRegistro;
+            const [year, month, day] = log.fechaRegistro.slice(0, 10).split('-');
+            time.textContent = `${day}/${month}/${year} ${log.fechaRegistro.slice(11, 16)}`;
+            header.append(author, time);
+            article.append(header);
+            if (showEvent) {
+                const event = document.createElement('p');
+                event.className = 'task-log-event';
+                event.textContent = log.tipoEvento[0] + log.tipoEvento.slice(1).toLowerCase();
+                if (log.estadoNuevo) {
+                    event.textContent += ' · ' + log.estadoNuevo.toLowerCase().replaceAll('_', ' ');
+                }
+                article.append(event);
+            }
+            if (log.comentario != null) {
+                const text = document.createElement('p');
+                text.className = 'm-0 text-break';
+                text.style.whiteSpace = 'pre-wrap';
+                text.textContent = log.comentario;
+                article.append(text);
+            }
+            return article;
+        }
+
+        function syncTaskLogs(card, task) {
+            const logs = [...task.logs].sort((a, b) => b.fechaRegistro.localeCompare(a.fechaRegistro));
+            const comments = logs.filter(log => log.tipoEvento === 'COMENTARIO');
+            card.querySelector('template[data-task-logs]').content
+                .replaceChildren(...logs.map(log => buildLogEntry(log, true)));
+            card.querySelector('template[data-task-comments]').content
+                .replaceChildren(...comments.map(log => buildLogEntry(log, false)));
+
+            const indicator = card.querySelector('[data-open-comments-task]');
+            const counter = indicator.querySelector('[data-task-comment-count]');
+            counter.textContent = task.totalComentarios;
+            indicator.classList.toggle('is-filled', task.totalComentarios > 0);
+            if (commentsCard === card && !commentsModal.classList.contains('d-none')) showComments(card);
+            if (historyCard === card && !historyModal.classList.contains('d-none')) showTaskHistory(card);
+        }
+
+        async function postTaskForm(card, operation, fields, fallbackMessage) {
+            const headers = { Accept: 'application/json' };
+            const csrfToken = document.querySelector('input[name="_csrf"]')?.value;
+            if (csrfToken) headers['X-CSRF-TOKEN'] = csrfToken;
+
+            let response;
+            try {
+                response = await fetch(`${baseTaskUrl}/${encodeURIComponent(card.dataset.taskId)}/${operation}`, {
+                    method: 'POST',
+                    headers,
+                    body: new URLSearchParams(fields)
+                });
+            } catch {
+                throw new Error('No se pudo conectar con el servidor');
+            }
+            if (response.redirected || response.status === 401) {
+                throw new Error('Vuelve a iniciar sesión para continuar');
+            }
+            const isJson = response.headers.get('Content-Type')?.includes('application/json');
+            const data = isJson ? await response.json().catch(() => null) : null;
+            if (!response.ok) throw new Error(data?.mensaje || fallbackMessage);
+            if (String(data?.id) !== card.dataset.taskId || typeof data.estado !== 'string'
+                    || !Number.isInteger(data.totalComentarios) || !Array.isArray(data.logs)
+                    || !data.logs.every(log => typeof log?.fechaRegistro === 'string'
+                        && typeof log.tipoEvento === 'string' && log.tipoEvento.length > 0
+                        && (log.estadoNuevo == null || typeof log.estadoNuevo === 'string'))) {
+                throw new Error('El servidor devolvió datos de tarea no válidos');
+            }
+            return data;
+        }
+
+        boardSection.querySelectorAll('.task-card').forEach(card => {
+            card.querySelector('[data-open-comments-task]')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                commentsCard = card;
+                document.getElementById('comments-tarea-id').value = card.dataset.taskId || '';
+                document.getElementById('modal-comments-tarea-title').textContent = card.dataset.taskTitulo || 'Comentarios';
+                commentInput.value = commentDrafts.get(card.dataset.taskId) ?? '';
+                syncCommentControls(card);
+                commentError.classList.add('d-none');
+                showComments(card);
+                commentsModal.classList.remove('d-none');
+            });
+
+            card.querySelector('[data-open-task-logs]')?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                historyCard = card;
+                taskHistoryTrigger = e.currentTarget;
+                document.getElementById('modal-historial-tarea-title').textContent = card.dataset.taskTitulo;
+                showTaskHistory(card);
+                historyModal.classList.remove('d-none');
+                historyClose.focus();
+            });
+        });
+
+        commentInput?.addEventListener('input', () => {
+            if (commentsCard) commentDrafts.set(commentsCard.dataset.taskId, commentInput.value);
+        });
+
+        commentsForm?.addEventListener('submit', async (e) => {
+            if (!baseTaskUrl || !commentsCard?.dataset.taskId) return;
+            e.preventDefault();
+            const card = commentsCard;
+            if (pendingTaskRequests.has(card)) return;
+            const taskId = card.dataset.taskId;
+            const draft = commentInput.value;
+            commentDrafts.set(taskId, draft);
+            commentError.classList.add('d-none');
+            pendingTaskRequests.add(card);
+            syncCommentControls(card);
+            try {
+                const task = await postTaskForm(card, 'comentar', { comentario: draft }, 'No se pudo guardar el comentario');
+                commentDrafts.delete(taskId);
+                if (commentsCard === card) commentInput.value = '';
+                syncTaskLogs(card, task);
+            } catch (error) {
+                if (commentsCard === card && !commentsModal.classList.contains('d-none')) {
+                    commentError.textContent = error.message;
+                    commentError.classList.remove('d-none');
+                } else {
+                    showLaukiToast(error.message, 'error', { plainText: true });
+                }
+            } finally {
+                pendingTaskRequests.delete(card);
+                syncCommentControls(card);
+            }
+        });
 
         function rejectCardMove(card, errorMsg) {
             card.classList.remove('task-card--rejected');
             void card.offsetWidth;
             card.classList.add('task-card--rejected');
-            showLaukiToast(errorMsg, 'error');
+            showLaukiToast(errorMsg, 'error', { plainText: true });
         }
 
         function applyCardStatusStyle(card, newStatus) {
@@ -710,6 +896,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (newStatus === 'EN_SUPERVISION') card.classList.add('task-card--supervision');
             if (newStatus === 'COMPLETADA') card.classList.add('task-card--completada');
             if (newStatus === 'BLOQUEADA') card.classList.add('task-card--bloqueada');
+            else card.querySelector('.task-card__block-reason')?.remove();
             card.setAttribute('data-task-status', newStatus);
         }
 
@@ -725,7 +912,8 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        document.querySelectorAll('.kanban__column').forEach(col => {
+        const columns = [...boardSection.querySelectorAll('.kanban__column[data-column-status]')];
+        columns.forEach(col => {
             col.addEventListener('dragover', (e) => {
                 e.preventDefault();
                 col.classList.add('kanban__column--over');
@@ -739,7 +927,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 e.preventDefault();
                 col.classList.remove('kanban__column--over');
                 const card = draggedCard;
-                if (!card || cardsBeingMoved.has(card)) return;
+                if (!card || pendingTaskRequests.has(card)) return;
 
                 const currentStatus = card.getAttribute('data-task-status');
                 const targetStatus = col.getAttribute('data-column-status');
@@ -761,39 +949,31 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
-                const listContainer = col.querySelector('.kanban__cards');
-                if (!listContainer) return;
-
-                const baseMoveUrl = boardSection.getAttribute('data-move-url');
-                const taskId = card.getAttribute('data-task-id');
-                if (baseMoveUrl && taskId && window.location.protocol !== 'file:') {
-                    const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
-                    const csrfToken = document.querySelector('input[name="_csrf"]')?.value;
-                    if (csrfToken) headers['X-CSRF-TOKEN'] = csrfToken;
-
-                    cardsBeingMoved.add(card);
-                    try {
-                        const response = await fetch(`${baseMoveUrl}/${taskId}/mover`, {
-                            method: 'POST',
-                            headers,
-                            body: new URLSearchParams({ estado: targetStatus })
-                        });
-                        if (!response.ok || response.redirected) {
-                            const error = await response.json().catch(() => null);
-                            rejectCardMove(card, error?.mensaje || 'No se pudo guardar el cambio de estado');
-                            return;
-                        }
-                    } catch {
-                        rejectCardMove(card, 'No se pudo conectar con el servidor');
-                        return;
-                    } finally {
-                        cardsBeingMoved.delete(card);
-                    }
+                if (!baseTaskUrl) {
+                    // Vista previa estática, sin servidor ni URL generada por Thymeleaf.
+                    col.querySelector('.kanban__cards')?.appendChild(card);
+                    applyCardStatusStyle(card, targetStatus);
+                    updateKanbanCounts();
+                    return;
                 }
 
-                listContainer.appendChild(card);
-                applyCardStatusStyle(card, targetStatus);
-                updateKanbanCounts();
+                pendingTaskRequests.add(card);
+                syncCommentControls(card);
+                try {
+                    const task = await postTaskForm(card, 'mover', { estado: targetStatus }, 'No se pudo guardar el cambio de estado');
+                    const confirmedColumn = columns.find(column => column.dataset.columnStatus === task.estado);
+                    const list = confirmedColumn?.querySelector('.kanban__cards');
+                    if (!list) throw new Error('El servidor devolvió un estado de tarea no válido');
+                    syncTaskLogs(card, task);
+                    list.appendChild(card);
+                    applyCardStatusStyle(card, task.estado);
+                    updateKanbanCounts();
+                } catch (error) {
+                    rejectCardMove(card, error.message);
+                } finally {
+                    pendingTaskRequests.delete(card);
+                    syncCommentControls(card);
+                }
             });
         });
 
