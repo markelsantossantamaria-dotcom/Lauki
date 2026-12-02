@@ -9,7 +9,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fases del Reto - Lauki</title>
+    <title>Detalle Reto Finalizado - Lauki</title>
 
     <!-- Script anti-parpadeo (FOUC) para vista previa en VS Code Live Server (descartado por Thymeleaf) -->
     <script th:remove="all">
@@ -59,6 +59,10 @@
             </div>
 
             <nav class="d-flex flex-column gap-1" aria-label="Navegación de estudiante">
+                <a href="./inicio.html" class="sidebar__link" title="Inicio">
+                    <i class="bi bi-house"></i>
+                    <span>Inicio</span>
+                </a>
                 <a href="./tablero.html" class="sidebar__link" title="Mi Tablero">
                     <i class="bi bi-kanban"></i>
                     <span>Mi Tablero</span>
@@ -67,11 +71,11 @@
                     <i class="bi bi-people"></i>
                     <span>Mi Equipo</span>
                 </a>
-                <a href="./fases.html" class="sidebar__link sidebar__link--active" title="Fases del Reto" aria-current="page">
+                <a href="./fases.html" class="sidebar__link" title="Fases del Reto">
                     <i class="bi bi-diagram-3"></i>
                     <span>Fases del Reto</span>
                 </a>
-                <a href="./historial.html" class="sidebar__link" title="Historial">
+                <a href="./historial.html" class="sidebar__link sidebar__link--active" title="Historial" aria-current="page">
                     <i class="bi bi-clock-history"></i>
                     <span>Historial</span>
                 </a>
@@ -121,171 +125,209 @@
 
         <!-- =====================================================================
              FRAGMENTO THYMELEAF REAL INYECTADO EN layout.html
+             BACKEND (GrupoFaseController.java -> @GetMapping("/estudiante/historial/{idGrupo}")):
+             - Model attributes:
+               * reto: { tituloCompleto, fechaCierre si está disponible }
+               * tareasPendientes, tareasProgreso, tareasCompletadas, tareasBloqueadas
+                 (List<TareaHistorialDTO> con: titulo, responsableNombre, responsableInicial)
              ===================================================================== -->
         <div layout:fragment="content">
 
-            <!-- CONTENEDOR DE TOASTS DE FEEDBACK -->
-            <div id="lauki-toast-container" aria-live="polite">
-                <div th:if="${toastExito != null}" th:remove="all" class="toast-lauki toast-lauki--success" role="status">
-                    <i class="bi bi-check-circle-fill" style="color: var(--color-success); font-size: 16px;"></i>
-                    <span th:text="${toastExito}">Fase creada correctamente</span>
-                    <button type="button" class="icon-btn ms-auto" onclick="this.parentElement.remove()" aria-label="Cerrar aviso">
-                        <i class="bi bi-x-lg" style="font-size: 12px;"></i>
-                    </button>
-                </div>
-                <div th:if="${toastError != null}" th:remove="all" class="toast-lauki toast-lauki--error" role="alert">
-                    <i class="bi bi-exclamation-circle-fill" style="color: var(--color-error); font-size: 16px;"></i>
-                    <span th:text="${toastError}">No se puede eliminar la fase</span>
-                    <button type="button" class="icon-btn ms-auto" onclick="this.parentElement.remove()" aria-label="Cerrar aviso">
-                        <i class="bi bi-x-lg" style="font-size: 12px;"></i>
-                    </button>
-                </div>
-            </div>
-
-            <!-- CABECERA DE PÁGINA + BOTÓN AÑADIR NUEVA FASE -->
-            <header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-                <div>
-                    <p class="font-mono text-uppercase mb-1" style="font-size: 11px; letter-spacing: 0.08em; color: var(--color-text-secondary);">
-                        ESTUDIANTE
-                    </p>
-                    <h1 class="font-display fw-bold m-0" style="font-size: 32px; letter-spacing: -0.02em; color: var(--color-text-primary);">
-                        Fases del Reto
-                    </h1>
-                </div>
-
-                <button type="button" class="btn--primary" data-modal-open="modal-nueva-fase">
-                    <i class="bi bi-plus-lg"></i>
-                    <span>Añadir Nueva Fase</span>
-                </button>
+            <!-- CABECERA DE DETALLE DEL RETO FINALIZADO -->
+            <header class="mb-4">
+                <a href="./historial.html" th:href="@{/estudiante/historial}" class="history-back-link">
+                    <i class="bi bi-arrow-left"></i>
+                    <span>Historial</span>
+                </a>
+                <h1 class="font-display fw-bold mb-2"
+                    style="font-size: 32px; letter-spacing: -0.02em; color: var(--color-text-primary);"
+                    th:text="${reto != null ? reto.tituloCompleto : 'Reto finalizado'}">
+                    Reto 01 - Desarrollo Web
+                </h1>
+                <p class="font-mono text-uppercase m-0"
+                   style="font-size: 11px; letter-spacing: 0.08em; color: var(--color-text-secondary);"
+                   th:if="${reto != null and reto.fechaCierre != null}"
+                   th:text="${'CIERRE · ' + reto.fechaCierre}">
+                    CIERRE · 2024-06-14
+                </p>
             </header>
 
-            <!-- =================================================================
-                 LISTA DE FASES DEL RETO ACTIVO
-                 BACKEND (FaseController.java):
-                 - Model attribute 'fases' (List<FaseDTO> con:
-                   id, numeroOrden, nombre, tareasActivas)
-                 - Crear fase: @PostMapping("/estudiante/fases/crear") -> nombre, numeroOrden
-                 - Eliminar fase: @PostMapping("/estudiante/fases/eliminar") -> id
-                 ================================================================= -->
-            <section class="phases-list" aria-label="Listado de fases del reto">
+            <!-- BANNER MODO SOLO LECTURA -->
+            <div class="readonly-banner mb-4" role="status">
+                <i class="bi bi-lock"></i>
+                <span>Modo Solo Lectura - Reto Finalizado</span>
+            </div>
 
-                <!-- BACKEND: Iteración real sobre fases ordenadas por numeroOrden -->
-                <article class="phase-card"
-                         th:each="fase : ${fases}"
-                         th:attr="data-active-tasks=${fase.tareasActivas != null ? fase.tareasActivas : 2}">
-                    <div class="phase-card__info">
-                        <span class="phase-card__number"
-                              th:text="${fase.numeroOrden < 10 ? '0' + fase.numeroOrden : fase.numeroOrden}">01</span>
-                        <div>
-                            <h2 class="phase-card__title"
-                                th:text="${fase.numeroOrden + '. ' + fase.nombre}">1. Análisis</h2>
-                            <p class="phase-card__count"
-                               th:text="${(fase.tareasActivas != null ? fase.tareasActivas : 2) + ((fase.tareasActivas == 1) ? ' TAREA ACTIVA' : ' TAREAS ACTIVAS')}">
-                                2 TAREAS ACTIVAS
-                            </p>
-                        </div>
+            <!-- TABLERO KANBAN DE 4 COLUMNAS EN SOLO LECTURA -->
+            <section class="readonly-kanban" aria-label="Tablero del reto finalizado en modo solo lectura">
+
+
+
+
+
+
+
+
+
+                <!-- COLUMNA 1: PENDIENTE -->
+                <div class="readonly-kanban__column">
+                    <div class="kanban__column-header">
+                        <h2 class="kanban__column-title">Pendiente</h2>
+                        <span class="kanban__column-count"
+                              th:text="${tareasPendientes != null ? #lists.size(tareasPendientes) : 0}">0</span>
                     </div>
 
-                    <form th:action="@{/estudiante/fases/eliminar}" method="post" class="m-0">
-                        <input type="hidden" name="id" th:value="${fase.id}">
-                        <button type="submit"
-                                class="phase-delete-btn"
-                                data-phase-delete-btn
-                                title="Eliminar fase"
-                                aria-label="Eliminar fase">
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    </form>
-                </article>
+                    <div class="readonly-kanban__cards">
+                        <p class="readonly-kanban__empty"
+                           th:if="${tareasPendientes == null or #lists.isEmpty(tareasPendientes)}">
+                            Sin tareas.
+                        </p>
 
-                <!-- DATOS DE MUESTRA PARA VISTA PREVIA EN VS CODE (Descartados por Thymeleaf) -->
-                <article class="phase-card" th:remove="all" data-active-tasks="0">
-                    <div class="phase-card__info">
-                        <span class="phase-card__number">02</span>
-                        <div>
-                            <h2 class="phase-card__title">2. Diseño</h2>
-                            <p class="phase-card__count">0 TAREAS ACTIVAS</p>
-                        </div>
+
+
+
+
+                        <article class="readonly-task-card readonly-task-card--pendiente"
+                                 th:each="tarea : ${tareasPendientes}">
+                            <h3 class="readonly-task-card__title" th:text="${tarea.titulo}">Tarea pendiente</h3>
+                            <div class="readonly-task-card__assignee">
+                                <span class="readonly-task-card__avatar"
+                                      th:text="${tarea.responsableInicial != null ? tarea.responsableInicial : '?'}">M</span>
+                                <span th:text="${tarea.responsableNombre != null ? tarea.responsableNombre : 'Sin asignar'}">Marta Ruiz</span>
+                            </div>
+                        </article>
+
+
+
+
+
+
+                    </div>
+                </div>
+
+                <!-- COLUMNA 2: EN PROGRESO -->
+                <div class="readonly-kanban__column">
+                    <div class="kanban__column-header">
+                        <h2 class="kanban__column-title">En Progreso</h2>
+                        <span class="kanban__column-count"
+                              th:text="${tareasProgreso != null ? #lists.size(tareasProgreso) : 0}">1</span>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
                     </div>
 
-                    <form action="#" method="post" class="m-0">
-                        <button type="submit"
-                                class="phase-delete-btn"
-                                data-phase-delete-btn
-                                title="Eliminar fase"
-                                aria-label="Eliminar fase">
-                            <i class="bi bi-trash"></i>
-                        </button>
-                    </form>
-                </article>
+                    <div class="readonly-kanban__cards">
+                        <p class="readonly-kanban__empty"
+                           th:if="${tareasProgreso == null or #lists.isEmpty(tareasProgreso)}">
+                            Sin tareas.
+                        </p>
+
+
+
+
+
+
+                        <article class="readonly-task-card readonly-task-card--progreso"
+                                 th:each="tarea : ${tareasProgreso}">
+                            <h3 class="readonly-task-card__title" th:text="${tarea.titulo}">Optimizar imágenes</h3>
+                            <div class="readonly-task-card__assignee">
+                                <span class="readonly-task-card__avatar"
+                                      th:text="${tarea.responsableInicial != null ? tarea.responsableInicial : '?'}">P</span>
+                                <span th:text="${tarea.responsableNombre != null ? tarea.responsableNombre : 'Sin asignar'}">Pablo Gómez</span>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+
+                <!-- COLUMNA 3: COMPLETADA -->
+                <div class="readonly-kanban__column">
+                    <div class="kanban__column-header">
+                        <h2 class="kanban__column-title">Completada</h2>
+                        <span class="kanban__column-count"
+                              th:text="${tareasCompletadas != null ? #lists.size(tareasCompletadas) : 0}">2</span>
+
+
+
+
+
+
+
+                    </div>
+
+                    <div class="readonly-kanban__cards">
+                        <p class="readonly-kanban__empty"
+                           th:if="${tareasCompletadas == null or #lists.isEmpty(tareasCompletadas)}">
+                            Sin tareas.
+                        </p>
+
+
+
+
+
+                        <article class="readonly-task-card readonly-task-card--completada"
+                                 th:each="tarea : ${tareasCompletadas}">
+                            <h3 class="readonly-task-card__title" th:text="${tarea.titulo}">Maquetar landing</h3>
+                            <div class="readonly-task-card__assignee">
+                                <span class="readonly-task-card__avatar"
+                                      th:text="${tarea.responsableInicial != null ? tarea.responsableInicial : '?'}">M</span>
+                                <span th:text="${tarea.responsableNombre != null ? tarea.responsableNombre : 'Sin asignar'}">Marta Ruiz</span>
+                            </div>
+                        </article>
+
+                        <!-- Muestra para vista previa VS Code (Descartada por Thymeleaf) -->
+                        <article class="readonly-task-card readonly-task-card--completada" th:remove="all">
+                            <h3 class="readonly-task-card__title">Formulario de contacto</h3>
+                            <div class="readonly-task-card__assignee">
+                                <span class="readonly-task-card__avatar">D</span>
+                                <span>Diego Marín</span>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+
+
+                <!-- COLUMNA 4: BLOQUEADA -->
+                <div class="readonly-kanban__column">
+                    <div class="kanban__column-header">
+                        <h2 class="kanban__column-title">Bloqueada</h2>
+                        <span class="kanban__column-count"
+                              th:text="${tareasBloqueadas != null ? #lists.size(tareasBloqueadas) : 0}">1</span>
+
+
+
+
+                    </div>
+
+                    <div class="readonly-kanban__cards">
+                        <p class="readonly-kanban__empty"
+                           th:if="${tareasBloqueadas == null or #lists.isEmpty(tareasBloqueadas)}">
+                            Sin tareas.
+                        </p>
+
+                        <article class="readonly-task-card readonly-task-card--bloqueada"
+                                 th:each="tarea : ${tareasBloqueadas}">
+                            <h3 class="readonly-task-card__title" th:text="${tarea.titulo}">Publicar en hosting</h3>
+                            <div class="readonly-task-card__assignee">
+                                <span class="readonly-task-card__avatar"
+                                      th:text="${tarea.responsableInicial != null ? tarea.responsableInicial : '?'}">M</span>
+                                <span th:text="${tarea.responsableNombre != null ? tarea.responsableNombre : 'Sin asignar'}">Marta Ruiz</span>
+                            </div>
+                        </article>
+                    </div>
+                </div>
 
             </section>
-
-            <!-- =================================================================
-                 MODAL 1: NUEVA FASE
-                 BACKEND (FaseController.java):
-                 - @PostMapping("/estudiante/fases/crear")
-                 - Parámetros: nombre (String, obligatorio), numeroOrden (Integer, obligatorio)
-                 ================================================================= -->
-            <div id="modal-nueva-fase" class="modal-overlay d-none" role="dialog" aria-modal="true" aria-labelledby="modal-nueva-fase-title">
-                <div class="modal-card" style="max-width: 440px;">
-                    <div class="modal-card__header">
-                        <h2 id="modal-nueva-fase-title" class="modal-card__title">Nueva Fase</h2>
-                        <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar modal">
-                            <i class="bi bi-x-lg"></i>
-                        </button>
-                    </div>
-
-                    <form id="form-nueva-fase" action="#" th:action="@{/estudiante/fases/crear}" method="post">
-                        <div class="mb-3">
-                            <label for="nueva-fase-nombre" class="login-label">Nombre de la fase</label>
-                            <input type="text"
-                                   id="nueva-fase-nombre"
-                                   name="nombre"
-                                   class="pill-input pill-input--plain"
-                                   required>
-                        </div>
-
-                        <div class="mb-2">
-                            <label for="nueva-fase-orden" class="login-label">Número de orden</label>
-                            <input type="number"
-                                   id="nueva-fase-orden"
-                                   name="numeroOrden"
-                                   class="pill-input pill-input--plain"
-                                   min="1"
-                                   required>
-                        </div>
-
-                        <div class="modal-card__footer">
-                            <button type="button" class="btn--ghost" data-modal-close>Cancelar</button>
-                            <button type="submit" class="btn--primary">Guardar</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-
-            <!-- =================================================================
-                 MODAL 2: NO SE PUEDE ELIMINAR (Fase con tareas activas > 0)
-                 ================================================================= -->
-            <div id="modal-fase-bloqueada" class="modal-overlay d-none" role="dialog" aria-modal="true" aria-labelledby="modal-fase-bloqueada-title">
-                <div class="modal-card" style="max-width: 440px;">
-                    <div class="modal-card__header">
-                        <h2 id="modal-fase-bloqueada-title" class="modal-card__title">No se puede eliminar</h2>
-                        <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar modal">
-                            <i class="bi bi-x-lg"></i>
-                        </button>
-                    </div>
-
-                    <div class="phase-warning-box">
-                        <i class="bi bi-exclamation-triangle"></i>
-                        <span>No puedes eliminar una fase que contiene tareas activas; muévelas o elimínalas primero</span>
-                    </div>
-
-                    <div class="modal-card__footer">
-                        <button type="button" class="btn--outline" data-modal-close>Entendido</button>
-                    </div>
-                </div>
-            </div>
 
         </div>
     </main>
@@ -295,4 +337,3 @@
 <script th:remove="all" src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script th:remove="all" src="../../static/js/main.js"></script>
 </body>
-</html>
