@@ -89,10 +89,12 @@ class PromocionPeriodoServiceTest {
 	}
 
 	@Test
-	void ejecutarCierrePeriodo_enPrimeroCreaCursoSuperiorConSiguientePeriodoYAsignaPromocionados() {
+	void ejecutarCierrePeriodo_enPrimeroCreaCursoSuperiorYDesasignaRepetidorCambioYBaja() {
 		Curso primeroAsir = new Curso(1, "1º ASIR", "2026/2027", true);
 		Usuario ana = crearEstudiante(10, "Ana", primeroAsir, true);
 		Usuario jon = crearEstudiante(11, "Jon", primeroAsir, true);
+		Usuario maite = crearEstudiante(12, "Maite", primeroAsir, true);
+		Usuario unai = crearEstudiante(13, "Unai", primeroAsir, true);
 
 		when(cursoRepository.findById(1)).thenReturn(Optional.of(primeroAsir));
 		when(cursoRepository.findAllByNombreNormalizadoAndPeriodoAcademico("2º ASIR", "2027/2028")).thenReturn(List.of());
@@ -103,14 +105,16 @@ class PromocionPeriodoServiceTest {
 		});
 		when(usuarioRepository.findById(10)).thenReturn(Optional.of(ana));
 		when(usuarioRepository.findById(11)).thenReturn(Optional.of(jon));
-		when(retoRepository.findAllByCurso_Id(1)).thenReturn(List.of());
+		when(usuarioRepository.findById(12)).thenReturn(Optional.of(maite));
+		when(usuarioRepository.findById(13)).thenReturn(Optional.of(unai));
 
 		ResultadoCierrePeriodoDTO resultado = service.ejecutarCierrePeriodo(
 				1,
-				true,
 				List.of(
-						new AlumnoPromocionItemDTO(10, "PROMOCIONAR", -1),
-						new AlumnoPromocionItemDTO(11, "REPETIR", 1)
+						new AlumnoPromocionItemDTO(10, "PROMOCIONAR", null),
+						new AlumnoPromocionItemDTO(11, "REPETIR", null),
+						new AlumnoPromocionItemDTO(12, "CAMBIO_CICLO", null),
+						new AlumnoPromocionItemDTO(13, "BAJA_ACADEMICA", null)
 				));
 
 		ArgumentCaptor<Curso> cursoCaptor = ArgumentCaptor.forClass(Curso.class);
@@ -120,9 +124,17 @@ class PromocionPeriodoServiceTest {
 		assertTrue(cursoCaptor.getValue().isActivo());
 
 		assertEquals(99, ana.getCurso().getId());
-		assertEquals(1, jon.getCurso().getId());
+		assertTrue(ana.isActivo());
+		assertNull(jon.getCurso());
+		assertTrue(jon.isActivo());
+		assertNull(maite.getCurso());
+		assertTrue(maite.isActivo());
+		assertNull(unai.getCurso());
+		assertFalse(unai.isActivo());
 		assertEquals(1, resultado.getPromocionados());
 		assertEquals(1, resultado.getRepetidores());
+		assertEquals(1, resultado.getCambioCiclo());
+		assertEquals(1, resultado.getBajasAcademicas());
 		assertEquals("2º ASIR (2027/2028)", resultado.getCursoSuperiorCreado());
 	}
 
@@ -132,7 +144,7 @@ class PromocionPeriodoServiceTest {
 		Usuario ana = crearEstudiante(10, "Ana", segundoDaw, true);
 		Usuario mikel = crearEstudiante(11, "Mikel", segundoDaw, true);
 
-		Reto reto = new Reto(5, segundoDaw, "Reto 01", "Desc", EstadoReto.ACTIVO);
+		Reto reto = new Reto(5, segundoDaw, "Reto 01", "Desc", EstadoReto.FINALIZADO);
 		Grupo grupo = new Grupo(20, reto, "Equipo A", LocalDateTime.now());
 		Fase fase = new Fase(30, grupo, "Desarrollo", 1);
 		Tarea tarea = new Tarea();
@@ -144,7 +156,6 @@ class PromocionPeriodoServiceTest {
 		MiembroGrupo mMikel = new MiembroGrupo(2, grupo, mikel, RolEnGrupo.COLABORADOR);
 
 		when(cursoRepository.findById(2)).thenReturn(Optional.of(segundoDaw));
-		when(retoRepository.findAllByCurso_Id(2)).thenReturn(List.of(reto));
 		when(usuarioRepository.findById(10)).thenReturn(Optional.of(ana));
 		when(usuarioRepository.findById(11)).thenReturn(Optional.of(mikel));
 
@@ -173,13 +184,11 @@ class PromocionPeriodoServiceTest {
 
 		ResultadoCierrePeriodoDTO resultado = service.ejecutarCierrePeriodo(
 				2,
-				true,
 				List.of(
-						new AlumnoPromocionItemDTO(10, "DESACTIVAR", null),
-						new AlumnoPromocionItemDTO(11, "DESACTIVAR", null)
+						new AlumnoPromocionItemDTO(10, "FIN_CICLO", null),
+						new AlumnoPromocionItemDTO(11, "FIN_CICLO", null)
 				));
 
-		assertEquals(EstadoReto.FINALIZADO, reto.getEstadoReto());
 		verify(grupoRepository).delete(grupo);
 		verify(retoRepository).delete(reto);
 		verify(usuarioRepository).delete(ana);
@@ -202,7 +211,6 @@ class PromocionPeriodoServiceTest {
 		MiembroGrupo mJulen = new MiembroGrupo(2, grupo, julen, RolEnGrupo.COLABORADOR);
 
 		when(cursoRepository.findById(2)).thenReturn(Optional.of(segundoDaw));
-		when(retoRepository.findAllByCurso_Id(2)).thenReturn(List.of(reto));
 		when(usuarioRepository.findById(10)).thenReturn(Optional.of(ane));
 		when(usuarioRepository.findById(11)).thenReturn(Optional.of(julen));
 
@@ -215,14 +223,15 @@ class PromocionPeriodoServiceTest {
 
 		ResultadoCierrePeriodoDTO resultado = service.ejecutarCierrePeriodo(
 				2,
-				true,
 				List.of(
-						new AlumnoPromocionItemDTO(10, "DESACTIVAR", null),
-						new AlumnoPromocionItemDTO(11, "REPETIR", 2)
+						new AlumnoPromocionItemDTO(10, "FIN_CICLO", null),
+						new AlumnoPromocionItemDTO(11, "REPETIR", null)
 				));
 
 		assertFalse(ane.isActivo());
+		assertNull(ane.getCurso());
 		assertTrue(julen.isActivo());
+		assertNull(julen.getCurso());
 		verify(grupoRepository, never()).delete(any());
 		verify(usuarioRepository, never()).delete(any());
 		assertEquals(0, resultado.getEliminados());
@@ -243,7 +252,6 @@ class PromocionPeriodoServiceTest {
 		MiembroGrupo mJulen = new MiembroGrupo(2, grupoAntiguo, julenRepetidor, RolEnGrupo.COLABORADOR);
 
 		when(cursoRepository.findById(3)).thenReturn(Optional.of(segundoDawNuevo));
-		when(retoRepository.findAllByCurso_Id(3)).thenReturn(List.of());
 		when(usuarioRepository.findById(11)).thenReturn(Optional.of(julenRepetidor));
 		when(usuarioRepository.findById(10)).thenReturn(Optional.of(aneInactiva));
 
@@ -272,8 +280,7 @@ class PromocionPeriodoServiceTest {
 
 		ResultadoCierrePeriodoDTO resultado = service.ejecutarCierrePeriodo(
 				3,
-				true,
-				List.of(new AlumnoPromocionItemDTO(11, "DESACTIVAR", null)));
+				List.of(new AlumnoPromocionItemDTO(11, "FIN_CICLO", null)));
 
 		verify(grupoRepository).delete(grupoAntiguo);
 		verify(retoRepository).delete(retoAntiguo);

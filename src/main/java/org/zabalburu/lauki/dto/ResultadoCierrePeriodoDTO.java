@@ -14,9 +14,9 @@ public class ResultadoCierrePeriodoDTO {
 	private int promocionados;
 	private int repetidores;
 	private int cambioCiclo;
+	private int bajasAcademicas;
 	private int desactivados;
 	private int eliminados;
-	private int retosFinalizados;
 	private int gruposPurgados;
 	private int retosPurgados;
 	private String cursoSuperiorCreado;

@@ -10,6 +10,23 @@
 
     <div layout:fragment="content">
 
+        <div id="lauki-toast-container" aria-live="polite">
+            <div th:if="${exito != null}" class="toast-lauki toast-lauki--success" role="status">
+                <i class="bi bi-check-circle-fill" style="color: var(--color-success); font-size: 16px;"></i>
+                <span th:text="${exito}">Operación realizada con éxito.</span>
+                <button type="button" class="icon-btn ms-auto" data-toast-close aria-label="Cerrar aviso">
+                    <i class="bi bi-x-lg" style="font-size: 12px;"></i>
+                </button>
+            </div>
+            <div th:if="${error != null}" class="toast-lauki toast-lauki--error" role="alert">
+                <i class="bi bi-exclamation-circle-fill" style="color: var(--color-error); font-size: 16px;"></i>
+                <span th:text="${error}">Error al realizar la operación.</span>
+                <button type="button" class="icon-btn ms-auto" data-toast-close aria-label="Cerrar aviso">
+                    <i class="bi bi-x-lg" style="font-size: 12px;"></i>
+                </button>
+            </div>
+        </div>
+
         <header class="page-header d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
             <div>
                 <p class="font-mono text-uppercase m-0" style="color: var(--color-text-secondary); font-size: 12px; letter-spacing: 0.05em;">
@@ -23,16 +40,6 @@
                 </p>
             </div>
         </header>
-
-        <div class="alert alert-danger d-flex align-items-center mb-4" role="alert" th:if="${error != null}">
-            <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
-            <div th:text="${error}">Error al realizar la operación.</div>
-        </div>
-
-        <div class="alert alert-success d-flex align-items-center mb-4" role="alert" th:if="${exito != null}">
-            <i class="bi bi-check-circle-fill me-2 fs-5"></i>
-            <div th:text="${exito}">Operación realizada con éxito.</div>
-        </div>
 
         <section class="card border p-4 mb-4" style="background-color: var(--color-bg-surface); border-color: var(--color-border-subtle) !important; border-radius: 14px;">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
@@ -55,14 +62,22 @@
             <form th:action="@{/admin/promocion}" method="get" id="form-seleccion-curso" class="row g-3 align-items-end">
                 <div class="col-12 col-md-6 col-lg-5">
                     <label for="cursoOrigenId" class="form-label small fw-semibold text-secondary">Curso a procesar</label>
-                    <select id="cursoOrigenId" name="cursoOrigenId" class="form-select lauki-select" onchange="this.form.submit()">
-                        <option th:each="c : ${cursos}"
-                                th:value="${c.id}"
-                                th:text="${c.nombre + (c.periodoAcademico != null ? ' (' + c.periodoAcademico + ')' : '')}"
-                                th:selected="${cursoSeleccionado != null && c.id == cursoSeleccionado.id}">
-                            1º DAW (2025/2026)
-                        </option>
-                    </select>
+                    <div class="lauki-select lauki-select--down" data-custom-select>
+                        <select id="cursoOrigenId" name="cursoOrigenId" class="d-none" data-auto-submit>
+                            <option th:each="c : ${cursos}"
+                                    th:value="${c.id}"
+                                    th:text="${c.nombre + (c.periodoAcademico != null ? ' · ' + c.periodoAcademico : '')}"
+                                    th:selected="${cursoSeleccionado != null && c.id == cursoSeleccionado.id}">
+                                1º DAW · 2026/2027
+                            </option>
+                        </select>
+                        <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
+                            <span class="lauki-select__value"
+                                  th:text="${cursoSeleccionado != null ? (cursoSeleccionado.nombre + (cursoSeleccionado.periodoAcademico != null ? ' · ' + cursoSeleccionado.periodoAcademico : '')) : 'Selecciona un curso'}">1º DAW · 2026/2027</span>
+                            <i class="bi bi-chevron-down lauki-select__arrow"></i>
+                        </button>
+                        <ul class="lauki-select__menu d-none" role="listbox"></ul>
+                    </div>
                 </div>
 
                 <div class="col-12 col-md-6 col-lg-7" th:if="${cursoSeleccionado != null}">
@@ -100,22 +115,10 @@
                     </div>
                 </div>
 
-                <div class="d-flex flex-wrap gap-2 align-items-center" th:if="${alumnos != null && !alumnos.isEmpty()}">
-                    <div class="pill-input-wrapper" style="width: 240px;">
+                <div class="ms-auto" style="flex: 1 1 280px; max-width: 380px;" th:if="${alumnos != null && !alumnos.isEmpty()}">
+                    <div class="pill-input-wrapper w-100">
                         <i class="bi bi-search pill-icon-left"></i>
-                        <input type="text" id="buscador-alumnos" class="pill-input" placeholder="Filtrar alumno...">
-                    </div>
-
-                    <div class="btn-group" role="group">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-marcar-promocionar" th:if="${!esTerminal}" title="Asignar Promocionar a todos">
-                            <i class="bi bi-arrow-up"></i> Promocionar todos
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-marcar-desactivar" title="Asignar Egresado / Fin de ciclo a todos">
-                            <i class="bi bi-mortarboard"></i> Egresar todos
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-marcar-repetir" title="Asignar Repetidor a todos">
-                            <i class="bi bi-arrow-repeat"></i> Repetidores
-                        </button>
+                        <input type="text" id="buscador-alumnos" class="pill-input" placeholder="Filtrar alumno..." autocomplete="off">
                     </div>
                 </div>
             </div>
@@ -130,24 +133,17 @@
                   method="post"
                   id="form-promocion"
                   th:if="${alumnos != null && !alumnos.isEmpty()}"
-                  th:data-curso-origen-id="${cursoSeleccionado.id}"
-                  th:data-curso-sugerido-id="${cursoSugerido != null ? cursoSugerido.id : (!esTerminal && etiquetaCursoSuperior != null ? -1 : '')}"
+                  th:data-es-terminal="${esTerminal}"
+                  th:data-curso-sugerido-nombre="${cursoSugerido != null ? (cursoSugerido.nombre + (cursoSugerido.periodoAcademico != null ? ' (' + cursoSugerido.periodoAcademico + ')' : '')) : ''}"
                   th:data-etiqueta-curso-nuevo="${!esTerminal && cursoSugerido == null && etiquetaCursoSuperior != null ? etiquetaCursoSuperior : ''}">
                 <input type="hidden" name="cursoOrigenId" th:value="${cursoSeleccionado.id}">
-                
-                <div class="my-3 p-3 rounded-3 d-flex align-items-center gap-2" style="background-color: var(--color-bg-elevated); border: 1px solid var(--color-border-subtle);">
-                    <input class="form-check-input mt-0" type="checkbox" id="check-finalizar-retos" name="finalizarRetos" value="true" checked>
-                    <label class="form-check-label small fw-medium" for="check-finalizar-retos" style="cursor: pointer;">
-                        Finalizar automáticamente los retos activos de <strong th:text="${cursoSeleccionado.nombre}">este curso</strong> al ejecutar el cierre
-                    </label>
-                </div>
 
                 <div class="border rounded-3 overflow-hidden mt-3" style="border-color: var(--color-border-subtle) !important;">
-                    <div class="row align-items-center mx-0 px-3 px-md-4 py-2 border-bottom d-none d-md-flex fw-bold text-uppercase text-secondary"
-                         style="background-color: var(--color-bg-elevated); font-size: 11px; letter-spacing: 0.05em; border-color: var(--color-border-subtle) !important;">
-                        <div class="col-md-5">Estudiante</div>
-                        <div class="col-md-3">Acción a realizar</div>
-                        <div class="col-md-4">Curso de destino</div>
+                    <div class="row align-items-center mx-0 px-3 px-md-4 py-2 border-bottom d-none d-md-flex fw-bold text-uppercase"
+                         style="background-color: var(--color-bg-elevated); font-size: 11px; letter-spacing: 0.05em; color: var(--color-text-secondary); border-color: var(--color-border-subtle) !important;">
+                        <div class="col-md-4">Estudiante</div>
+                        <div class="col-md-4">Acción a realizar</div>
+                        <div class="col-md-4">Resultado / Destino</div>
                     </div>
 
                     <div class="row align-items-center mx-0 px-3 px-md-4 py-3 border-bottom fila-alumno"
@@ -158,45 +154,46 @@
                         
                         <input type="hidden" name="usuarioId" th:value="${alumno.id}">
 
-                        <div class="col-12 col-md-5 mb-2 mb-md-0">
-                            <div class="fw-semibold text-break" th:text="${alumno.nombre}">García, Ana</div>
-                            <div class="text-muted small text-break" th:text="${alumno.correo}">ana.garcia@lauki.edu</div>
+                        <div class="col-12 col-md-4 mb-2 mb-md-0">
+                            <div class="fw-semibold text-break" style="color: var(--color-text-primary);" th:text="${alumno.nombre}">García, Ana</div>
+                            <div class="small text-break" style="color: var(--color-text-secondary);" th:text="${alumno.correo}">ana.garcia@lauki.edu</div>
                         </div>
 
-                        <div class="col-12 col-md-3 mb-2 mb-md-0">
-                            <label class="form-label d-md-none small text-muted mb-1">Acción:</label>
-                            <select name="accion" class="form-select form-select-sm select-accion">
-                                <option value="PROMOCIONAR" th:selected="${!esTerminal}">Promocionar (a 2º curso)</option>
-                                <option value="REPETIR">Repetidor (permanece)</option>
-                                <option value="CAMBIO_CICLO">Cambio de formación / ciclo</option>
-                                <option value="DESACTIVAR" th:selected="${esTerminal}">Egresado / Fin de ciclo</option>
-                            </select>
+                        <div class="col-12 col-md-4 mb-2 mb-md-0">
+                            <label class="form-label d-md-none small mb-1" style="color: var(--color-text-secondary);">Acción:</label>
+                            <div class="lauki-select lauki-select--down" data-custom-select>
+                                <select name="accion" class="d-none select-accion" th:if="${!esTerminal}">
+                                    <option value="PROMOCIONAR" selected>Promocionar a segundo</option>
+                                    <option value="REPETIR">Repetidor</option>
+                                    <option value="CAMBIO_CICLO">Cambio de ciclo formativo</option>
+                                    <option value="BAJA_ACADEMICA">Baja académica</option>
+                                </select>
+                                <select name="accion" class="d-none select-accion" th:if="${esTerminal}">
+                                    <option value="FIN_CICLO" selected>Fin de ciclo formativo</option>
+                                    <option value="REPETIR">Repetidor</option>
+                                    <option value="CAMBIO_CICLO">Cambio de ciclo formativo</option>
+                                    <option value="BAJA_ACADEMICA">Baja académica</option>
+                                </select>
+                                <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
+                                    <span class="lauki-select__value" th:text="${esTerminal ? 'Fin de ciclo formativo' : 'Promocionar a segundo'}">Promocionar a segundo</span>
+                                    <i class="bi bi-chevron-down lauki-select__arrow"></i>
+                                </button>
+                                <ul class="lauki-select__menu d-none" role="listbox"></ul>
+                            </div>
                         </div>
 
                         <div class="col-12 col-md-4">
-                            <label class="form-label d-md-none small text-muted mb-1">Destino:</label>
-                            <select name="cursoDestinoId" class="form-select form-select-sm select-destino">
-                                <option value="" class="opcion-no-aplica" th:style="${esTerminal ? '' : 'display: none;'}" th:hidden="${!esTerminal}">-- No aplica (Fin de ciclo) --</option>
-                                <option th:if="${!esTerminal && cursoSugerido == null && etiquetaCursoSuperior != null}"
-                                        value="-1"
-                                        class="opcion-auto-superior"
-                                        th:text="${'Crear y asignar: ' + etiquetaCursoSuperior}"
-                                        th:selected="${!esTerminal}">
-                                    Crear y asignar: 2º ASIR (2027/2028)
-                                </option>
-                                <option th:each="cd : ${cursos}"
-                                        th:value="${cd.id}"
-                                        th:text="${cd.nombre + (cd.periodoAcademico != null ? ' (' + cd.periodoAcademico + ')' : '')}"
-                                        th:selected="${!esTerminal && cursoSugerido != null && cd.id == cursoSugerido.id}">
-                                    2º DAW (2027/2028)
-                                </option>
-                            </select>
+                            <label class="form-label d-md-none small mb-1" style="color: var(--color-text-secondary);">Resultado / Destino:</label>
+                            <div class="destino-info-box destino-info" aria-live="polite">
+                                <i class="bi bi-info-circle flex-shrink-0"></i>
+                                <span class="destino-info-texto"></span>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top" style="border-color: var(--color-border-subtle) !important;">
-                    <div class="small text-muted">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4 pt-3 border-top" style="border-color: var(--color-border-subtle) !important;">
+                    <div class="small" style="color: var(--color-text-secondary);">
                         <i class="bi bi-shield-check me-1"></i>
                         Transacción atómica: Se preserva el historial necesario para alumnos activos y se purgan recursivamente los datos obsoletos.
                     </div>
@@ -208,247 +205,116 @@
             </form>
         </section>
 
-        <div class="modal fade" id="modal-confirmar-cierre" tabindex="-1" aria-labelledby="modal-confirmar-cierre-titulo" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content" style="background-color: var(--color-bg-surface); border: 1px solid var(--color-border-subtle); border-radius: 16px;">
-                    <div class="modal-header border-bottom" style="border-color: var(--color-border-subtle) !important;">
-                        <h5 class="modal-title font-display fw-bold" id="modal-confirmar-cierre-titulo">
-                            Confirmar Cierre de Periodo
-                        </h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                    </div>
-                    <div class="modal-body p-4">
-                        <p class="mb-3" style="font-size: 14px;">
-                            Estás a punto de procesar el cierre académico para el curso
-                            <strong th:if="${cursoSeleccionado != null}" th:text="${cursoSeleccionado.nombre}">Curso</strong>.
-                            Revisa el balance de la operación:
-                        </p>
+        <div class="modal-overlay d-none" id="modal-confirmar-cierre" role="dialog" aria-modal="true" aria-labelledby="modal-confirmar-cierre-titulo">
+            <div class="modal-card" style="max-width: 500px;">
+                <div class="modal-card__header">
+                    <h2 class="modal-card__title" id="modal-confirmar-cierre-titulo">
+                        Confirmar Cierre de Periodo
+                    </h2>
+                    <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar modal">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
 
-                        <div class="list-group mb-3" style="font-size: 13px;">
-                            <div class="list-group-item d-none justify-content-between align-items-center" id="resumen-curso-nuevo-row" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle);">
-                                <span><i class="bi bi-plus-circle text-success me-2"></i> Nuevo curso superior a crear:</span>
-                                <strong id="resumen-curso-nuevo" class="font-mono"></strong>
-                            </div>
-                            <div class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle);">
-                                <span><i class="bi bi-arrow-up-circle text-primary me-2"></i> Promocionados a curso superior:</span>
-                                <strong id="resumen-promocionados" class="font-mono">0</strong>
-                            </div>
-                            <div class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle);">
-                                <span><i class="bi bi-mortarboard text-secondary me-2"></i> Egresados (eliminación o baja por historial):</span>
-                                <strong id="resumen-desactivados" class="font-mono">0</strong>
-                            </div>
-                            <div class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle);">
-                                <span><i class="bi bi-arrow-repeat text-warning me-2"></i> Alumnos repetidores:</span>
-                                <strong id="resumen-repetidores" class="font-mono">0</strong>
-                            </div>
-                            <div class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle);">
-                                <span><i class="bi bi-shuffle text-info me-2"></i> Cambios de formación / ciclo:</span>
-                                <strong id="resumen-cambios" class="font-mono">0</strong>
-                            </div>
-                            <div class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle);">
-                                <span><i class="bi bi-flag text-danger me-2"></i> Finalizar retos del curso:</span>
-                                <strong id="resumen-retos" class="font-mono">Sí</strong>
-                            </div>
-                        </div>
+                <div id="cierre-paso-1">
+                    <span class="badge font-mono mb-3" style="font-size: 11px; background: var(--color-bg-elevated); color: var(--color-text-secondary); border: 1px solid var(--color-border-subtle); padding: 4px 8px; border-radius: 6px;">
+                        Paso 1 de 2
+                    </span>
 
-                        <div class="alert alert-warning d-flex align-items-start gap-2 mb-0 py-2 px-3" style="font-size: 12px;">
-                            <i class="bi bi-info-circle-fill flex-shrink-0 mt-1"></i>
-                            <div>
-                                Los alumnos egresados cuya participación no sea requerida en ningún historial activo serán eliminados junto a sus grupos obsoletos. Quienes compartan historial con repetidores quedarán inactivos hasta que dichos repetidores terminen.
-                            </div>
+                    <p class="mb-3" style="font-size: 14px; color: var(--color-text-primary); line-height: 1.55;">
+                        Vas a procesar el cierre académico del curso:
+                        <strong class="d-block my-1"
+                                th:if="${cursoSeleccionado != null}"
+                                th:text="${cursoSeleccionado.nombre + (cursoSeleccionado.periodoAcademico != null ? ' (' + cursoSeleccionado.periodoAcademico + ')' : '')}">1º ASIR (2026/2027)</strong>
+                        <span style="color: var(--color-text-secondary); font-size: 13px;">Revisa el balance de la operación antes de continuar:</span>
+                    </p>
+
+                    <div class="list-group mb-3" style="font-size: 13px;">
+                        <div class="list-group-item d-none justify-content-between align-items-center" id="resumen-curso-nuevo-row" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle); color: var(--color-text-primary);">
+                            <span><i class="bi bi-plus-circle text-success me-2"></i> Nuevo curso superior a crear:</span>
+                            <strong id="resumen-curso-nuevo" class="font-mono"></strong>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center" th:if="${!esTerminal}" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle); color: var(--color-text-primary);">
+                            <span><i class="bi bi-arrow-up-circle text-primary me-2"></i> Promocionados a segundo:</span>
+                            <strong id="resumen-promocionados" class="font-mono">0</strong>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center" th:if="${esTerminal}" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle); color: var(--color-text-primary);">
+                            <span><i class="bi bi-mortarboard text-secondary me-2"></i> Fin de ciclo formativo:</span>
+                            <strong id="resumen-fin-ciclo" class="font-mono">0</strong>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle); color: var(--color-text-primary);">
+                            <span><i class="bi bi-arrow-repeat text-warning me-2"></i> Repetidores (sin curso):</span>
+                            <strong id="resumen-repetidores" class="font-mono">0</strong>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle); color: var(--color-text-primary);">
+                            <span><i class="bi bi-shuffle text-info me-2"></i> Cambios de ciclo (sin curso):</span>
+                            <strong id="resumen-cambios" class="font-mono">0</strong>
+                        </div>
+                        <div class="list-group-item d-flex justify-content-between align-items-center" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle); color: var(--color-text-primary);">
+                            <span><i class="bi bi-person-x text-danger me-2"></i> Bajas académicas (inactivos y sin curso):</span>
+                            <strong id="resumen-bajas" class="font-mono">0</strong>
                         </div>
                     </div>
-                    <div class="modal-footer border-top" style="border-color: var(--color-border-subtle) !important;">
-                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="button" class="btn--primary" id="btn-confirmar-submit">
-                            <i class="bi bi-check2"></i>
-                            <span>Confirmar y Ejecutar</span>
+
+                    <div class="phase-warning-box mb-0" th:if="${esTerminal}" style="font-size: 12px;">
+                        <i class="bi bi-info-circle-fill"></i>
+                        <div>
+                            Los alumnos de fin de ciclo cuya participación no sea requerida en ningún historial activo serán eliminados junto a sus grupos obsoletos. Quienes compartan historial con repetidores quedarán inactivos hasta que dichos repetidores terminen.
+                        </div>
+                    </div>
+
+                    <div class="modal-card__footer">
+                        <button type="button" class="btn--ghost" data-modal-close>Cancelar</button>
+                        <button type="button" class="btn--primary" id="btn-cierre-siguiente">
+                            <span>Continuar</span>
+                            <i class="bi bi-arrow-right"></i>
                         </button>
+                    </div>
+                </div>
+
+                <div id="cierre-paso-2" class="d-none">
+                    <span class="badge font-mono mb-3" style="font-size: 11px; color: var(--color-error); background: rgba(220, 38, 38, 0.12); border: 1px solid rgba(220, 38, 38, 0.35); padding: 4px 8px; border-radius: 6px;">
+                        Paso 2 de 2 · Confirmación definitiva
+                    </span>
+
+                    <div class="confirm-danger-box mb-3">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        <div>
+                            Vas a ejecutar el cierre académico del curso:
+                            <strong class="d-block my-1"
+                                    th:if="${cursoSeleccionado != null}"
+                                    th:text="${cursoSeleccionado.nombre + (cursoSeleccionado.periodoAcademico != null ? ' (' + cursoSeleccionado.periodoAcademico + ')' : '')}">1º ASIR (2026/2027)</strong>
+                            Estos cambios no son reversibles y se aplicarán de forma permanente.
+                        </div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" id="confirmar-cierre-check">
+                        <label class="form-check-label" for="confirmar-cierre-check" style="font-size: 13px; color: var(--color-text-primary); cursor: pointer;">
+                            Confirmo que entiendo que estos cambios no son reversibles.
+                        </label>
+                    </div>
+
+                    <div class="modal-card__footer justify-content-between flex-nowrap gap-2">
+                        <button type="button" id="btn-cierre-volver" class="btn--ghost px-2">Volver</button>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn--ghost px-2" data-modal-close>Cancelar</button>
+                            <button type="button" class="btn--danger btn--sm px-3 py-2 text-nowrap" id="btn-confirmar-submit" disabled>
+                                <i class="bi bi-check2 me-1"></i>
+                                <span>Confirmar y Ejecutar</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <script>
-            document.addEventListener('DOMContentLoaded', function () {
-                const formPromocion = document.getElementById('form-promocion');
-                const btnPreparar = document.getElementById('btn-preparar-cierre');
-                const btnConfirmar = document.getElementById('btn-confirmar-submit');
-                const modalElement = document.getElementById('modal-confirmar-cierre');
-                const buscador = document.getElementById('buscador-alumnos');
-
-                const cursoOrigenId = formPromocion ? (formPromocion.dataset.cursoOrigenId || '') : '';
-                const cursoSugeridoId = formPromocion ? (formPromocion.dataset.cursoSugeridoId || '') : '';
-                const etiquetaCursoNuevo = formPromocion ? (formPromocion.dataset.etiquetaCursoNuevo || '') : '';
-
-                function alternarOpcion(opcion, visible) {
-                    if (!opcion) return;
-                    opcion.style.display = visible ? '' : 'none';
-                    opcion.hidden = !visible;
-                    opcion.disabled = !visible;
-                }
-
-                function actualizarFila(fila, forzarDestino) {
-                    const selectAccion = fila.querySelector('.select-accion');
-                    const selectDestino = fila.querySelector('.select-destino');
-                    const opcionNoAplica = selectDestino ? selectDestino.querySelector('.opcion-no-aplica') : null;
-                    const opcionAutoSuperior = selectDestino ? selectDestino.querySelector('.opcion-auto-superior') : null;
-
-                    if (!selectAccion || !selectDestino) return;
-
-                    const valor = selectAccion.value;
-                    if (valor === 'DESACTIVAR') {
-                        alternarOpcion(opcionNoAplica, true);
-                        alternarOpcion(opcionAutoSuperior, false);
-                        selectDestino.value = '';
-                        selectDestino.disabled = true;
-                        return;
-                    }
-
-                    alternarOpcion(opcionNoAplica, false);
-                    selectDestino.disabled = false;
-
-                    if (valor === 'PROMOCIONAR') {
-                        alternarOpcion(opcionAutoSuperior, true);
-                        if (forzarDestino || !selectDestino.value) {
-                            if (cursoSugeridoId && Array.from(selectDestino.options).some(o => o.value === cursoSugeridoId && !o.disabled)) {
-                                selectDestino.value = cursoSugeridoId;
-                            } else {
-                                const primeraValida = Array.from(selectDestino.options).find(o => o.value !== '' && !o.disabled);
-                                if (primeraValida) selectDestino.value = primeraValida.value;
-                            }
-                        }
-                    } else if (valor === 'REPETIR') {
-                        alternarOpcion(opcionAutoSuperior, false);
-                        if (forzarDestino || !selectDestino.value || selectDestino.value === '-1') {
-                            if (cursoOrigenId && Array.from(selectDestino.options).some(o => o.value === cursoOrigenId && !o.disabled)) {
-                                selectDestino.value = cursoOrigenId;
-                            }
-                        }
-                    } else {
-                        alternarOpcion(opcionAutoSuperior, false);
-                        if (forzarDestino || !selectDestino.value || selectDestino.value === '-1') {
-                            const otroCurso = Array.from(selectDestino.options).find(o => o.value !== '' && o.value !== '-1' && o.value !== cursoOrigenId && !o.disabled)
-                                || Array.from(selectDestino.options).find(o => o.value !== '' && o.value !== '-1' && !o.disabled);
-                            if (otroCurso) selectDestino.value = otroCurso.value;
-                        }
-                    }
-                }
-
-                document.querySelectorAll('.fila-alumno').forEach(fila => {
-                    actualizarFila(fila, false);
-                    const selectAccion = fila.querySelector('.select-accion');
-                    if (selectAccion) {
-                        selectAccion.addEventListener('change', () => actualizarFila(fila, true));
-                    }
-                });
-
-                const btnPromocionarTodos = document.getElementById('btn-marcar-promocionar');
-                if (btnPromocionarTodos) {
-                    btnPromocionarTodos.addEventListener('click', () => {
-                        document.querySelectorAll('.fila-alumno:not([style*="display: none"]) .select-accion').forEach(select => {
-                            select.value = 'PROMOCIONAR';
-                            actualizarFila(select.closest('.fila-alumno'), true);
-                        });
-                    });
-                }
-
-                const btnDesactivarTodos = document.getElementById('btn-marcar-desactivar');
-                if (btnDesactivarTodos) {
-                    btnDesactivarTodos.addEventListener('click', () => {
-                        document.querySelectorAll('.fila-alumno:not([style*="display: none"]) .select-accion').forEach(select => {
-                            select.value = 'DESACTIVAR';
-                            actualizarFila(select.closest('.fila-alumno'), true);
-                        });
-                    });
-                }
-
-                const btnRepetirTodos = document.getElementById('btn-marcar-repetir');
-                if (btnRepetirTodos) {
-                    btnRepetirTodos.addEventListener('click', () => {
-                        document.querySelectorAll('.fila-alumno:not([style*="display: none"]) .select-accion').forEach(select => {
-                            select.value = 'REPETIR';
-                            actualizarFila(select.closest('.fila-alumno'), true);
-                        });
-                    });
-                }
-
-                if (buscador) {
-                    buscador.addEventListener('input', function () {
-                        const filtro = this.value.trim().toLowerCase();
-                        document.querySelectorAll('.fila-alumno').forEach(fila => {
-                            const nombre = (fila.getAttribute('data-nombre') || '').toLowerCase();
-                            const correo = (fila.getAttribute('data-correo') || '').toLowerCase();
-                            fila.style.display = (nombre.includes(filtro) || correo.includes(filtro)) ? '' : 'none';
-                        });
-                    });
-                }
-
-                if (btnPreparar && modalElement) {
-                    btnPreparar.addEventListener('click', function () {
-                        let promocionados = 0;
-                        let desactivados = 0;
-                        let repetidores = 0;
-                        let cambios = 0;
-                        let creaCursoSuperior = false;
-
-                        document.querySelectorAll('.fila-alumno').forEach(fila => {
-                            const selectAccion = fila.querySelector('.select-accion');
-                            const selectDestino = fila.querySelector('.select-destino');
-                            if (!selectAccion) return;
-                            switch (selectAccion.value) {
-                                case 'PROMOCIONAR':
-                                    promocionados++;
-                                    if (selectDestino && selectDestino.value === '-1') {
-                                        creaCursoSuperior = true;
-                                    }
-                                    break;
-                                case 'DESACTIVAR': desactivados++; break;
-                                case 'REPETIR': repetidores++; break;
-                                case 'CAMBIO_CICLO': cambios++; break;
-                            }
-                        });
-
-                        const rowCursoNuevo = document.getElementById('resumen-curso-nuevo-row');
-                        const textoCursoNuevo = document.getElementById('resumen-curso-nuevo');
-                        if (rowCursoNuevo && textoCursoNuevo) {
-                            if (creaCursoSuperior && etiquetaCursoNuevo) {
-                                textoCursoNuevo.textContent = etiquetaCursoNuevo;
-                                rowCursoNuevo.classList.remove('d-none');
-                                rowCursoNuevo.classList.add('d-flex');
-                            } else {
-                                rowCursoNuevo.classList.remove('d-flex');
-                                rowCursoNuevo.classList.add('d-none');
-                            }
-                        }
-
-                        document.getElementById('resumen-promocionados').textContent = promocionados;
-                        document.getElementById('resumen-desactivados').textContent = desactivados;
-                        document.getElementById('resumen-repetidores').textContent = repetidores;
-                        document.getElementById('resumen-cambios').textContent = cambios;
-
-                        const checkRetos = document.getElementById('check-finalizar-retos');
-                        document.getElementById('resumen-retos').textContent = (checkRetos && checkRetos.checked) ? 'Sí' : 'No';
-
-                        const modalInstance = new bootstrap.Modal(modalElement);
-                        modalInstance.show();
-                    });
-                }
-
-                if (btnConfirmar && formPromocion) {
-                    btnConfirmar.addEventListener('click', function () {
-                        document.querySelectorAll('.select-destino').forEach(select => {
-                            select.disabled = false;
-                            const seleccionada = select.options[select.selectedIndex];
-                            if (seleccionada) {
-                                seleccionada.disabled = false;
-                            }
-                        });
-                        formPromocion.submit();
-                    });
-                }
-            });
-        </script>
+        <style>
+            #btn-confirmar-submit:disabled {
+                opacity: 0.45;
+                cursor: not-allowed;
+            }
+        </style>
 
     </div>
 

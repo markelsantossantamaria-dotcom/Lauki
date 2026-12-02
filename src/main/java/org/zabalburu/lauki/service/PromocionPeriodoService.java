@@ -98,13 +98,15 @@ public class PromocionPeriodoService {
 			return null;
 		}
 		String limpio = nombreOrigen.trim();
+		String resultado;
 		if (limpio.matches("^1(?=[º°.\\s]|$).*")) {
-			return limpio.replaceFirst("^1", "2");
+			resultado = limpio.replaceFirst("^1", "2");
+		} else if (limpio.matches("(?i)^primero\\b.*")) {
+			resultado = limpio.replaceFirst("(?i)^primero\\b", "2º");
+		} else {
+			resultado = "2º " + limpio;
 		}
-		if (limpio.matches("(?i)^primero\\b.*")) {
-			return limpio.replaceFirst("(?i)^primero\\b", "Segundo");
-		}
-		return "2º " + limpio;
+		return AdminCursoUsuarioService.formatearNombreCurso(resultado);
 	}
 
 	public String calcularPeriodoSiguiente(String periodoOrigen) {
@@ -171,7 +173,6 @@ public class PromocionPeriodoService {
 	@Transactional
 	public ResultadoCierrePeriodoDTO ejecutarCierrePeriodo(
 			Integer cursoOrigenId,
-			Boolean finalizarRetos,
 			List<AlumnoPromocionItemDTO> items) {
 
 		ResultadoCierrePeriodoDTO resultado = new ResultadoCierrePeriodoDTO();
@@ -182,26 +183,11 @@ public class PromocionPeriodoService {
 
 		Curso cursoOrigen = cursoRepository.findById(cursoOrigenId).orElse(null);
 
-		if (Boolean.TRUE.equals(finalizarRetos)) {
-			List<Reto> retos = retoRepository.findAllByCurso_Id(cursoOrigenId);
-			int finalizados = 0;
-			for (Reto r : retos) {
-				if (r.getEstadoReto() != EstadoReto.FINALIZADO) {
-					r.setEstadoReto(EstadoReto.FINALIZADO);
-					retoRepository.save(r);
-					finalizados++;
-				}
-			}
-			if (finalizados > 0) {
-				retoRepository.flush();
-			}
-			resultado.setRetosFinalizados(finalizados);
-		}
-
 		int total = 0;
 		int promocionados = 0;
 		int repetidores = 0;
 		int cambioCiclo = 0;
+		int bajasAcademicas = 0;
 		Curso cursoSuperiorResuelto = null;
 		Set<Integer> egresadosIniciales = new LinkedHashSet<>();
 
@@ -219,18 +205,25 @@ public class PromocionPeriodoService {
 			String accion = item.getAccion().trim().toUpperCase();
 
 			switch (accion) {
-				case "DESACTIVAR" -> {
+				case "FIN_CICLO", "DESACTIVAR" -> {
+					usuario.setCurso(null);
 					usuario.setActivo(false);
 					usuarioRepository.save(usuario);
 					if (usuario.getRolSistema() == RolSistema.ESTUDIANTE) {
 						egresadosIniciales.add(usuario.getId());
 					}
 				}
+				case "BAJA_ACADEMICA" -> {
+					usuario.setCurso(null);
+					if (usuario.isActivo()) {
+						usuario.setActivo(false);
+					}
+					usuarioRepository.save(usuario);
+					bajasAcademicas++;
+				}
 				case "PROMOCIONAR" -> {
 					Curso destino = null;
-					if (item.getCursoDestinoId() != null && item.getCursoDestinoId() > 0) {
-						destino = cursoRepository.findById(item.getCursoDestinoId()).orElse(null);
-					} else if (cursoOrigen != null && !esCursoTerminal(cursoOrigen)) {
+					if (cursoOrigen != null && !esCursoTerminal(cursoOrigen)) {
 						if (cursoSuperiorResuelto == null) {
 							cursoSuperiorResuelto = obtenerOCrearCursoSuperior(cursoOrigen, resultado);
 						}
@@ -244,23 +237,13 @@ public class PromocionPeriodoService {
 					promocionados++;
 				}
 				case "CAMBIO_CICLO" -> {
-					if (item.getCursoDestinoId() != null && item.getCursoDestinoId() > 0) {
-						Curso destino = cursoRepository.findById(item.getCursoDestinoId()).orElse(null);
-						if (destino != null) {
-							usuario.setCurso(destino);
-						}
-					}
+					usuario.setCurso(null);
 					usuario.setActivo(true);
 					usuarioRepository.save(usuario);
 					cambioCiclo++;
 				}
 				case "REPETIR" -> {
-					if (item.getCursoDestinoId() != null && item.getCursoDestinoId() > 0 && !item.getCursoDestinoId().equals(cursoOrigenId)) {
-						Curso nuevoCursoRepeticion = cursoRepository.findById(item.getCursoDestinoId()).orElse(null);
-						if (nuevoCursoRepeticion != null) {
-							usuario.setCurso(nuevoCursoRepeticion);
-						}
-					}
+					usuario.setCurso(null);
 					usuario.setActivo(true);
 					usuarioRepository.save(usuario);
 					repetidores++;
@@ -280,6 +263,7 @@ public class PromocionPeriodoService {
 		resultado.setPromocionados(promocionados);
 		resultado.setRepetidores(repetidores);
 		resultado.setCambioCiclo(cambioCiclo);
+		resultado.setBajasAcademicas(bajasAcademicas);
 
 		return resultado;
 	}
