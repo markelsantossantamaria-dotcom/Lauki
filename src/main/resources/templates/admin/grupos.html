@@ -142,6 +142,23 @@
                  ========================================================================= -->
             <div layout:fragment="content">
 
+                <div id="lauki-toast-container" aria-live="polite">
+                    <div th:if="${exito != null}" class="toast-lauki toast-lauki--success" role="status">
+                        <i class="bi bi-check-circle-fill" style="color: var(--color-success); font-size: 16px;"></i>
+                        <span th:text="${exito}">Operación realizada con éxito.</span>
+                        <button type="button" class="icon-btn ms-auto" data-toast-close aria-label="Cerrar aviso">
+                            <i class="bi bi-x-lg" style="font-size: 12px;"></i>
+                        </button>
+                    </div>
+                    <div th:if="${error != null}" class="toast-lauki toast-lauki--error" role="alert">
+                        <i class="bi bi-exclamation-circle-fill" style="color: var(--color-error); font-size: 16px;"></i>
+                        <span th:text="${error}">Error al realizar la operación.</span>
+                        <button type="button" class="icon-btn ms-auto" data-toast-close aria-label="Cerrar aviso">
+                            <i class="bi bi-x-lg" style="font-size: 12px;"></i>
+                        </button>
+                    </div>
+                </div>
+
                 <header class="page-header d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
                     <div>
                         <p class="font-mono text-uppercase m-0" style="color: var(--color-text-secondary); font-size: 12px; letter-spacing: 0.05em;">
@@ -152,11 +169,6 @@
                         </h1>
                     </div>
                 </header>
-
-                <div class="alert alert-danger d-flex align-items-center mb-4" role="alert" th:if="${error != null}">
-                    <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
-                    <div th:text="${error}">Error al realizar la operación.</div>
-                </div>
 
                 <div class="courses-groups-list" aria-label="Listado de grupos por curso">
 
@@ -185,7 +197,7 @@
                                 </span>
                             </div>
 
-                            <div class="d-flex align-items-center gap-2" onclick="event.stopPropagation()">
+                            <div class="d-flex align-items-center gap-2" data-stop-accordion>
                                 <button type="button" 
                                         class="btn--primary"
                                         style="padding: 7px 16px; font-size: 13px;"
@@ -222,9 +234,22 @@
                                                 <div class="d-flex align-items-center gap-2">
                                                     <span class="group-card__count" 
                                                           th:text="${(miembrosPorGrupo != null && miembrosPorGrupo[grupo.id] != null ? miembrosPorGrupo[grupo.id].size() : (miembrosPorGrupo != null && miembrosPorGrupo.get(grupo.id) != null ? miembrosPorGrupo.get(grupo.id).size() : 0)) + ' Miembros'}">02 Miembros</span>
+                                                    <button type="button"
+                                                            class="btn--row-icon"
+                                                            title="Editar grupo"
+                                                            aria-label="Editar grupo"
+                                                            data-action="abrir-modal-editar-grupo"
+                                                            th:if="${!retoFinalizado}"
+                                                            th:data-grupo-id="${grupo.id}"
+                                                            th:data-grupo-nombre="${grupo.nombre}"
+                                                            th:data-reto-id="${grupo.reto != null ? grupo.reto.id : ''}"
+                                                            th:data-curso-id="${curso.id}"
+                                                            th:data-curso-nombre="${curso.nombre}">
+                                                        <i class="bi bi-pencil"></i>
+                                                    </button>
                                                     <form th:action="@{/admin/grupos/{id}/eliminar(id=${grupo.id})}" method="post" class="d-inline m-0"
-                                                          onsubmit="return confirm('¿Seguro que deseas eliminar este grupo? Se desasignarán sus miembros y fases.');">
-                                                        <button type="submit" class="btn p-0 text-danger border-0 bg-transparent ms-1" title="Eliminar grupo" style="font-size: 14px; line-height: 1;">
+                                                          data-confirm-message="¿Seguro que deseas eliminar este grupo? Se desasignarán sus miembros y fases.">
+                                                        <button type="submit" class="btn--row-icon text-danger" title="Eliminar grupo" aria-label="Eliminar grupo">
                                                             <i class="bi bi-trash3"></i>
                                                         </button>
                                                     </form>
@@ -246,14 +271,21 @@
                                                 </li>
                                             </ul>
 
-                                            <form action="#" th:action="@{/admin/grupos/{id}/miembros(id=${grupo.id})}" method="post" class="group-card__form d-flex gap-2" th:if="${!retoFinalizado}">
-                                                <select name="usuarioId" class="pill-input pill-input--plain flex-grow-1" required>
-                                                    <option value="" selected disabled>Añadir alumno...</option>
-                                                    <option th:each="alumno : ${alumnosDisponibles}"
-                                                            th:if="${alumno.curso != null and (alumno.curso.id == curso.id or #strings.toString(alumno.curso.id) == #strings.toString(curso.id))}"
-                                                            th:value="${alumno.id}"
-                                                            th:text="${alumno.nombre}">Lucía Torres</option>
-                                                </select>
+                                            <form action="#" th:action="@{/admin/grupos/{id}/miembros(id=${grupo.id})}" method="post" class="group-card__form" th:if="${!retoFinalizado}" novalidate>
+                                                <div class="lauki-select lauki-select--down" data-custom-select>
+                                                    <select name="usuarioId" class="d-none" required>
+                                                        <option value="" selected disabled>Añadir alumno...</option>
+                                                        <option th:each="alumno : ${alumnosDisponibles}"
+                                                                th:if="${alumno.curso != null and (alumno.curso.id == curso.id or #strings.toString(alumno.curso.id) == #strings.toString(curso.id))}"
+                                                                th:value="${alumno.id}"
+                                                                th:text="${alumno.nombre}">Lucía Torres</option>
+                                                    </select>
+                                                    <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
+                                                        <span class="lauki-select__value is-placeholder">Añadir alumno...</span>
+                                                        <i class="bi bi-chevron-down lauki-select__arrow"></i>
+                                                    </button>
+                                                    <ul class="lauki-select__menu d-none" role="listbox"></ul>
+                                                </div>
                                                 <button type="submit" class="btn--card-add">
                                                     Añadir
                                                 </button>
@@ -310,9 +342,21 @@
                                                 <div class="d-flex align-items-center gap-2">
                                                     <span class="group-card__count" 
                                                           th:text="${(miembrosPorGrupo != null && miembrosPorGrupo[grupo.id] != null ? miembrosPorGrupo[grupo.id].size() : (miembrosPorGrupo != null && miembrosPorGrupo.get(grupo.id) != null ? miembrosPorGrupo.get(grupo.id).size() : 0)) + ' Miembros'}">0 Miembros</span>
+                                                    <button type="button"
+                                                            class="btn--row-icon"
+                                                            title="Editar grupo"
+                                                            aria-label="Editar grupo"
+                                                            data-action="abrir-modal-editar-grupo"
+                                                            th:data-grupo-id="${grupo.id}"
+                                                            th:data-grupo-nombre="${grupo.nombre}"
+                                                            th:data-reto-id="${grupo.reto != null ? grupo.reto.id : ''}"
+                                                            data-curso-id=""
+                                                            data-curso-nombre="Sin curso">
+                                                        <i class="bi bi-pencil"></i>
+                                                    </button>
                                                     <form th:action="@{/admin/grupos/{id}/eliminar(id=${grupo.id})}" method="post" class="d-inline m-0"
-                                                          onsubmit="return confirm('¿Seguro que deseas eliminar este grupo? Se desasignarán sus miembros y fases.');">
-                                                        <button type="submit" class="btn p-0 text-danger border-0 bg-transparent ms-1" title="Eliminar grupo" style="font-size: 14px; line-height: 1;">
+                                                          data-confirm-message="¿Seguro que deseas eliminar este grupo? Se desasignarán sus miembros y fases.">
+                                                        <button type="submit" class="btn--row-icon text-danger" title="Eliminar grupo" aria-label="Eliminar grupo">
                                                             <i class="bi bi-trash3"></i>
                                                         </button>
                                                     </form>
@@ -355,7 +399,7 @@
                             </button>
                         </div>
 
-                        <form action="#" th:action="@{/admin/grupos}" method="post">
+                        <form action="#" th:action="@{/admin/grupos}" method="post" novalidate>
 
                             <div class="mb-3">
                                 <label for="grupo-nombre" class="login-label">Nombre del grupo</label>
@@ -369,13 +413,20 @@
 
                             <div class="mb-4">
                                 <label for="grupo-reto" class="login-label">Reto Asociado</label>
-                                <select id="grupo-reto" name="retoId" class="pill-input pill-input--plain" required>
-                                    <option value="" selected disabled>Selecciona un reto</option>
-                                    <option th:each="reto : ${retos}"
-                                            th:value="${reto.id}"
-                                            th:data-curso-id="${reto.curso != null ? reto.curso.id : ''}"
-                                            th:text="${reto.nombre}">Reto 01</option>
-                                </select>
+                                <div class="lauki-select lauki-select--down" data-custom-select>
+                                    <select id="grupo-reto" name="retoId" class="d-none" required>
+                                        <option value="" selected disabled>Selecciona un reto</option>
+                                        <option th:each="reto : ${retos}"
+                                                th:value="${reto.id}"
+                                                th:data-curso-id="${reto.curso != null ? reto.curso.id : ''}"
+                                                th:text="${reto.nombre}">Reto 01</option>
+                                    </select>
+                                    <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="lauki-select__value is-placeholder">Selecciona un reto</span>
+                                        <i class="bi bi-chevron-down lauki-select__arrow"></i>
+                                    </button>
+                                    <ul class="lauki-select__menu d-none" role="listbox"></ul>
+                                </div>
                                 <div id="grupo-reto-vacio" class="small text-danger mt-2 d-none">
                                     <i class="bi bi-exclamation-triangle me-1"></i> Este curso no tiene retos creados. Ve a Retos para crear uno primero.
                                 </div>
@@ -387,6 +438,65 @@
                                 </button>
                                 <button type="submit" id="btn-submit-grupo" class="btn--primary">
                                     Guardar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- MODAL: EDITAR GRUPO -->
+                <div class="modal-overlay d-none" id="modal-editar-grupo" role="dialog" aria-modal="true" aria-labelledby="modal-editar-grupo-title">
+                    <div class="modal-card">
+                        <div class="modal-card__header">
+                            <div>
+                                <h2 id="modal-editar-grupo-title" class="modal-card__title">Editar Grupo</h2>
+                                <span id="modal-editar-grupo-curso-badge" class="badge rounded-pill mt-1" style="background-color: var(--color-bg-base); color: var(--color-accent); border: 1px solid var(--color-border-subtle); font-size: 12px; font-weight: 600;">Curso</span>
+                            </div>
+                            <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar modal">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+
+                        <form action="#" th:action="@{/admin/grupos/editar}" method="post" novalidate>
+                            <input type="hidden" id="edit-grupo-id" name="id">
+
+                            <div class="mb-3">
+                                <label for="edit-grupo-nombre" class="login-label">Nombre del grupo</label>
+                                <input type="text"
+                                       id="edit-grupo-nombre"
+                                       name="nombre"
+                                       class="pill-input pill-input--plain"
+                                       placeholder="Ej. Equipo Gamma"
+                                       required>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="edit-grupo-reto" class="login-label">Reto Asociado</label>
+                                <div class="lauki-select lauki-select--down" data-custom-select>
+                                    <select id="edit-grupo-reto" name="retoId" class="d-none" required>
+                                        <option value="" disabled>Selecciona un reto</option>
+                                        <option th:each="reto : ${retos}"
+                                                th:value="${reto.id}"
+                                                th:data-curso-id="${reto.curso != null ? reto.curso.id : ''}"
+                                                th:text="${reto.nombre}">Reto 01</option>
+                                    </select>
+                                    <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="lauki-select__value is-placeholder">Selecciona un reto</span>
+                                        <i class="bi bi-chevron-down lauki-select__arrow"></i>
+                                    </button>
+                                    <ul class="lauki-select__menu d-none" role="listbox"></ul>
+                                </div>
+                                <div id="edit-grupo-reto-vacio" class="small text-danger mt-2 d-none">
+                                    <i class="bi bi-exclamation-triangle me-1"></i> Este curso no tiene retos creados. Ve a Retos para crear uno primero.
+                                </div>
+                            </div>
+
+                            <div class="modal-card__footer">
+                                <button type="button" class="btn--ghost" data-modal-close>
+                                    Cancelar
+                                </button>
+                                <button type="submit" id="btn-submit-editar-grupo" class="btn--primary">
+                                    Guardar cambios
                                 </button>
                             </div>
                         </form>

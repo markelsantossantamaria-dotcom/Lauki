@@ -142,6 +142,23 @@
                  ========================================================================= -->
             <div layout:fragment="content">
 
+                <div id="lauki-toast-container" aria-live="polite">
+                    <div th:if="${exito != null}" class="toast-lauki toast-lauki--success" role="status">
+                        <i class="bi bi-check-circle-fill" style="color: var(--color-success); font-size: 16px;"></i>
+                        <span th:text="${exito}">Operación realizada con éxito.</span>
+                        <button type="button" class="icon-btn ms-auto" data-toast-close aria-label="Cerrar aviso">
+                            <i class="bi bi-x-lg" style="font-size: 12px;"></i>
+                        </button>
+                    </div>
+                    <div th:if="${error != null}" class="toast-lauki toast-lauki--error" role="alert">
+                        <i class="bi bi-exclamation-circle-fill" style="color: var(--color-error); font-size: 16px;"></i>
+                        <span th:text="${error}">Error al realizar la operación.</span>
+                        <button type="button" class="icon-btn ms-auto" data-toast-close aria-label="Cerrar aviso">
+                            <i class="bi bi-x-lg" style="font-size: 12px;"></i>
+                        </button>
+                    </div>
+                </div>
+
                 <header class="page-header d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
                     <div>
                         <p class="font-mono text-uppercase m-0" style="color: var(--color-text-secondary); font-size: 12px; letter-spacing: 0.05em;">
@@ -190,7 +207,7 @@
                                 </span>
                             </div>
 
-                            <div class="d-flex align-items-center gap-2" onclick="event.stopPropagation()">
+                            <div class="d-flex align-items-center gap-2" data-stop-accordion>
                                 <button type="button" 
                                         class="btn--primary"
                                         style="padding: 7px 16px; font-size: 13px;"
@@ -208,23 +225,24 @@
 
                                 <div class="mt-3 border rounded-3 overflow-hidden" th:if="${retosPorCurso != null && retosPorCurso[curso.id] != null && !retosPorCurso[curso.id].isEmpty()}" style="border-color: var(--color-border-subtle) !important;">
                                     <div class="row align-items-center mx-0 px-3 px-md-4 py-2 border-bottom d-none d-md-flex" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle) !important;">
-                                        <div class="col-md-6 col-lg-6 pe-md-4 font-mono text-uppercase" style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--color-text-secondary);">Reto</div>
+                                        <div class="col-md-5 col-lg-5 pe-md-4 font-mono text-uppercase" style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--color-text-secondary);">Reto</div>
                                         <div class="col-md-3 col-lg-3 font-mono text-uppercase" style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--color-text-secondary);">Estado</div>
-                                        <div class="col-md-3 col-lg-3 text-end"><span class="visually-hidden">Acciones</span></div>
+                                        <div class="col-md-4 col-lg-4 text-end"><span class="visually-hidden">Acciones</span></div>
                                     </div>
 
                                     <div class="row align-items-center mx-0 px-3 px-md-4 py-3 border-bottom reto-fila"
                                          th:each="reto : ${retosPorCurso[curso.id]}"
                                          style="border-color: var(--color-border-subtle) !important;">
                                         
-                                        <div class="col-12 col-md-6 col-lg-6 pe-md-4 mb-2 mb-md-0">
-                                            <div class="fw-semibold text-break" th:text="${reto.nombre}">Tienda online</div>
-                                            <div class="text-muted small text-break mt-1 reto-descripcion"
+                                        <div class="col-12 col-md-5 col-lg-5 pe-md-4 mb-2 mb-md-0">
+                                            <div class="fw-semibold text-break" style="color: var(--color-text-primary);" th:text="${reto.nombre}">Tienda online</div>
+                                            <div class="small text-break mt-1 reto-descripcion"
+                                                 style="color: var(--color-text-secondary);"
                                                  th:if="${reto.descripcion != null && !reto.descripcion.isBlank()}"
                                                  th:text="${reto.descripcion}">Descripción del reto...</div>
                                         </div>
 
-                                        <div class="col-6 col-md-3 col-lg-3 d-flex align-items-center">
+                                        <div class="col-5 col-md-3 col-lg-3 d-flex align-items-center">
                                             <span class="badge-status badge-status--active"
                                                   th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'ACTIVO'}">
                                                 En curso
@@ -233,13 +251,39 @@
                                                   th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'FINALIZADO'}">
                                                 Finalizado
                                             </span>
-                                            <span class="badge-status"
+                                            <span class="badge-status badge-status--inactive"
                                                   th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'INACTIVO'}">
                                                 Inactivo
                                             </span>
                                         </div>
 
-                                        <div class="col-6 col-md-3 col-lg-3 d-flex justify-content-end align-items-center gap-2">
+                                        <div class="col-7 col-md-4 col-lg-4 d-flex justify-content-end align-items-center flex-wrap gap-2">
+                                            <button type="button"
+                                                    class="btn--row-activate"
+                                                    th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'INACTIVO'}"
+                                                    data-modal-open="modal-estado-reto"
+                                                    data-accion="INICIAR"
+                                                    th:data-action-url="@{/admin/retos/{id}/activar(id=${reto.id})}"
+                                                    th:data-reto-nombre="${reto.nombre}"
+                                                    th:data-reto-curso="${curso.nombre}"
+                                                    th:data-curso-id="${curso.id}">
+                                                <i class="bi bi-play-circle"></i>
+                                                <span>Iniciar Reto</span>
+                                            </button>
+
+                                            <button type="button"
+                                                    class="btn--row-finish"
+                                                    th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'ACTIVO'}"
+                                                    data-modal-open="modal-estado-reto"
+                                                    data-accion="FINALIZAR"
+                                                    th:data-action-url="@{/admin/retos/{id}/finalizar(id=${reto.id})}"
+                                                    th:data-reto-nombre="${reto.nombre}"
+                                                    th:data-reto-curso="${curso.nombre}"
+                                                    th:data-curso-id="${curso.id}">
+                                                <i class="bi bi-flag"></i>
+                                                <span>Finalizar Reto</span>
+                                            </button>
+
                                             <button type="button"
                                                     class="btn--row-icon"
                                                     title="Editar reto"
@@ -252,21 +296,22 @@
                                                 <i class="bi bi-pencil"></i>
                                             </button>
 
-                                            <form th:action="@{/admin/retos/{id}/finalizar(id=${reto.id})}"
-                                                  method="post"
-                                                  class="m-0 d-inline"
-                                                  th:if="${reto.estadoReto != null && reto.estadoReto.name() != 'FINALIZADO'}">
-                                                <button type="submit" class="btn--row-finish">
-                                                    <i class="bi bi-flag"></i>
-                                                    <span>Finalizar Reto</span>
-                                                </button>
-                                            </form>
+                                            <button type="button"
+                                                    class="btn--row-icon text-danger"
+                                                    title="Eliminar reto"
+                                                    aria-label="Eliminar reto"
+                                                    data-modal-open="modal-eliminar-reto"
+                                                    th:data-reto-id="${reto.id}"
+                                                    th:data-reto-nombre="${reto.nombre}"
+                                                    th:data-reto-curso="${curso.nombre}">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div class="py-4 text-center text-muted small" th:if="${retosPorCurso == null || retosPorCurso[curso.id] == null || retosPorCurso[curso.id].isEmpty()}">
-                                    <i class="bi bi-flag fs-3 d-block mb-2 text-secondary"></i>
+                                <div class="py-4 text-center small" style="color: var(--color-text-secondary);" th:if="${retosPorCurso == null || retosPorCurso[curso.id] == null || retosPorCurso[curso.id].isEmpty()}">
+                                    <i class="bi bi-flag fs-3 d-block mb-2" style="color: var(--color-text-secondary);"></i>
                                     No hay retos creados para este curso. Pulsa en "+ Nuevo Reto".
                                 </div>
                             </div>
@@ -299,29 +344,30 @@
                             <div class="p-3 pt-0 border-top" style="border-color: var(--color-border-subtle) !important;">
                                 <div class="mt-3 border rounded-3 overflow-hidden" th:if="${retosSinCurso != null && !retosSinCurso.isEmpty()}" style="border-color: var(--color-border-subtle) !important;">
                                     <div class="row align-items-center mx-0 px-3 px-md-4 py-2 border-bottom d-none d-md-flex" style="background-color: var(--color-bg-elevated); border-color: var(--color-border-subtle) !important;">
-                                        <div class="col-md-6 col-lg-6 pe-md-4 font-mono text-uppercase" style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--color-text-secondary);">Reto</div>
+                                        <div class="col-md-5 col-lg-5 pe-md-4 font-mono text-uppercase" style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--color-text-secondary);">Reto</div>
                                         <div class="col-md-3 col-lg-3 font-mono text-uppercase" style="font-size: 11px; font-weight: 600; letter-spacing: 0.06em; color: var(--color-text-secondary);">Estado</div>
-                                        <div class="col-md-3 col-lg-3 text-end"><span class="visually-hidden">Acciones</span></div>
+                                        <div class="col-md-4 col-lg-4 text-end"><span class="visually-hidden">Acciones</span></div>
                                     </div>
 
                                     <div class="row align-items-center mx-0 px-3 px-md-4 py-3 border-bottom reto-fila"
                                          th:each="reto : ${retosSinCurso}"
                                          style="border-color: var(--color-border-subtle) !important;">
                                         
-                                        <div class="col-12 col-md-6 col-lg-6 pe-md-4 mb-2 mb-md-0">
-                                            <div class="fw-semibold text-break" th:text="${reto.nombre}">Reto sin curso</div>
-                                            <div class="text-muted small text-break mt-1 reto-descripcion"
+                                        <div class="col-12 col-md-5 col-lg-5 pe-md-4 mb-2 mb-md-0">
+                                            <div class="fw-semibold text-break" style="color: var(--color-text-primary);" th:text="${reto.nombre}">Reto sin curso</div>
+                                            <div class="small text-break mt-1 reto-descripcion"
+                                                 style="color: var(--color-text-secondary);"
                                                  th:if="${reto.descripcion != null && !reto.descripcion.isBlank()}"
                                                  th:text="${reto.descripcion}">Descripción...</div>
                                         </div>
 
-                                        <div class="col-6 col-md-3 col-lg-3 d-flex align-items-center">
+                                        <div class="col-5 col-md-3 col-lg-3 d-flex align-items-center">
                                             <span class="badge-status badge-status--active" th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'ACTIVO'}">En curso</span>
                                             <span class="badge-status badge-status--finished" th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'FINALIZADO'}">Finalizado</span>
-                                            <span class="badge-status" th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'INACTIVO'}">Inactivo</span>
+                                            <span class="badge-status badge-status--inactive" th:if="${reto.estadoReto != null && reto.estadoReto.name() == 'INACTIVO'}">Inactivo</span>
                                         </div>
 
-                                        <div class="col-6 col-md-3 col-lg-3 d-flex justify-content-end align-items-center gap-2">
+                                        <div class="col-7 col-md-4 col-lg-4 d-flex justify-content-end align-items-center flex-wrap gap-2">
                                             <button type="button"
                                                     class="btn--row-icon"
                                                     title="Editar reto"
@@ -333,6 +379,16 @@
                                                     th:data-reto-curso-id="${reto.curso != null ? reto.curso.id : ''}">
                                                 <i class="bi bi-pencil"></i>
                                             </button>
+                                            <button type="button"
+                                                    class="btn--row-icon text-danger"
+                                                    title="Eliminar reto"
+                                                    aria-label="Eliminar reto"
+                                                    data-modal-open="modal-eliminar-reto"
+                                                    th:data-reto-id="${reto.id}"
+                                                    th:data-reto-nombre="${reto.nombre}"
+                                                    data-reto-curso="Sin curso">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
@@ -340,8 +396,8 @@
                         </div>
                     </div>
 
-                    <div class="col-12 py-5 text-center text-muted" th:if="${cursos == null || cursos.isEmpty()}">
-                        <i class="bi bi-book fs-1 d-block mb-2 text-secondary"></i>
+                    <div class="col-12 py-5 text-center" style="color: var(--color-text-secondary);" th:if="${cursos == null || cursos.isEmpty()}">
+                        <i class="bi bi-book fs-1 d-block mb-2" style="color: var(--color-text-secondary);"></i>
                         <p class="mb-0">No hay cursos activos disponibles.</p>
                         <p class="small">Crea o activa un curso antes de crear retos.</p>
                     </div>
@@ -371,12 +427,19 @@
 
                             <div class="mb-3">
                                 <label for="reto-curso" class="login-label">Curso</label>
-                                <select id="reto-curso" name="cursoId" class="pill-input pill-input--plain" style="padding-right: 2rem;" required>
-                                    <option value="" selected disabled>Selecciona un curso</option>
-                                    <option th:each="curso : ${cursos}"
-                                            th:value="${curso.id}"
-                                            th:text="${curso.nombre}">1º DAW</option>
-                                </select>
+                                <div class="lauki-select lauki-select--down" data-custom-select>
+                                    <select id="reto-curso" name="cursoId" class="d-none" required>
+                                        <option value="" selected disabled>Selecciona un curso</option>
+                                        <option th:each="curso : ${cursos}"
+                                                th:value="${curso.id}"
+                                                th:text="${curso.nombre + (curso.periodoAcademico != null ? ' · ' + curso.periodoAcademico : '')}">1º DAW · 2026/2027</option>
+                                    </select>
+                                    <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="lauki-select__value is-placeholder">Selecciona un curso</span>
+                                        <i class="bi bi-chevron-down lauki-select__arrow"></i>
+                                    </button>
+                                    <ul class="lauki-select__menu d-none" role="listbox"></ul>
+                                </div>
                             </div>
 
                             <div class="mb-4">
@@ -423,12 +486,19 @@
 
                             <div class="mb-3">
                                 <label for="edit-reto-curso" class="login-label">Curso</label>
-                                <select id="edit-reto-curso" name="cursoId" class="pill-input pill-input--plain" style="padding-right: 2rem;" required>
-                                    <option value="" disabled>Selecciona un curso</option>
-                                    <option th:each="curso : ${cursos}"
-                                            th:value="${curso.id}"
-                                            th:text="${curso.nombre}">1º DAW</option>
-                                </select>
+                                <div class="lauki-select lauki-select--down" data-custom-select>
+                                    <select id="edit-reto-curso" name="cursoId" class="d-none" required>
+                                        <option value="" disabled>Selecciona un curso</option>
+                                        <option th:each="curso : ${cursos}"
+                                                th:value="${curso.id}"
+                                                th:text="${curso.nombre + (curso.periodoAcademico != null ? ' · ' + curso.periodoAcademico : '')}">1º DAW · 2026/2027</option>
+                                    </select>
+                                    <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="lauki-select__value is-placeholder">Selecciona un curso</span>
+                                        <i class="bi bi-chevron-down lauki-select__arrow"></i>
+                                    </button>
+                                    <ul class="lauki-select__menu d-none" role="listbox"></ul>
+                                </div>
                             </div>
 
                             <div class="mb-4">
@@ -451,102 +521,165 @@
                     </div>
                 </div>
 
-                <script>
-                    document.addEventListener('DOMContentLoaded', function () {
-                        document.querySelectorAll('.course-accordion-header').forEach(function (header) {
-                            const targetId = header.getAttribute('data-bs-target');
-                            const collapseEl = targetId ? document.querySelector(targetId) : null;
-                            const chevron = header.querySelector('.course-accordion-chevron');
-                            if (!collapseEl) return;
+                <div class="modal-overlay d-none" id="modal-eliminar-reto" role="dialog" aria-modal="true" aria-labelledby="modal-eliminar-reto-title">
+                    <div class="modal-card">
+                        <div class="modal-card__header">
+                            <h2 id="modal-eliminar-reto-title" class="modal-card__title text-danger d-flex align-items-center gap-2">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                <span>Eliminar Reto</span>
+                            </h2>
+                            <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar modal">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
 
-                            header.addEventListener('click', function (e) {
-                                if (e.target.closest('button') || e.target.closest('[data-action]')) {
-                                    return;
-                                }
-                                if (window.bootstrap && bootstrap.Collapse) {
-                                    const bsCollapse = bootstrap.Collapse.getOrCreateInstance(collapseEl, { toggle: false });
-                                    bsCollapse.toggle();
-                                } else {
-                                    const isShown = collapseEl.classList.toggle('show');
-                                    header.setAttribute('aria-expanded', isShown ? 'true' : 'false');
-                                    if (chevron) chevron.style.transform = isShown ? 'rotate(90deg)' : 'rotate(0deg)';
-                                }
-                            });
+                        <form id="form-eliminar-reto" th:action="@{/admin/retos/eliminar}" method="post">
+                            <input type="hidden" id="eliminar-reto-id" name="id">
 
-                            collapseEl.addEventListener('show.bs.collapse', function () {
-                                header.setAttribute('aria-expanded', 'true');
-                                if (chevron) chevron.style.transform = 'rotate(90deg)';
-                            });
+                            <div id="eliminar-reto-paso-1">
+                                <span class="badge font-mono mb-3" style="font-size: 11px; background: var(--color-bg-elevated); color: var(--color-text-secondary); border: 1px solid var(--color-border-subtle); padding: 4px 8px; border-radius: 6px;">
+                                    Paso 1 de 2
+                                </span>
+                                <div class="mb-3">
+                                    <p class="mb-2" style="font-size: 14px; color: var(--color-text-primary); line-height: 1.5;">
+                                        ¿Estás seguro de que deseas eliminar el reto:
+                                        <span class="d-block mt-1"><strong id="eliminar-reto-nombre"></strong>?</span>
+                                    </p>
+                                    <p class="small mb-0" style="font-size: 13px; line-height: 1.5; color: var(--color-text-primary); opacity: 0.85;">
+                                        Esta acción es permanente y solo debe utilizarse si el reto aún no tiene grupos asociados. Si ya tiene actividad registrada, finalízalo en su lugar.
+                                    </p>
+                                </div>
 
-                            collapseEl.addEventListener('hide.bs.collapse', function () {
-                                header.setAttribute('aria-expanded', 'false');
-                                if (chevron) chevron.style.transform = 'rotate(0deg)';
-                            });
-                        });
+                                <div class="modal-card__footer">
+                                    <button type="button" class="btn--ghost" data-modal-close>
+                                        Cancelar
+                                    </button>
+                                    <button type="button" id="btn-eliminar-reto-siguiente" class="btn--danger btn--sm px-3 py-2">
+                                        Continuar
+                                    </button>
+                                </div>
+                            </div>
 
-                        document.querySelectorAll('[data-action="abrir-modal-nuevo-reto-curso"]').forEach(function (btn) {
-                            btn.addEventListener('click', function (e) {
-                                e.stopPropagation();
-                                const cursoId = btn.getAttribute('data-curso-id');
-                                const modal = document.getElementById('modal-nuevo-reto');
-                                const cursoSelect = document.getElementById('reto-curso');
+                            <div id="eliminar-reto-paso-2" class="d-none">
+                                <span class="badge font-mono mb-3" style="font-size: 11px; color: var(--color-error); background: rgba(220, 38, 38, 0.12); border: 1px solid rgba(220, 38, 38, 0.35); padding: 4px 8px; border-radius: 6px;">
+                                    Paso 2 de 2 · Confirmación definitiva
+                                </span>
+                                <div class="confirm-danger-box mb-3">
+                                    <i class="bi bi-exclamation-circle-fill"></i>
+                                    <div>
+                                        Vas a eliminar definitivamente el reto:
+                                        <strong id="eliminar-reto-nombre-confirm" class="d-block my-1"></strong>
+                                        Esta operación no se puede deshacer.
+                                    </div>
+                                </div>
 
-                                if (cursoSelect && cursoId) {
-                                    cursoSelect.value = cursoId;
-                                }
+                                <div class="form-check mb-4">
+                                    <input class="form-check-input" type="checkbox" id="confirmar-eliminacion-reto-check">
+                                    <label class="form-check-label" for="confirmar-eliminacion-reto-check" style="font-size: 13px; color: var(--color-text-primary); cursor: pointer;">
+                                        Confirmo que deseo eliminar permanentemente este reto.
+                                    </label>
+                                </div>
 
-                                if (modal) {
-                                    modal.classList.remove('d-none');
-                                    const nombreInput = document.getElementById('reto-nombre');
-                                    if (nombreInput) {
-                                        nombreInput.value = '';
-                                        setTimeout(function () { nombreInput.focus(); }, 50);
-                                    }
-                                }
-                            });
-                        });
+                                <div class="modal-card__footer justify-content-between flex-nowrap gap-2">
+                                    <button type="button" id="btn-eliminar-reto-volver" class="btn--ghost px-2">
+                                        Volver
+                                    </button>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <button type="button" class="btn--ghost px-2" data-modal-close>
+                                            Cancelar
+                                        </button>
+                                        <button type="submit" id="btn-eliminar-reto-confirmar" class="btn--danger btn--sm px-3 py-2 text-nowrap" disabled>
+                                            Eliminar definitivamente
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
 
-                        document.querySelectorAll('[data-modal-open]').forEach(function (trigger) {
-                            trigger.addEventListener('click', function () {
-                                const targetId = trigger.getAttribute('data-modal-open');
-                                const modal = document.getElementById(targetId);
-                                if (modal) {
-                                    modal.classList.remove('d-none');
-                                }
-                            });
-                        });
+                <div class="modal-overlay d-none" id="modal-estado-reto" role="dialog" aria-modal="true" aria-labelledby="modal-estado-reto-title">
+                    <div class="modal-card">
+                        <div class="modal-card__header">
+                            <h2 id="modal-estado-reto-title" class="modal-card__title d-flex align-items-center gap-2">
+                                <i id="estado-reto-icon" class="bi bi-flag"></i>
+                                <span id="estado-reto-titulo-texto">Cambiar Estado del Reto</span>
+                            </h2>
+                            <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar modal">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
 
-                        document.querySelectorAll('[data-modal-close]').forEach(function (btn) {
-                            btn.addEventListener('click', function () {
-                                document.querySelectorAll('.modal-overlay').forEach(function (modal) {
-                                    modal.classList.add('d-none');
-                                });
-                            });
-                        });
+                        <form id="form-estado-reto" method="post">
+                            <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
-                        document.querySelectorAll('.modal-overlay').forEach(function (overlay) {
-                            overlay.addEventListener('click', function (e) {
-                                if (e.target === overlay) {
-                                    overlay.classList.add('d-none');
-                                }
-                            });
-                        });
+                            <div id="estado-reto-paso-1">
+                                <span class="badge font-mono mb-3" style="font-size: 11px; background: var(--color-bg-elevated); color: var(--color-text-secondary); border: 1px solid var(--color-border-subtle); padding: 4px 8px; border-radius: 6px;">
+                                    Paso 1 de 2
+                                </span>
+                                <div class="mb-3">
+                                    <p class="mb-2" style="font-size: 14px; color: var(--color-text-primary); line-height: 1.5;">
+                                        <span id="estado-reto-pregunta">¿Estás seguro de que deseas modificar el reto:</span>
+                                        <span class="d-block mt-1"><strong id="estado-reto-nombre"></strong>?</span>
+                                    </p>
+                                    <p id="estado-reto-detalle" class="small mb-0" style="font-size: 13px; line-height: 1.5; color: var(--color-text-primary); opacity: 0.85;"></p>
+                                </div>
 
-                        document.querySelectorAll('[data-modal-open="modal-editar-reto"]').forEach(function (btn) {
-                            btn.addEventListener('click', function () {
-                                const idInput = document.getElementById('edit-reto-id');
-                                const nombreInput = document.getElementById('edit-reto-nombre');
-                                const descInput = document.getElementById('edit-reto-descripcion');
-                                const cursoInput = document.getElementById('edit-reto-curso');
+                                <div class="modal-card__footer">
+                                    <button type="button" class="btn--ghost" data-modal-close>
+                                        Cancelar
+                                    </button>
+                                    <button type="button" id="btn-estado-reto-siguiente" class="btn--primary">
+                                        Continuar
+                                    </button>
+                                </div>
+                            </div>
 
-                                if (idInput) idInput.value = btn.getAttribute('data-reto-id') || '';
-                                if (nombreInput) nombreInput.value = btn.getAttribute('data-reto-nombre') || '';
-                                if (descInput) descInput.value = btn.getAttribute('data-reto-descripcion') || '';
-                                if (cursoInput) cursoInput.value = btn.getAttribute('data-reto-curso-id') || '';
-                            });
-                        });
-                    });
-                </script>
+                            <div id="estado-reto-paso-2" class="d-none">
+                                <span id="estado-reto-badge-paso2" class="badge font-mono mb-3" style="font-size: 11px; background: var(--color-bg-elevated); color: var(--color-text-secondary); border: 1px solid var(--color-border-subtle); padding: 4px 8px; border-radius: 6px;">
+                                    Paso 2 de 2 · Confirmación definitiva
+                                </span>
+                                <div id="estado-reto-alerta-box" class="phase-warning-box mb-3">
+                                    <i id="estado-reto-alerta-icon" class="bi bi-exclamation-circle-fill"></i>
+                                    <div>
+                                        <span id="estado-reto-alerta-intro">Vas a confirmar esta acción sobre el reto:</span>
+                                        <strong id="estado-reto-nombre-confirm" class="d-block my-1"></strong>
+                                        <span id="estado-reto-alerta-pie"></span>
+                                    </div>
+                                </div>
+
+                                <div class="form-check mb-4">
+                                    <input class="form-check-input" type="checkbox" id="confirmar-estado-reto-check">
+                                    <label id="confirmar-estado-reto-label" class="form-check-label" for="confirmar-estado-reto-check" style="font-size: 13px; color: var(--color-text-primary); cursor: pointer;">
+                                        Confirmo que deseo realizar esta acción.
+                                    </label>
+                                </div>
+
+                                <div class="modal-card__footer justify-content-between flex-nowrap gap-2">
+                                    <button type="button" id="btn-estado-reto-volver" class="btn--ghost px-2">
+                                        Volver
+                                    </button>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <button type="button" class="btn--ghost px-2" data-modal-close>
+                                            Cancelar
+                                        </button>
+                                        <button type="submit" id="btn-estado-reto-confirmar" class="btn--primary text-nowrap" disabled>
+                                            Confirmar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <style>
+                    #btn-eliminar-reto-confirmar:disabled,
+                    #btn-estado-reto-confirmar:disabled {
+                        opacity: 0.45;
+                        cursor: not-allowed;
+                    }
+                </style>
 
             </div>
 

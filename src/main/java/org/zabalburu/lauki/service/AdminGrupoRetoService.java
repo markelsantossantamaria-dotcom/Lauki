@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,8 @@ import org.zabalburu.lauki.domain.enums.EstadoReto;
 import org.zabalburu.lauki.domain.enums.RolEnGrupo;
 import org.zabalburu.lauki.exception.RecursoDuplicadoException;
 import org.zabalburu.lauki.exception.RecursoNoEncontradoException;
+import org.zabalburu.lauki.exception.ReglaNegocioException;
+import org.zabalburu.lauki.exception.RetoActivoExistenteEnCursoException;
 import org.zabalburu.lauki.exception.RetoYaFinalizadoException;
 import org.zabalburu.lauki.exception.UsuarioFueraDelCursoException;
 import org.zabalburu.lauki.exception.UsuarioNoPerteneceAlGrupoException;
@@ -33,6 +37,13 @@ import org.zabalburu.lauki.repository.UsuarioRepository;
 
 @Service
 public class AdminGrupoRetoService {
+	private static final Pattern PATRON_NUMERO_RETO = Pattern.compile("(\\d+)");
+
+	public static final Comparator<Reto> COMPARADOR_RETOS_DESC = Comparator
+			.comparing((Reto r) -> extraerNumeroReto(r.getNombre()), Comparator.nullsLast(Comparator.reverseOrder()))
+			.thenComparing(r -> r.getNombre() != null ? r.getNombre() : "", String.CASE_INSENSITIVE_ORDER.reversed())
+			.thenComparing(Reto::getId, Comparator.nullsLast(Comparator.reverseOrder()));
+
 	private final RetoRepository retoRepository;
 	private final FaseRepository faseRepository;
 	private final CursoRepository cursoRepository;
@@ -77,17 +88,19 @@ public class AdminGrupoRetoService {
 		Curso curso = cursoRepository.findById(idCurso)
 				.orElseThrow(() -> new RecursoNoEncontradoException(Curso.class, idCurso));
 
-		String NombreLimpio = nombre.trim();
-		if(retoRepository.existsByNombreAndCurso_Id(NombreLimpio, idCurso)) {
-			throw new RecursoDuplicadoException(Reto.class, "nombre", NombreLimpio);
+		String nombreLimpio = nombre.trim();
+		if (retoRepository.existsByNombreAndCurso_Id(nombreLimpio, idCurso)) {
+			throw new RecursoDuplicadoException(Reto.class, "nombre", nombreLimpio);
 		}
-		
+
+		boolean existeRetoActivo = !retoRepository.findAllByCurso_IdAndEstadoReto(idCurso, EstadoReto.ACTIVO).isEmpty();
+
 		Reto nuevoReto = new Reto();
 		nuevoReto.setCurso(curso);
-		nuevoReto.setNombre(NombreLimpio);
+		nuevoReto.setNombre(nombreLimpio);
 		nuevoReto.setDescripcion(descripcion != null ? descripcion.trim() : "");
-		nuevoReto.setEstadoReto(EstadoReto.ACTIVO);
-		
+		nuevoReto.setEstadoReto(existeRetoActivo ? EstadoReto.INACTIVO : EstadoReto.ACTIVO);
+
 		return retoRepository.save(nuevoReto);
 	}
 
@@ -179,9 +192,15 @@ public class AdminGrupoRetoService {
 	    Reto reto = retoRepository.findById(idReto)
 	            .orElseThrow(() -> new RecursoNoEncontradoException(Reto.class, idReto));
 
-	    String nombreLimpio = nombre.trim();
-	    if (grupoRepository.existsByNombreAndReto_Id(nombreLimpio, idReto)) {
-	        throw new RecursoDuplicadoException(Grupo.class, "nombre", nombreLimpio);
+	    String nombreLimpio = nombre != null ? nombre.trim() : "";
+	    if (nombreLimpio.isBlank()) {
+	        throw new ReglaNegocioException("El nombre del grupo es obligatorio.");
+	    }
+
+	    boolean nombreDuplicado = grupoRepository.findAllByReto_Id(idReto).stream()
+	            .anyMatch(g -> g.getNombre() != null && g.getNombre().trim().equalsIgnoreCase(nombreLimpio));
+	    if (nombreDuplicado || grupoRepository.existsByNombreAndReto_Id(nombreLimpio, idReto)) {
+	        throw new ReglaNegocioException("Ya existe un grupo con el nombre: \"" + nombreLimpio + "\" asignado a ese reto.");
 	    }
 
 	    Grupo nuevoGrupo = new Grupo();
@@ -209,6 +228,50 @@ public class AdminGrupoRetoService {
 	    faseRepository.saveAll(fasesBase);
 
 	    return grupoGuardado;
+	}
+
+	@Transactional
+	public Grupo editarGrupo(Integer idGrupo, Integer idReto, String nombre) {
+	    Grupo grupo = grupoRepository.findById(idGrupo)
+	            .orElseThrow(() -> new RecursoNoEncontradoException(Grupo.class, idGrupo));
+
+	    String nombreLimpio = nombre != null ? nombre.trim() : "";
+	    if (nombreLimpio.isBlank()) {
+	        throw new ReglaNegocioException("El nombre del grupo es obligatorio.");
+	    }
+
+	    Reto retoDestino = grupo.getReto();
+	    if (idReto != null) {
+	        retoDestino = retoRepository.findById(idReto)
+	                .orElseThrow(() -> new RecursoNoEncontradoException(Reto.class, idReto));
+	    }
+	    if (retoDestino == null) {
+	        throw new ReglaNegocioException("Debes seleccionar un reto asociado para el grupo.");
+	    }
+
+	    final Integer retoDestinoId = retoDestino.getId();
+	    boolean nombreDuplicado = grupoRepository.findAllByReto_Id(retoDestinoId).stream()
+	            .anyMatch(g -> !g.getId().equals(idGrupo)
+	                    && g.getNombre() != null
+	                    && g.getNombre().trim().equalsIgnoreCase(nombreLimpio));
+	    if (nombreDuplicado) {
+	        throw new ReglaNegocioException("Ya existe un grupo con el nombre: \"" + nombreLimpio + "\" asignado a ese reto.");
+	    }
+
+	    boolean cambiaReto = grupo.getReto() == null || !grupo.getReto().getId().equals(retoDestinoId);
+	    if (cambiaReto) {
+	        List<MiembroGrupo> miembros = miembroGrupoRepository.findAllByGrupo_Id(idGrupo);
+	        for (MiembroGrupo miembro : miembros) {
+	            if (miembro.getUsuario() != null
+	                    && miembroGrupoRepository.existsByUsuario_IdAndGrupo_Reto_Id(miembro.getUsuario().getId(), retoDestinoId)) {
+	                throw new ReglaNegocioException("El alumno '" + miembro.getUsuario().getNombre() + "' ya pertenece a otro grupo en el reto '" + retoDestino.getNombre() + "'.");
+	            }
+	        }
+	    }
+
+	    grupo.setNombre(nombreLimpio);
+	    grupo.setReto(retoDestino);
+	    return grupoRepository.save(grupo);
 	}
 	
 	@Transactional
@@ -276,15 +339,70 @@ public class AdminGrupoRetoService {
 	    reto.setEstadoReto(EstadoReto.FINALIZADO);
 	    return retoRepository.save(reto);
 	}
+
+	@Transactional
+	public Reto activarReto(Integer idReto) {
+	    Reto reto = retoRepository.findById(idReto)
+	            .orElseThrow(() -> new RecursoNoEncontradoException(Reto.class, idReto));
+
+	    if (reto.getEstadoReto() == EstadoReto.FINALIZADO) {
+	        throw new RetoYaFinalizadoException(idReto);
+	    }
+	    if (reto.getEstadoReto() == EstadoReto.ACTIVO) {
+	        return reto;
+	    }
+
+	    if (reto.getCurso() != null && reto.getCurso().getId() != null) {
+	        Reto retoActivoExistente = retoRepository.findAllByCurso_IdAndEstadoReto(reto.getCurso().getId(), EstadoReto.ACTIVO)
+	                .stream()
+	                .filter(r -> !r.getId().equals(idReto))
+	                .findFirst()
+	                .orElse(null);
+	        if (retoActivoExistente != null) {
+	            throw new RetoActivoExistenteEnCursoException(reto.getCurso().getNombre(), retoActivoExistente.getNombre());
+	        }
+	    }
+
+	    reto.setEstadoReto(EstadoReto.ACTIVO);
+	    return retoRepository.save(reto);
+	}
+
+	@Transactional
+	public void eliminarReto(Integer idReto) {
+	    Reto reto = retoRepository.findById(idReto)
+	            .orElseThrow(() -> new RecursoNoEncontradoException(Reto.class, idReto));
+
+	    if (!grupoRepository.findAllByReto_Id(idReto).isEmpty()) {
+	        throw new ReglaNegocioException("No se puede eliminar el reto porque ya tiene grupos asociados. Elimina primero sus grupos o finalízalo.");
+	    }
+
+	    retoRepository.delete(reto);
+	    retoRepository.flush();
+	}
 	
 	@Transactional(readOnly = true)
 	public List<Grupo> listarTodosLosGrupos() {
 	    return grupoRepository.findAll().stream()
 	            .sorted(Comparator
-	                    .comparing((Grupo g) -> g.getReto() != null ? g.getReto().getId() : Integer.MAX_VALUE)
+	                    .comparing(Grupo::getReto, Comparator.nullsLast(COMPARADOR_RETOS_DESC))
 	                    .thenComparing(g -> g.getNombre() != null ? g.getNombre() : "", String.CASE_INSENSITIVE_ORDER)
-	                    .thenComparing(Grupo::getId))
+	                    .thenComparing(Grupo::getId, Comparator.nullsLast(Comparator.reverseOrder())))
 	            .toList();
+	}
+
+	static Integer extraerNumeroReto(String nombre) {
+	    if (nombre == null || nombre.isBlank()) {
+	        return null;
+	    }
+	    Matcher matcher = PATRON_NUMERO_RETO.matcher(nombre);
+	    if (matcher.find()) {
+	        try {
+	            return Integer.parseInt(matcher.group(1));
+	        } catch (NumberFormatException e) {
+	            return null;
+	        }
+	    }
+	    return null;
 	}
 
 	@Transactional(readOnly = true)
