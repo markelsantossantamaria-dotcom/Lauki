@@ -38,6 +38,45 @@
     --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
     --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.5);
     --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.65);
+    --bs-body-color: var(--color-text-primary);
+    --bs-secondary-color: var(--color-text-secondary);
+    --bs-modal-color: var(--color-text-primary);
+    --bs-list-group-color: var(--color-text-primary);
+    --bs-card-color: var(--color-text-primary);
+}
+
+[data-theme="dark"] .text-muted {
+    color: var(--color-text-secondary) !important;
+}
+
+[data-theme="dark"] .btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+[data-theme="dark"] .form-select {
+    background-color: var(--color-bg-surface);
+    color: var(--color-text-primary);
+    border-color: var(--color-border-strong);
+}
+
+.destino-info-box {
+    min-height: 42px;
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-bg-elevated);
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    line-height: 1.35;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    user-select: none;
+}
+
+.destino-info-box--highlight {
+    color: var(--color-text-primary);
+    border-color: var(--color-border-strong);
 }
 
 /* =========================================
@@ -323,7 +362,7 @@ h3,
     }
 
     [data-sidebar="collapsed"] .sidebar__header {
-        justify-content: center;
+        justify-content: center !important;
         padding-left: 0 !important;
         padding-right: 0 !important;
     }
@@ -1273,6 +1312,7 @@ h3,
    12. GESTIÓN DE RETOS (Badges de estado, Textarea y Acciones de fila)
    ========================================= */
 .reto-fila {
+    color: var(--color-text-primary);
     transition: background-color 0.15s ease;
 }
 
@@ -1285,6 +1325,7 @@ h3,
 }
 
 .reto-descripcion {
+    color: var(--color-text-secondary);
     font-size: 13px;
     line-height: 1.5;
     max-width: 510px;
@@ -1313,6 +1354,18 @@ h3,
     color: #4ade80;
     background-color: rgba(74, 222, 128, 0.08);
     border-color: rgba(74, 222, 128, 0.45);
+}
+
+.badge-status--inactive {
+    color: #b45309;
+    background-color: rgba(217, 119, 6, 0.08);
+    border: 1px solid rgba(217, 119, 6, 0.45);
+}
+
+[data-theme="dark"] .badge-status--inactive {
+    color: #fbbf24;
+    background-color: rgba(251, 191, 36, 0.1);
+    border-color: rgba(251, 191, 36, 0.45);
 }
 
 .badge-status--finished {
@@ -1387,6 +1440,39 @@ h3,
     background-color: var(--color-bg-elevated);
     border-color: var(--color-accent);
     color: var(--color-accent);
+}
+
+.btn--row-activate {
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(22, 163, 74, 0.45);
+    background-color: rgba(22, 163, 74, 0.06);
+    color: #16a34a;
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn--row-activate:hover {
+    background-color: rgba(22, 163, 74, 0.14);
+    border-color: #16a34a;
+}
+
+[data-theme="dark"] .btn--row-activate {
+    border-color: rgba(74, 222, 128, 0.45);
+    background-color: rgba(74, 222, 128, 0.08);
+    color: #4ade80;
+}
+
+[data-theme="dark"] .btn--row-activate:hover {
+    background-color: rgba(74, 222, 128, 0.16);
+    border-color: #4ade80;
 }
 
 /* =========================================
@@ -1802,11 +1888,31 @@ h3,
 }
 
 /* Toast flotante Lauki */
-.toast-lauki {
+#lauki-toast-container {
     position: fixed;
     top: 16px;
     left: 16px;
     right: 16px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+}
+
+@media (min-width: 576px) {
+    #lauki-toast-container {
+        top: 24px;
+        left: auto;
+        right: 24px;
+        max-width: 440px;
+        width: calc(100% - 48px);
+    }
+}
+
+.toast-lauki {
+    position: relative;
+    pointer-events: auto;
     z-index: 9999;
     background-color: var(--color-bg-surface);
     color: var(--color-text-primary);
@@ -1816,20 +1922,24 @@ h3,
     padding: 12px 16px;
     box-shadow: var(--shadow-md);
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
     font-size: 13px;
     font-weight: 500;
+    line-height: 1.45;
     animation: slideInRight 0.25s ease;
 }
 
-@media (min-width: 576px) {
-    .toast-lauki {
-        top: 24px;
-        left: auto;
-        right: 24px;
-        max-width: 400px;
-    }
+.toast-lauki > i,
+.toast-lauki > button {
+    flex-shrink: 0;
+}
+
+.toast-lauki > span {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: break-word;
+    white-space: normal;
 }
 
 .toast-lauki--error {
@@ -2155,6 +2265,32 @@ h3,
 [data-theme="dark"] .phase-warning-box {
     border-color: rgba(210, 153, 34, 0.45);
     background-color: rgba(210, 153, 34, 0.09);
+}
+
+.confirm-danger-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(220, 38, 38, 0.4);
+    border-left: 3px solid var(--color-error);
+    background-color: rgba(220, 38, 38, 0.07);
+    color: var(--color-text-primary);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.confirm-danger-box i {
+    color: var(--color-error);
+    font-size: 16px;
+    margin-top: 1px;
+    flex-shrink: 0;
+}
+
+[data-theme="dark"] .confirm-danger-box {
+    border-color: rgba(218, 54, 51, 0.45);
+    background-color: rgba(218, 54, 51, 0.12);
 }
 
 /* =========================================

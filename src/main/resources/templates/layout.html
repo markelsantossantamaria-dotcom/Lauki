@@ -46,10 +46,10 @@
 
             <h2 class="topbar__brand m-0 font-display fs-5 fw-bold">
                 <a sec:authorize="hasRole('ADMINISTRADOR')" th:href="@{/admin}" class="text-decoration-none text-reset">
-                    Lauki<span class="brand-dot" style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
+                    Lauki<span style="color: var(--color-accent);">.</span>
                 </a>
                 <a sec:authorize="!hasRole('ADMINISTRADOR')" th:href="@{/estudiante/inicio}" class="text-decoration-none text-reset">
-                    Lauki<span class="brand-dot" style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
+                    Lauki<span style="color: var(--color-accent);">.</span>
                 </a>
             </h2>
 
@@ -107,19 +107,19 @@
         <aside class="sidebar d-flex flex-column">
 
             <!-- Cabecera: Logo a la izquierda y Hamburguesa a la derecha -->
-            <div class="sidebar__header p-4 d-flex align-items-center justify-content-between">
-                <h2 class="sidebar__brand m-0 font-display fw-bold" style="font-size: 28px;">
+            <div class="sidebar__header p-4 d-flex align-items-center gap-2">
+                <button type="button" class="icon-btn sidebar__toggle" data-sidebar-toggle
+                    aria-label="Colapsar menú">
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+                <h2 class="sidebar__brand m-0 font-display fw-bold" style="font-size: 28px; letter-spacing: -0.04em; line-height: 1;">
                     <a sec:authorize="hasRole('ADMINISTRADOR')" th:href="@{/admin}" class="text-decoration-none text-reset">
-                        Lauki<span class="brand-dot" style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
+                        Lauki<span style="color: var(--color-accent);">.</span>
                     </a>
                     <a sec:authorize="!hasRole('ADMINISTRADOR')" th:href="@{/estudiante/inicio}" class="text-decoration-none text-reset">
-                        Lauki<span class="brand-dot" style="color: var(--color-accent); font-size: 0.6em; vertical-align: 0.1em;">▮</span>
+                        Lauki<span style="color: var(--color-accent);">.</span>
                     </a>
                 </h2>
-                <button type="button" class="btn p-0 text-reset sidebar__toggle" data-sidebar-toggle
-                    aria-label="Colapsar menú">
-                    <i class="bi bi-list fs-3"></i>
-                </button>
             </div>
 
             <!-- =========================================================================
@@ -151,18 +151,18 @@
                         <i class="bi bi-people"></i> <span>Usuarios</span>
                     </a>
 
-                    <!-- 4. GRUPOS -> Lleva a admin/grupos.html -->
+					<!-- 4. RETOS -> Lleva a admin/retos.html -->
+					<a th:href="@{/admin/retos}" href="./admin/retos.html" title="Retos"
+					    class="sidebar__link mb-1"
+					    th:classappend="${seccionActiva == 'retos'} ? 'sidebar__link--active' : ''">
+					    <i class="bi bi-flag"></i> <span>Retos</span>
+					</a>
+					
+                    <!-- 5. GRUPOS -> Lleva a admin/grupos.html -->
                     <a th:href="@{/admin/grupos}" href="./admin/grupos.html" title="Grupos"
                         class="sidebar__link mb-1"
                         th:classappend="${seccionActiva == 'grupos'} ? 'sidebar__link--active' : ''">
                         <i class="bi bi-grid"></i> <span>Grupos</span>
-                    </a>
-
-                    <!-- 5. RETOS -> Lleva a admin/retos.html -->
-                    <a th:href="@{/admin/retos}" href="./admin/retos.html" title="Retos"
-                        class="sidebar__link mb-1"
-                        th:classappend="${seccionActiva == 'retos'} ? 'sidebar__link--active' : ''">
-                        <i class="bi bi-flag"></i> <span>Retos</span>
                     </a>
 
                     <!-- 6. CIERRE DE PERIODO / PROMOCIÓN -> Lleva a admin/promocion.html -->

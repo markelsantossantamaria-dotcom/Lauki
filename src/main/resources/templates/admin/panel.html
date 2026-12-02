@@ -81,13 +81,13 @@
                         <i class="bi bi-people"></i>
                         <span>Usuarios</span>
                     </a>
-                    <a href="./grupos.html" class="sidebar__link" title="Grupos">
-                        <i class="bi bi-grid"></i>
-                        <span>Grupos</span>
-                    </a>
                     <a href="./retos.html" class="sidebar__link" title="Retos">
                         <i class="bi bi-flag"></i>
                         <span>Retos</span>
+                    </a>
+                    <a href="./grupos.html" class="sidebar__link" title="Grupos">
+                        <i class="bi bi-grid"></i>
+                        <span>Grupos</span>
                     </a>
                     <a href="./promocion.html" class="sidebar__link" title="Cierre de Periodo">
                         <i class="bi bi-arrow-repeat"></i>
@@ -142,87 +142,164 @@
                  ========================================================================= -->
             <div layout:fragment="content">
 
-                <header class="page-header mb-4">
-                    <p class="font-mono text-uppercase m-0" style="color: var(--color-text-secondary); font-size: 12px; letter-spacing: 0.05em;">
-                        Administrador · Panel de Control
+                <header class="mb-4">
+                    <p class="font-mono text-uppercase mb-1" style="font-size: 11px; letter-spacing: 0.08em; color: var(--color-text-secondary);">
+                        ADMINISTRADOR · PANEL DE CONTROL
                     </p>
-                    <h1 class="font-display fw-bold mt-1 mb-1" style="font-size: 30px;">
+                    <h1 class="font-display fw-bold mb-2" style="font-size: 32px; letter-spacing: -0.02em; color: var(--color-text-primary);">
                         Panel de control
                     </h1>
-                    <p class="m-0" style="font-size: 14px; color: var(--color-text-secondary);">
-                        Gestiona la configuración global de la plataforma.
+                    <p class="m-0" style="font-size: 13.5px; color: var(--color-text-secondary);">
+                        Sigue el orden de gestión académica para configurar cursos, matricular alumnado, definir retos, formar equipos y cerrar cada periodo.
                     </p>
                 </header>
 
-                <section class="card-grid card-grid--2x2">
+                <section class="row g-3 g-md-4" aria-label="Flujo de gestión del administrador">
 
-                    <!-- TARJETA 1: GESTIÓN DE CURSOS -> Lleva a admin/cursos.html
-                         BACKEND (AdminController):
-                         - Contador: añadir th:text="${totalCursos != null ? #numbers.formatInteger(totalCursos, 2) : '00'}" -->
-                    <a th:href="@{/admin/cursos}" href="./cursos.html" class="access-card">
-                        <div class="icon-wrapper mb-2"><i class="bi bi-book fs-4"></i></div>
-                        <h3 class="font-display fw-bold m-0 mb-3" style="font-size: 19px; line-height: 1.2;">
-                            Gestión de<br>Cursos
-                        </h3>
-                        <div class="mt-auto">
-                            <p class="access-card__number font-mono m-0" style="font-size: 28px; font-weight: 500; line-height: 1;">03</p>
-                            <p class="m-0 mt-1" style="font-size: 13px; color: var(--color-text-secondary);">Cursos activos</p>
-                        </div>
-                    </a>
+                    <div class="col-12 col-md-6">
+                        <a th:href="@{/admin/cursos}" href="./cursos.html" class="access-card h-100 d-flex flex-column justify-content-between text-decoration-none">
+                            <div>
+                                <div class="d-flex align-items-center justify-content-between mb-3">
+                                    <div class="icon-wrapper m-0">
+                                        <i class="bi bi-book fs-4"></i>
+                                    </div>
+                                    <span class="font-mono" style="font-size: 12px; font-weight: 700; color: var(--color-accent);">
+                                        01
+                                    </span>
+                                </div>
+                                <h2 class="font-display fw-bold m-0 mb-2" style="font-size: 19px; line-height: 1.25;">
+                                    Gestión de Cursos
+                                </h2>
+                                <p class="m-0" style="font-size: 13.5px; color: var(--color-text-secondary); line-height: 1.5;">
+                                    Da de alta los cursos académicos por periodo lectivo, edita sus datos y controla qué promociones permanecen activas.
+                                </p>
+                            </div>
 
-                    <!-- TARJETA 2: GESTIÓN DE USUARIOS -> Lleva a admin/usuarios.html
-                         BACKEND (AdminController):
-                         - Contador: añadir th:text="${totalUsuarios != null ? #numbers.formatInteger(totalUsuarios, 2) : '00'}" -->
-                    <a th:href="@{/admin/usuarios}" href="./usuarios.html" class="access-card">
-                        <div class="icon-wrapper mb-2"><i class="bi bi-person fs-4"></i></div>
-                        <h3 class="font-display fw-bold m-0 mb-3" style="font-size: 19px; line-height: 1.2;">
-                            Gestión de<br>Usuarios
-                        </h3>
-                        <div class="mt-auto">
-                            <p class="access-card__number font-mono m-0" style="font-size: 28px; font-weight: 500; line-height: 1;">05</p>
-                            <p class="m-0 mt-1" style="font-size: 13px; color: var(--color-text-secondary);">Usuarios registrados</p>
-                        </div>
-                    </a>
+                            <div class="d-flex align-items-center justify-content-between pt-3 mt-4 border-top"
+                                 style="border-color: var(--color-border-subtle) !important;">
+                                <span class="font-mono text-uppercase" style="font-size: 11px; letter-spacing: 0.05em; color: var(--color-text-secondary);">
+                                    <strong style="color: var(--color-text-primary);" th:text="${totalCursos != null ? #numbers.formatInteger(totalCursos, 2) : '00'}">00</strong> cursos activos · Ir a Cursos
+                                </span>
+                                <i class="bi bi-arrow-right" style="color: var(--color-accent);"></i>
+                            </div>
+                        </a>
+                    </div>
 
-                    <!-- TARJETA 3: GESTIÓN DE GRUPOS -> Lleva a admin/grupos.html
-                         BACKEND (AdminController):
-                         - Contador: añadir th:text="${totalGrupos != null ? #numbers.formatInteger(totalGrupos, 2) : '00'}" -->
-                    <a th:href="@{/admin/grupos}" href="./grupos.html" class="access-card">
-                        <div class="icon-wrapper mb-2"><i class="bi bi-grid fs-4"></i></div>
-                        <h3 class="font-display fw-bold m-0 mb-3" style="font-size: 19px; line-height: 1.2;">
-                            Gestión de<br>Grupos
-                        </h3>
-                        <div class="mt-auto">
-                            <p class="access-card__number font-mono m-0" style="font-size: 28px; font-weight: 500; line-height: 1;">12</p>
-                            <p class="m-0 mt-1" style="font-size: 13px; color: var(--color-text-secondary);">Grupos formados</p>
-                        </div>
-                    </a>
+                    <div class="col-12 col-md-6">
+                        <a th:href="@{/admin/usuarios}" href="./usuarios.html" class="access-card h-100 d-flex flex-column justify-content-between text-decoration-none">
+                            <div>
+                                <div class="d-flex align-items-center justify-content-between mb-3">
+                                    <div class="icon-wrapper m-0">
+                                        <i class="bi bi-people fs-4"></i>
+                                    </div>
+                                    <span class="font-mono" style="font-size: 12px; font-weight: 700; color: var(--color-accent);">
+                                        02
+                                    </span>
+                                </div>
+                                <h2 class="font-display fw-bold m-0 mb-2" style="font-size: 19px; line-height: 1.25;">
+                                    Gestión de Usuarios
+                                </h2>
+                                <p class="m-0" style="font-size: 13.5px; color: var(--color-text-secondary); line-height: 1.5;">
+                                    Matricula estudiantes asignándolos a su curso correspondiente, gestiona cuentas docentes y controla su estado de acceso.
+                                </p>
+                            </div>
 
-                    <!-- TARJETA 4: GESTIÓN DE RETOS -> Lleva a admin/retos.html
-                         BACKEND (AdminController):
-                         - Contador: añadir th:text="${totalRetos != null ? #numbers.formatInteger(totalRetos, 2) : '00'}" -->
-                    <a th:href="@{/admin/retos}" href="./retos.html" class="access-card">
-                        <div class="icon-wrapper mb-2"><i class="bi bi-flag fs-4"></i></div>
-                        <h3 class="font-display fw-bold m-0 mb-3" style="font-size: 19px; line-height: 1.2;">
-                            Gestión de<br>Retos
-                        </h3>
-                        <div class="mt-auto">
-                            <p class="access-card__number font-mono m-0" style="font-size: 28px; font-weight: 500; line-height: 1;" th:text="${totalRetos != null ? #numbers.formatInteger(totalRetos, 2) : '00'}">08</p>
-                            <p class="m-0 mt-1" style="font-size: 13px; color: var(--color-text-secondary);">Retos en curso</p>
-                        </div>
-                    </a>
+                            <div class="d-flex align-items-center justify-content-between pt-3 mt-4 border-top"
+                                 style="border-color: var(--color-border-subtle) !important;">
+                                <span class="font-mono text-uppercase" style="font-size: 11px; letter-spacing: 0.05em; color: var(--color-text-secondary);">
+                                    <strong style="color: var(--color-text-primary);" th:text="${totalUsuarios != null ? #numbers.formatInteger(totalUsuarios, 2) : '00'}">00</strong> usuarios registrados · Ir a Usuarios
+                                </span>
+                                <i class="bi bi-arrow-right" style="color: var(--color-accent);"></i>
+                            </div>
+                        </a>
+                    </div>
 
-                    <!-- TARJETA 5: CIERRE DE PERIODO -> Lleva a admin/promocion.html -->
-                    <a th:href="@{/admin/promocion}" href="./promocion.html" class="access-card">
-                        <div class="icon-wrapper mb-2"><i class="bi bi-arrow-repeat fs-4"></i></div>
-                        <h3 class="font-display fw-bold m-0 mb-3" style="font-size: 19px; line-height: 1.2;">
-                            Cierre de<br>Periodo
-                        </h3>
-                        <div class="mt-auto">
-                            <p class="access-card__number font-mono m-0" style="font-size: 28px; font-weight: 500; line-height: 1;"><i class="bi bi-mortarboard"></i></p>
-                            <p class="m-0 mt-1" style="font-size: 13px; color: var(--color-text-secondary);">Promoción masiva</p>
-                        </div>
-                    </a>
+                    <div class="col-12 col-md-6">
+                        <a th:href="@{/admin/retos}" href="./retos.html" class="access-card h-100 d-flex flex-column justify-content-between text-decoration-none">
+                            <div>
+                                <div class="d-flex align-items-center justify-content-between mb-3">
+                                    <div class="icon-wrapper m-0">
+                                        <i class="bi bi-flag fs-4"></i>
+                                    </div>
+                                    <span class="font-mono" style="font-size: 12px; font-weight: 700; color: var(--color-accent);">
+                                        03
+                                    </span>
+                                </div>
+                                <h2 class="font-display fw-bold m-0 mb-2" style="font-size: 19px; line-height: 1.25;">
+                                    Gestión de Retos
+                                </h2>
+                                <p class="m-0" style="font-size: 13.5px; color: var(--color-text-secondary); line-height: 1.5;">
+                                    Crea y edita los retos colaborativos ETHAZI de cada curso y finalízalos al terminar para conservarlos como historial.
+                                </p>
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between pt-3 mt-4 border-top"
+                                 style="border-color: var(--color-border-subtle) !important;">
+                                <span class="font-mono text-uppercase" style="font-size: 11px; letter-spacing: 0.05em; color: var(--color-text-secondary);">
+                                    <strong style="color: var(--color-text-primary);" th:text="${totalRetos != null ? #numbers.formatInteger(totalRetos, 2) : '00'}">00</strong> retos registrados · Ir a Retos
+                                </span>
+                                <i class="bi bi-arrow-right" style="color: var(--color-accent);"></i>
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="col-12 col-md-6">
+                        <a th:href="@{/admin/grupos}" href="./grupos.html" class="access-card h-100 d-flex flex-column justify-content-between text-decoration-none">
+                            <div>
+                                <div class="d-flex align-items-center justify-content-between mb-3">
+                                    <div class="icon-wrapper m-0">
+                                        <i class="bi bi-grid fs-4"></i>
+                                    </div>
+                                    <span class="font-mono" style="font-size: 12px; font-weight: 700; color: var(--color-accent);">
+                                        04
+                                    </span>
+                                </div>
+                                <h2 class="font-display fw-bold m-0 mb-2" style="font-size: 19px; line-height: 1.25;">
+                                    Gestión de Grupos
+                                </h2>
+                                <p class="m-0" style="font-size: 13.5px; color: var(--color-text-secondary); line-height: 1.5;">
+                                    Conforma los equipos de trabajo vinculados a cada reto, genera sus fases iniciales y asigna o modifica sus integrantes.
+                                </p>
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between pt-3 mt-4 border-top"
+                                 style="border-color: var(--color-border-subtle) !important;">
+                                <span class="font-mono text-uppercase" style="font-size: 11px; letter-spacing: 0.05em; color: var(--color-text-secondary);">
+                                    <strong style="color: var(--color-text-primary);" th:text="${totalGrupos != null ? #numbers.formatInteger(totalGrupos, 2) : '00'}">00</strong> grupos formados · Ir a Grupos
+                                </span>
+                                <i class="bi bi-arrow-right" style="color: var(--color-accent);"></i>
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="col-12">
+                        <a th:href="@{/admin/promocion}" href="./promocion.html" class="access-card h-100 d-flex flex-column justify-content-between text-decoration-none">
+                            <div>
+                                <div class="d-flex align-items-center justify-content-between mb-3">
+                                    <div class="icon-wrapper m-0">
+                                        <i class="bi bi-arrow-repeat fs-4"></i>
+                                    </div>
+                                    <span class="font-mono" style="font-size: 12px; font-weight: 700; color: var(--color-accent);">
+                                        05
+                                    </span>
+                                </div>
+                                <h2 class="font-display fw-bold m-0 mb-2" style="font-size: 19px; line-height: 1.25;">
+                                    Cierre de Periodo
+                                </h2>
+                                <p class="m-0" style="font-size: 13.5px; color: var(--color-text-secondary); line-height: 1.5;">
+                                    Promociona al alumnado de 1º creando automáticamente el curso de 2º del siguiente periodo, gestiona repetidores y purga recursivamente historiales obsoletos al finalizar ciclo.
+                                </p>
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between pt-3 mt-4 border-top"
+                                 style="border-color: var(--color-border-subtle) !important;">
+                                <span class="font-mono text-uppercase" style="font-size: 11px; letter-spacing: 0.05em; color: var(--color-text-secondary);">
+                                    Promoción masiva · Ir a Cierre de Periodo
+                                </span>
+                                <i class="bi bi-arrow-right" style="color: var(--color-accent);"></i>
+                            </div>
+                        </a>
+                    </div>
 
                 </section>
 

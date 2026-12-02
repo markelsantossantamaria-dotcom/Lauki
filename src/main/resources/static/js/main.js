@@ -256,49 +256,156 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!nativeSelect || !trigger || !triggerText || !menu) return;
 
-        // Construye las opciones visuales a partir de los <option> (incluidos los generados por Thymeleaf)
-        Array.from(nativeSelect.options).forEach((opt, index) => {
-            const li = document.createElement('li');
-            li.className = 'lauki-select__option' + (opt.selected ? ' is-selected' : '');
-            li.setAttribute('role', 'option');
-            li.innerHTML = `<span>${opt.textContent}</span><i class="bi bi-check-circle ${opt.selected ? '' : 'd-none'}"></i>`;
+        function syncCustomSelectUI() {
+            const selectedIndex = nativeSelect.selectedIndex;
+            const selectedOpt = selectedIndex >= 0 ? nativeSelect.options[selectedIndex] : null;
+            if (selectedOpt) {
+                triggerText.textContent = selectedOpt.textContent;
+                triggerText.classList.toggle('is-placeholder', selectedOpt.disabled || selectedOpt.value === '');
+            }
+            menu.querySelectorAll('.lauki-select__option').forEach((item, idx) => {
+                item.classList.toggle('is-selected', idx === selectedIndex);
+                const icon = item.querySelector('i');
+                if (icon) icon.classList.toggle('d-none', idx !== selectedIndex);
+            });
+        }
 
-            li.addEventListener('click', () => {
-                nativeSelect.value = opt.value;
-                triggerText.textContent = opt.textContent;
-                triggerText.classList.toggle('is-placeholder', opt.disabled || opt.value === '');
+        function resetMenuPosition() {
+            menu.style.position = '';
+            menu.style.top = '';
+            menu.style.left = '';
+            menu.style.right = '';
+            menu.style.bottom = '';
+            menu.style.width = '';
+            menu.style.maxHeight = '';
+            menu.style.zIndex = '';
+        }
 
-                menu.querySelectorAll('.lauki-select__option').forEach((item, idx) => {
-                    item.classList.toggle('is-selected', idx === index);
-                    const icon = item.querySelector('i');
-                    if (icon) icon.classList.toggle('d-none', idx !== index);
+        function positionFloatingMenu() {
+            const inModal = !!wrapper.closest('.modal-card');
+            const inGroupCard = !!wrapper.closest('.group-card');
+            const inPromocionRow = !!wrapper.closest('.fila-alumno');
+            if (!inModal && !inGroupCard && !inPromocionRow) {
+                resetMenuPosition();
+                return;
+            }
+            const rect = trigger.getBoundingClientRect();
+            const openDown = wrapper.classList.contains('lauki-select--down');
+            menu.style.position = 'fixed';
+            menu.style.left = `${rect.left}px`;
+            menu.style.right = 'auto';
+            menu.style.width = `${rect.width}px`;
+            menu.style.zIndex = '1070';
+            if (openDown) {
+                const spaceBelow = window.innerHeight - rect.bottom - 16;
+                menu.style.top = `${rect.bottom + 6}px`;
+                menu.style.bottom = 'auto';
+                menu.style.maxHeight = `${Math.max(120, Math.min(220, spaceBelow))}px`;
+            } else {
+                const spaceAbove = rect.top - 16;
+                menu.style.top = 'auto';
+                menu.style.bottom = `${window.innerHeight - rect.top + 6}px`;
+                menu.style.maxHeight = `${Math.max(120, Math.min(220, spaceAbove))}px`;
+            }
+        }
+
+        function closeSelectMenu() {
+            wrapper.classList.remove('is-open');
+            menu.classList.add('d-none');
+            resetMenuPosition();
+        }
+
+        function rebuildCustomSelectMenu() {
+            menu.replaceChildren();
+            Array.from(nativeSelect.options).forEach((opt) => {
+                const li = document.createElement('li');
+                li.className = 'lauki-select__option' + (opt.selected ? ' is-selected' : '');
+                if (opt.disabled) {
+                    li.classList.add('opacity-50');
+                    li.style.pointerEvents = 'none';
+                }
+                li.setAttribute('role', 'option');
+                li.innerHTML = `<span>${opt.textContent}</span><i class="bi bi-check-circle ${opt.selected ? '' : 'd-none'}"></i>`;
+
+                li.addEventListener('click', () => {
+                    if (opt.disabled) return;
+                    nativeSelect.value = opt.value;
+                    syncCustomSelectUI();
+                    closeSelectMenu();
+                    nativeSelect.dispatchEvent(new Event('change', { bubbles: true }));
                 });
 
-                wrapper.classList.remove('is-open');
-                menu.classList.add('d-none');
+                menu.appendChild(li);
             });
+            syncCustomSelectUI();
+        }
 
-            menu.appendChild(li);
-        });
+        rebuildCustomSelectMenu();
+        nativeSelect.addEventListener('change', syncCustomSelectUI);
+        nativeSelect.addEventListener('rebuild-custom-select', rebuildCustomSelectMenu);
 
         trigger.addEventListener('click', (e) => {
             e.stopPropagation();
             const isOpen = wrapper.classList.contains('is-open');
             document.querySelectorAll('[data-custom-select]').forEach(other => {
                 other.classList.remove('is-open');
-                other.querySelector('.lauki-select__menu')?.classList.add('d-none');
+                const otherMenu = other.querySelector('.lauki-select__menu');
+                if (otherMenu) {
+                    otherMenu.classList.add('d-none');
+                    otherMenu.style.position = '';
+                    otherMenu.style.top = '';
+                    otherMenu.style.left = '';
+                    otherMenu.style.right = '';
+                    otherMenu.style.bottom = '';
+                    otherMenu.style.width = '';
+                    otherMenu.style.maxHeight = '';
+                    otherMenu.style.zIndex = '';
+                }
             });
             if (!isOpen) {
                 wrapper.classList.add('is-open');
                 menu.classList.remove('d-none');
+                positionFloatingMenu();
             }
         });
+
+        window.addEventListener('resize', () => {
+            if (wrapper.classList.contains('is-open')) {
+                positionFloatingMenu();
+            }
+        });
+
+        window.addEventListener('scroll', () => {
+            if (wrapper.classList.contains('is-open')) {
+                positionFloatingMenu();
+            }
+        }, { passive: true });
+
+        const modalCard = wrapper.closest('.modal-card');
+        if (modalCard) {
+            modalCard.addEventListener('scroll', () => {
+                if (wrapper.classList.contains('is-open')) {
+                    positionFloatingMenu();
+                }
+            });
+        }
     });
 
     document.addEventListener('click', () => {
         document.querySelectorAll('[data-custom-select]').forEach(wrapper => {
             wrapper.classList.remove('is-open');
-            wrapper.querySelector('.lauki-select__menu')?.classList.add('d-none');
+            const m = wrapper.querySelector('.lauki-select__menu');
+            if (m) {
+                m.classList.add('d-none');
+                m.style.position = '';
+                m.style.top = '';
+                m.style.left = '';
+                m.style.right = '';
+                m.style.bottom = '';
+                m.style.width = '';
+                m.style.maxHeight = '';
+                m.style.zIndex = '';
+            }
         });
     });
 
@@ -308,10 +415,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const idInput = document.getElementById('edit-curso-id');
             const nombreInput = document.getElementById('edit-curso-nombre');
             const periodoInput = document.getElementById('edit-curso-periodo');
+            const activoInput = document.getElementById('edit-curso-activo');
 
             if (idInput) idInput.value = btn.getAttribute('data-curso-id') || '';
             if (nombreInput) nombreInput.value = btn.getAttribute('data-curso-nombre') || '';
             if (periodoInput) periodoInput.value = btn.getAttribute('data-curso-periodo') || '';
+            if (activoInput) {
+                activoInput.value = btn.getAttribute('data-curso-activo') || 'true';
+                activoInput.dispatchEvent(new Event('change'));
+            }
         });
     });
 
@@ -325,7 +437,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (idInput) idInput.value = btn.getAttribute('data-reto-id') || '';
             if (nombreInput) nombreInput.value = btn.getAttribute('data-reto-nombre') || '';
             if (descInput) descInput.value = btn.getAttribute('data-reto-descripcion') || '';
-            if (cursoSelect) cursoSelect.value = btn.getAttribute('data-reto-curso-id') || '';
+            if (cursoSelect) {
+                cursoSelect.value = btn.getAttribute('data-reto-curso-id') || '';
+                cursoSelect.dispatchEvent(new Event('change'));
+            }
         });
     });
 
@@ -418,6 +533,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     retoSelect.appendChild(opt);
                 });
 
+                retoSelect.dispatchEvent(new Event('rebuild-custom-select'));
+
                 if (filtrados.length === 0) {
                     if (avisoVacio) avisoVacio.classList.remove('d-none');
                     if (submitBtn) submitBtn.disabled = true;
@@ -433,6 +550,74 @@ document.addEventListener('DOMContentLoaded', () => {
                 const nombreInput = document.getElementById('grupo-nombre');
                 if (nombreInput) {
                     nombreInput.value = '';
+                    setTimeout(() => nombreInput.focus(), 50);
+                }
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-action="abrir-modal-editar-grupo"]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const grupoId = btn.getAttribute('data-grupo-id') || '';
+            const grupoNombre = btn.getAttribute('data-grupo-nombre') || '';
+            const retoIdActual = String(btn.getAttribute('data-reto-id') || '');
+            const cursoId = String(btn.getAttribute('data-curso-id') || '');
+            const cursoNombre = btn.getAttribute('data-curso-nombre') || 'Sin curso';
+
+            const badge = document.getElementById('modal-editar-grupo-curso-badge');
+            if (badge) {
+                badge.textContent = `Curso: ${cursoNombre}`;
+                badge.setAttribute('data-active-curso-id', cursoId);
+            }
+
+            const idInput = document.getElementById('edit-grupo-id');
+            const nombreInput = document.getElementById('edit-grupo-nombre');
+            const retoSelect = document.getElementById('edit-grupo-reto');
+            const avisoVacio = document.getElementById('edit-grupo-reto-vacio');
+            const submitBtn = document.getElementById('btn-submit-editar-grupo');
+
+            if (idInput) idInput.value = grupoId;
+            if (nombreInput) nombreInput.value = grupoNombre;
+
+            if (retoSelect) {
+                retoSelect.innerHTML = '<option value="" disabled>Selecciona un reto</option>';
+                const filtrados = cursoId
+                    ? listaOpcionesRetos.filter(r => String(r.cursoId) === cursoId)
+                    : listaOpcionesRetos;
+
+                filtrados.forEach(r => {
+                    const opt = document.createElement('option');
+                    opt.value = r.id;
+                    opt.textContent = r.nombre;
+                    opt.setAttribute('data-curso-id', r.cursoId);
+                    if (String(r.id) === retoIdActual) {
+                        opt.selected = true;
+                    }
+                    retoSelect.appendChild(opt);
+                });
+
+                if (retoIdActual) {
+                    retoSelect.value = retoIdActual;
+                } else {
+                    retoSelect.selectedIndex = 0;
+                }
+
+                retoSelect.dispatchEvent(new Event('rebuild-custom-select'));
+
+                if (filtrados.length === 0) {
+                    if (avisoVacio) avisoVacio.classList.remove('d-none');
+                    if (submitBtn) submitBtn.disabled = true;
+                } else {
+                    if (avisoVacio) avisoVacio.classList.add('d-none');
+                    if (submitBtn) submitBtn.disabled = false;
+                }
+            }
+
+            const modal = document.getElementById('modal-editar-grupo');
+            if (modal) {
+                modal.classList.remove('d-none');
+                if (nombreInput) {
                     setTimeout(() => nombreInput.focus(), 50);
                 }
             }
@@ -463,7 +648,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!collapseEl) return;
 
         header.addEventListener('click', (e) => {
-            if (e.target.closest('button') || e.target.closest('[data-action]')) {
+            if (e.target.closest('button') || e.target.closest('[data-action]') || e.target.closest('[data-stop-accordion]')) {
                 return;
             }
             const bsCollapse = bootstrap.Collapse.getOrCreateInstance(collapseEl, { toggle: false });
@@ -483,6 +668,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.addEventListener('submit', (e) => {
         const form = e.target;
+
+        const confirmMessage = form.getAttribute('data-confirm-message');
+        if (confirmMessage && !window.confirm(confirmMessage)) {
+            e.preventDefault();
+            return;
+        }
+
+        if (form.classList.contains('group-card__form')) {
+            const selectAlumno = form.querySelector('select[name="usuarioId"]');
+            if (selectAlumno && !selectAlumno.value) {
+                e.preventDefault();
+                form.querySelector('.lauki-select__trigger')?.click();
+                return;
+            }
+        }
+
+        if (form.closest('#modal-nuevo-grupo') || form.closest('#modal-editar-grupo')) {
+            const inputNombre = form.querySelector('input[name="nombre"]');
+            if (inputNombre && !inputNombre.value.trim()) {
+                e.preventDefault();
+                inputNombre.focus();
+                return;
+            }
+            const selectReto = form.querySelector('select[name="retoId"]');
+            if (selectReto && !selectReto.value) {
+                e.preventDefault();
+                form.querySelector('.lauki-select__trigger')?.click();
+                return;
+            }
+        }
+
         const courseCard = form.closest('.course-group-card');
         const sinCursoCard = form.closest('#seccion-grupos-sin-curso');
 
@@ -501,6 +717,14 @@ document.addEventListener('DOMContentLoaded', () => {
             if (match) {
                 sessionStorage.setItem('lauki_grupos_open_on_reload', `#curso-grupos-${match}`);
             }
+            sessionStorage.setItem('lauki_grupos_scroll_pos', String(window.scrollY));
+        } else if (form.closest('#modal-editar-grupo')) {
+            const modalBadge = document.getElementById('modal-editar-grupo-curso-badge');
+            const match = modalBadge?.getAttribute('data-active-curso-id');
+            if (match) {
+                sessionStorage.setItem('lauki_grupos_open_on_reload', `#curso-grupos-${match}`);
+            }
+            sessionStorage.setItem('lauki_grupos_scroll_pos', String(window.scrollY));
         }
     });
 
@@ -538,6 +762,28 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => toast.remove(), 250);
         }, 4000);
     }
+
+    document.addEventListener('click', (e) => {
+        const closeBtn = e.target.closest('[data-toast-close]');
+        if (closeBtn) {
+            closeBtn.closest('.toast-lauki')?.remove();
+        }
+    });
+
+    document.querySelectorAll('select[data-auto-submit]').forEach(select => {
+        select.addEventListener('change', () => {
+            select.form?.submit();
+        });
+    });
+
+    document.querySelectorAll('#lauki-toast-container .toast-lauki').forEach(toast => {
+        setTimeout(() => {
+            if (!toast.isConnected) return;
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.25s ease';
+            setTimeout(() => toast.remove(), 250);
+        }, 5000);
+    });
 
     function renderAvatarContent(container, fotoUrl, initials, altText) {
         if (!container) return;
@@ -1160,4 +1406,957 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    function initAdminCursos() {
+        const tbody = document.getElementById('tabla-cursos-body');
+        if (!tbody) return;
+
+        let estadoActivo = 'true';
+        const input = document.getElementById('filtro-curso-input');
+        const tabActivo = document.getElementById('tab-estado-activo');
+        const tabInactivo = document.getElementById('tab-estado-inactivo');
+
+        function normalizarNombre(texto) {
+            return (texto || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-zA-Z]/g, '')
+                .toLowerCase();
+        }
+
+        function ordenarFilas() {
+            const rows = Array.from(tbody.querySelectorAll('.curso-row'));
+            rows.sort((a, b) => {
+                const activoA = (a.getAttribute('data-activo') || 'true').toLowerCase() === 'true';
+                const activoB = (b.getAttribute('data-activo') || 'true').toLowerCase() === 'true';
+                if (activoA !== activoB) {
+                    return activoA ? -1 : 1;
+                }
+
+                const nombreA = a.getAttribute('data-nombre') || '';
+                const nombreB = b.getAttribute('data-nombre') || '';
+                const cmpLimpio = normalizarNombre(nombreA).localeCompare(normalizarNombre(nombreB), 'es');
+                if (cmpLimpio !== 0) {
+                    return cmpLimpio;
+                }
+
+                const periodoA = a.getAttribute('data-periodo') || '';
+                const periodoB = b.getAttribute('data-periodo') || '';
+                if (!activoA) {
+                    const cmpPeriodo = periodoB.localeCompare(periodoA);
+                    if (cmpPeriodo !== 0) {
+                        return cmpPeriodo;
+                    }
+                }
+
+                return nombreA.localeCompare(nombreB, 'es', { sensitivity: 'base' });
+            });
+
+            rows.forEach(row => tbody.appendChild(row));
+        }
+
+        ordenarFilas();
+
+        function aplicarFiltro() {
+            const query = (input ? input.value : '').toLowerCase().trim();
+            document.querySelectorAll('.curso-row').forEach(row => {
+                const nombre = (row.getAttribute('data-nombre') || '').toLowerCase();
+                const periodo = (row.getAttribute('data-periodo') || '').toLowerCase();
+                const activo = (row.getAttribute('data-activo') || 'true').toLowerCase();
+
+                const coincideEstado = activo === estadoActivo;
+                const coincideTexto = !query || nombre.includes(query) || periodo.includes(query);
+                row.classList.toggle('d-none', !(coincideEstado && coincideTexto));
+            });
+        }
+
+        function cambiarEstado(estado) {
+            estadoActivo = estado;
+            if (estado === 'true') {
+                tabActivo?.classList.add('active');
+                tabInactivo?.classList.remove('active');
+            } else {
+                tabInactivo?.classList.add('active');
+                tabActivo?.classList.remove('active');
+            }
+            aplicarFiltro();
+        }
+
+        tabActivo?.addEventListener('click', () => cambiarEstado('true'));
+        tabInactivo?.addEventListener('click', () => cambiarEstado('false'));
+        input?.addEventListener('input', aplicarFiltro);
+
+        const STORAGE_TAB_KEY = 'lauki_cursos_tab_activo';
+        const tabPendiente = sessionStorage.getItem(STORAGE_TAB_KEY);
+        if (tabPendiente === 'true' || tabPendiente === 'false') {
+            sessionStorage.removeItem(STORAGE_TAB_KEY);
+            cambiarEstado(tabPendiente);
+        } else {
+            cambiarEstado('true');
+        }
+
+        ['modal-nuevo-curso', 'modal-editar-curso'].forEach(modalId => {
+            const form = document.querySelector(`#${modalId} form`);
+            form?.addEventListener('submit', () => {
+                sessionStorage.setItem(STORAGE_TAB_KEY, estadoActivo);
+            });
+        });
+
+        const modalEliminarCurso = document.getElementById('modal-eliminar-curso');
+        const formEliminarCurso = document.getElementById('form-eliminar-curso');
+        const pasoEliminar1 = document.getElementById('eliminar-curso-paso-1');
+        const pasoEliminar2 = document.getElementById('eliminar-curso-paso-2');
+        const btnEliminarSiguiente = document.getElementById('btn-eliminar-curso-siguiente');
+        const btnEliminarVolver = document.getElementById('btn-eliminar-curso-volver');
+        const checkConfirmarEliminar = document.getElementById('confirmar-eliminacion-curso-check');
+        const btnEliminarConfirmar = document.getElementById('btn-eliminar-curso-confirmar');
+
+        function resetearModalEliminarCurso() {
+            pasoEliminar1?.classList.remove('d-none');
+            pasoEliminar2?.classList.add('d-none');
+            if (checkConfirmarEliminar) checkConfirmarEliminar.checked = false;
+            if (btnEliminarConfirmar) btnEliminarConfirmar.disabled = true;
+        }
+
+        document.querySelectorAll('[data-modal-open="modal-eliminar-curso"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-curso-id') || '';
+                const nombre = btn.getAttribute('data-curso-nombre') || '';
+                const periodo = btn.getAttribute('data-curso-periodo') || '';
+                const etiqueta = nombre + (periodo ? ` (${periodo})` : '');
+
+                const idInput = document.getElementById('eliminar-curso-id');
+                if (idInput) idInput.value = id;
+
+                const nombreTxt = document.getElementById('eliminar-curso-nombre');
+                if (nombreTxt) nombreTxt.textContent = etiqueta;
+
+                const nombreConfirmTxt = document.getElementById('eliminar-curso-nombre-confirm');
+                if (nombreConfirmTxt) nombreConfirmTxt.textContent = etiqueta;
+
+                resetearModalEliminarCurso();
+            });
+        });
+
+        btnEliminarSiguiente?.addEventListener('click', () => {
+            pasoEliminar1?.classList.add('d-none');
+            pasoEliminar2?.classList.remove('d-none');
+            if (checkConfirmarEliminar) checkConfirmarEliminar.checked = false;
+            if (btnEliminarConfirmar) btnEliminarConfirmar.disabled = true;
+        });
+
+        btnEliminarVolver?.addEventListener('click', resetearModalEliminarCurso);
+
+        if (checkConfirmarEliminar && btnEliminarConfirmar) {
+            checkConfirmarEliminar.addEventListener('change', () => {
+                btnEliminarConfirmar.disabled = !checkConfirmarEliminar.checked;
+            });
+        }
+
+        formEliminarCurso?.addEventListener('submit', (e) => {
+            const enPaso2 = pasoEliminar2 && !pasoEliminar2.classList.contains('d-none');
+            const confirmado = checkConfirmarEliminar && checkConfirmarEliminar.checked;
+            if (!enPaso2 || !confirmado) {
+                e.preventDefault();
+                return;
+            }
+            sessionStorage.setItem(STORAGE_TAB_KEY, estadoActivo);
+        });
+
+        if (modalEliminarCurso) {
+            modalEliminarCurso.querySelectorAll('[data-modal-close]').forEach(btn => {
+                btn.addEventListener('click', resetearModalEliminarCurso);
+            });
+            modalEliminarCurso.addEventListener('click', (e) => {
+                if (e.target === modalEliminarCurso) {
+                    resetearModalEliminarCurso();
+                }
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                resetearModalEliminarCurso();
+            }
+        });
+
+        function formatearNombreCursoValor(valor) {
+            const limpio = (valor || '').trim().replace(/\s+/g, ' ');
+            if (!limpio) return '';
+            const match = limpio.match(/^(\d+)\s*(?:[º°.]\s*|[oO]\s+|\s+)(.+)$/);
+            if (match) {
+                return `${match[1]}º ${match[2].trim().replace(/\s+/g, ' ').toLocaleUpperCase('es-ES')}`;
+            }
+            return limpio.toLocaleUpperCase('es-ES');
+        }
+
+        ['nombre-curso', 'edit-curso-nombre'].forEach(inputId => {
+            const field = document.getElementById(inputId);
+            if (!field) return;
+            field.addEventListener('blur', () => {
+                field.value = formatearNombreCursoValor(field.value);
+            });
+            const form = field.closest('form');
+            form?.addEventListener('submit', () => {
+                field.value = formatearNombreCursoValor(field.value);
+            });
+        });
+    }
+
+    function initAdminUsuarios() {
+        const tbody = document.getElementById('tabla-usuarios-body');
+        if (!tbody) return;
+
+        const STORAGE_ROL_KEY = 'lauki_usuarios_tab_rol';
+        const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+        const MIN_PASSWORD_LEN = 5;
+        let rolActivo = 'ESTUDIANTE';
+
+        const filtroInput = document.getElementById('filtro-usuario-input');
+        const tabEstudiante = document.getElementById('tab-rol-estudiante');
+        const tabAdmin = document.getElementById('tab-rol-admin');
+        const btnNuevoText = document.getElementById('btn-nuevo-usuario-text');
+        const thColumnaNombre = document.getElementById('th-columna-nombre');
+
+        const modalTitulo = document.getElementById('modal-alumno-title');
+        const rolHidden = document.getElementById('nuevo-usuario-rol');
+        const cursoWrapper = document.getElementById('nuevo-usuario-curso-wrapper');
+        const cursoSelect = document.getElementById('alumno-curso');
+        const nombreNuevoInput = document.getElementById('alumno-nombre');
+        const emailInput = document.getElementById('alumno-email');
+        const passwordNuevoInput = document.getElementById('alumno-password');
+
+        const formNuevoUsuario = document.getElementById('form-nuevo-usuario');
+        const formEditarUsuario = document.getElementById('form-editar-usuario');
+        const formEliminarUsuario = document.getElementById('form-eliminar-usuario');
+        const noAutofillInputs = document.querySelectorAll('[data-no-autofill]');
+
+        function activarNoAutofill() {
+            noAutofillInputs.forEach(field => {
+                field.setAttribute('readonly', 'readonly');
+            });
+        }
+
+        noAutofillInputs.forEach(field => {
+            const habilitar = () => field.removeAttribute('readonly');
+            field.addEventListener('pointerdown', habilitar);
+            field.addEventListener('focus', habilitar);
+        });
+
+        function mostrarErrorCampo(inputEl, errorId, mensaje) {
+            const errorEl = document.getElementById(errorId);
+            inputEl?.classList.add('is-field-invalid');
+            if (errorEl) {
+                errorEl.textContent = mensaje;
+                errorEl.classList.remove('d-none');
+            }
+        }
+
+        function limpiarErrorCampo(inputEl, errorId) {
+            const errorEl = document.getElementById(errorId);
+            inputEl?.classList.remove('is-field-invalid');
+            if (errorEl) {
+                errorEl.textContent = '';
+                errorEl.classList.add('d-none');
+            }
+        }
+
+        function limpiarErroresFormulario(pares) {
+            pares.forEach(par => limpiarErrorCampo(par.input, par.errorId));
+        }
+
+        const camposNuevo = [
+            { input: nombreNuevoInput, errorId: 'alumno-nombre-error' },
+            { input: emailInput, errorId: 'alumno-email-error' },
+            { input: passwordNuevoInput, errorId: 'alumno-password-error' }
+        ];
+
+        const editNombreInput = document.getElementById('edit-usuario-nombre');
+        const editCorreoInput = document.getElementById('edit-usuario-correo');
+        const editPasswordInput = document.getElementById('edit-usuario-password');
+
+        const camposEditar = [
+            { input: editNombreInput, errorId: 'edit-usuario-nombre-error' },
+            { input: editCorreoInput, errorId: 'edit-usuario-correo-error' },
+            { input: editPasswordInput, errorId: 'edit-usuario-password-error' }
+        ];
+
+        camposNuevo.concat(camposEditar).forEach(par => {
+            par.input?.addEventListener('input', () => limpiarErrorCampo(par.input, par.errorId));
+        });
+
+        function aplicarFiltro() {
+            const query = (filtroInput ? filtroInput.value : '').toLowerCase().trim();
+            const rows = document.querySelectorAll('.usuario-row');
+            const emptyEl = document.getElementById('usuarios-empty-state');
+            let visibles = 0;
+
+            rows.forEach(row => {
+                const nombre = (row.getAttribute('data-nombre') || '').toLowerCase();
+                const correo = (row.getAttribute('data-correo') || '').toLowerCase();
+                const rol = (row.getAttribute('data-rol') || '').toUpperCase();
+
+                const coincideRol = rol === rolActivo;
+                const coincideTexto = !query || nombre.includes(query) || correo.includes(query);
+
+                if (coincideRol && coincideTexto) {
+                    row.classList.remove('d-none');
+                    visibles++;
+                } else {
+                    row.classList.add('d-none');
+                }
+            });
+
+            if (emptyEl) {
+                emptyEl.classList.toggle('d-none', visibles > 0);
+            }
+        }
+
+        function cambiarRol(rol) {
+            rolActivo = rol;
+            if (rol === 'ESTUDIANTE') {
+                tabEstudiante?.classList.add('active');
+                tabAdmin?.classList.remove('active');
+                if (btnNuevoText) btnNuevoText.textContent = 'Nuevo Alumno';
+                if (thColumnaNombre) thColumnaNombre.textContent = 'Alumno';
+                if (modalTitulo) modalTitulo.textContent = 'Nuevo Alumno';
+                if (rolHidden) rolHidden.value = 'ESTUDIANTE';
+                cursoWrapper?.classList.remove('d-none');
+                if (cursoSelect) cursoSelect.disabled = false;
+                if (nombreNuevoInput) nombreNuevoInput.placeholder = 'Ej. Marta Ruiz';
+                if (emailInput) emailInput.placeholder = 'alumno@correo.com';
+            } else {
+                tabAdmin?.classList.add('active');
+                tabEstudiante?.classList.remove('active');
+                if (btnNuevoText) btnNuevoText.textContent = 'Nuevo Administrador';
+                if (thColumnaNombre) thColumnaNombre.textContent = 'Administrador';
+                if (modalTitulo) modalTitulo.textContent = 'Nuevo Administrador';
+                if (rolHidden) rolHidden.value = 'ADMINISTRADOR';
+                cursoWrapper?.classList.add('d-none');
+                if (cursoSelect) {
+                    cursoSelect.value = '';
+                    cursoSelect.disabled = true;
+                }
+                if (nombreNuevoInput) nombreNuevoInput.placeholder = 'Ej. Carlos Gómez';
+                if (emailInput) emailInput.placeholder = 'admin@correo.com';
+            }
+            aplicarFiltro();
+        }
+
+        tabEstudiante?.addEventListener('click', () => cambiarRol('ESTUDIANTE'));
+        tabAdmin?.addEventListener('click', () => cambiarRol('ADMINISTRADOR'));
+        filtroInput?.addEventListener('input', aplicarFiltro);
+
+        const rolPendiente = sessionStorage.getItem(STORAGE_ROL_KEY);
+        if (rolPendiente === 'ADMINISTRADOR' || rolPendiente === 'ESTUDIANTE') {
+            sessionStorage.removeItem(STORAGE_ROL_KEY);
+            cambiarRol(rolPendiente);
+        } else {
+            cambiarRol('ESTUDIANTE');
+        }
+
+        const btnNuevoUsuarioHeader = document.getElementById('btn-nuevo-usuario-header');
+        btnNuevoUsuarioHeader?.addEventListener('click', () => {
+            limpiarErroresFormulario(camposNuevo);
+            activarNoAutofill();
+        });
+
+        formNuevoUsuario?.addEventListener('submit', (e) => {
+            limpiarErroresFormulario(camposNuevo);
+            let valido = true;
+
+            const nombreVal = (nombreNuevoInput ? nombreNuevoInput.value : '').trim();
+            const correoVal = (emailInput ? emailInput.value : '').trim();
+            const passVal = passwordNuevoInput ? passwordNuevoInput.value : '';
+
+            if (!nombreVal) {
+                mostrarErrorCampo(nombreNuevoInput, 'alumno-nombre-error', 'Introduce el nombre del usuario.');
+                valido = false;
+            }
+            if (!EMAIL_REGEX.test(correoVal)) {
+                mostrarErrorCampo(emailInput, 'alumno-email-error', 'Introduce un correo electrónico válido (ej. usuario@dominio.com).');
+                valido = false;
+            }
+            if (passVal.length < MIN_PASSWORD_LEN) {
+                mostrarErrorCampo(passwordNuevoInput, 'alumno-password-error', `La contraseña debe tener al menos ${MIN_PASSWORD_LEN} caracteres.`);
+                valido = false;
+            }
+
+            if (!valido) {
+                e.preventDefault();
+                return;
+            }
+            if (emailInput) emailInput.value = correoVal;
+            sessionStorage.setItem(STORAGE_ROL_KEY, rolActivo);
+        });
+
+        formEditarUsuario?.addEventListener('submit', (e) => {
+            limpiarErroresFormulario(camposEditar);
+            let valido = true;
+
+            const nombreVal = (editNombreInput ? editNombreInput.value : '').trim();
+            const correoVal = (editCorreoInput ? editCorreoInput.value : '').trim();
+            const passVal = editPasswordInput ? editPasswordInput.value : '';
+
+            if (!nombreVal) {
+                mostrarErrorCampo(editNombreInput, 'edit-usuario-nombre-error', 'Introduce el nombre del usuario.');
+                valido = false;
+            }
+            if (!EMAIL_REGEX.test(correoVal)) {
+                mostrarErrorCampo(editCorreoInput, 'edit-usuario-correo-error', 'Introduce un correo electrónico válido (ej. usuario@dominio.com).');
+                valido = false;
+            }
+            if (passVal.length > 0 && passVal.length < MIN_PASSWORD_LEN) {
+                mostrarErrorCampo(editPasswordInput, 'edit-usuario-password-error', `La contraseña debe tener al menos ${MIN_PASSWORD_LEN} caracteres.`);
+                valido = false;
+            }
+
+            if (!valido) {
+                e.preventDefault();
+                return;
+            }
+            if (editCorreoInput) editCorreoInput.value = correoVal;
+            sessionStorage.setItem(STORAGE_ROL_KEY, rolActivo);
+        });
+
+        formEliminarUsuario?.addEventListener('submit', () => {
+            sessionStorage.setItem(STORAGE_ROL_KEY, rolActivo);
+        });
+
+        document.querySelectorAll('[data-modal-open="modal-editar-usuario"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const idInput = document.getElementById('edit-usuario-id');
+                const editCursoWrapper = document.getElementById('edit-usuario-curso-wrapper');
+                const cursoInput = document.getElementById('edit-usuario-curso');
+                const rolInput = document.getElementById('edit-usuario-rol');
+                const activoInput = document.getElementById('edit-usuario-activo');
+                const editModalTitulo = document.getElementById('modal-editar-usuario-title');
+
+                const rol = btn.getAttribute('data-usuario-rol') || 'ESTUDIANTE';
+
+                limpiarErroresFormulario(camposEditar);
+                activarNoAutofill();
+
+                if (idInput) idInput.value = btn.getAttribute('data-usuario-id') || '';
+                if (editNombreInput) editNombreInput.value = btn.getAttribute('data-usuario-nombre') || '';
+                if (editCorreoInput) editCorreoInput.value = btn.getAttribute('data-usuario-correo') || '';
+                if (editPasswordInput) editPasswordInput.value = '';
+                if (rolInput) rolInput.value = rol;
+                if (activoInput) {
+                    activoInput.value = btn.getAttribute('data-usuario-activo') || 'true';
+                    activoInput.dispatchEvent(new Event('change'));
+                }
+
+                if (rol === 'ADMINISTRADOR') {
+                    if (editModalTitulo) editModalTitulo.textContent = 'Editar Administrador';
+                    editCursoWrapper?.classList.add('d-none');
+                    if (cursoInput) {
+                        cursoInput.value = '';
+                        cursoInput.disabled = true;
+                        cursoInput.dispatchEvent(new Event('change'));
+                    }
+                } else {
+                    if (editModalTitulo) editModalTitulo.textContent = 'Editar Alumno';
+                    editCursoWrapper?.classList.remove('d-none');
+                    if (cursoInput) {
+                        cursoInput.disabled = false;
+                        cursoInput.value = btn.getAttribute('data-usuario-curso-id') || '';
+                        cursoInput.dispatchEvent(new Event('change'));
+                    }
+                }
+            });
+        });
+
+        document.querySelectorAll('[data-modal-close]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                limpiarErroresFormulario(camposNuevo);
+                limpiarErroresFormulario(camposEditar);
+                activarNoAutofill();
+            });
+        });
+
+        document.querySelectorAll('[data-modal-open="modal-eliminar-usuario"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-usuario-id') || '';
+                const nombre = btn.getAttribute('data-usuario-nombre') || '';
+                const correo = btn.getAttribute('data-usuario-correo') || '';
+
+                const idInput = document.getElementById('eliminar-usuario-id');
+                if (idInput) idInput.value = id;
+
+                const nombreTxt = document.getElementById('eliminar-usuario-nombre');
+                if (nombreTxt) {
+                    nombreTxt.textContent = nombre + (correo ? ` (${correo})` : '');
+                }
+            });
+        });
+    }
+
+    function initAdminRetos() {
+        const retosList = document.querySelector('.courses-retos-list');
+        if (!retosList) return;
+
+        const STORAGE_OPEN_KEY = 'lauki_retos_abiertos';
+        const STORAGE_SCROLL_KEY = 'lauki_retos_scroll_pos';
+
+        function guardarAcordeonesAbiertos(extraTargetId) {
+            const abiertos = [];
+            document.querySelectorAll('.courses-retos-list .collapse.show').forEach(el => {
+                if (el.id) abiertos.push(`#${el.id}`);
+            });
+            if (extraTargetId && !abiertos.includes(extraTargetId)) {
+                abiertos.push(extraTargetId);
+            }
+            sessionStorage.setItem(STORAGE_OPEN_KEY, JSON.stringify(abiertos));
+            sessionStorage.setItem(STORAGE_SCROLL_KEY, String(window.scrollY));
+        }
+
+        const rawAbiertos = sessionStorage.getItem(STORAGE_OPEN_KEY);
+        if (rawAbiertos) {
+            sessionStorage.removeItem(STORAGE_OPEN_KEY);
+            try {
+                const ids = JSON.parse(rawAbiertos);
+                if (Array.isArray(ids)) {
+                    ids.forEach(selector => {
+                        const collapseEl = document.querySelector(selector);
+                        const header = document.querySelector(`[data-bs-target="${selector}"]`);
+                        const chevron = header ? header.querySelector('.course-accordion-chevron') : null;
+                        if (collapseEl) {
+                            collapseEl.classList.add('show');
+                            if (header) header.setAttribute('aria-expanded', 'true');
+                            if (chevron) chevron.style.transform = 'rotate(90deg)';
+                        }
+                    });
+                }
+            } catch {
+            }
+        }
+
+        const savedScroll = sessionStorage.getItem(STORAGE_SCROLL_KEY);
+        if (savedScroll !== null) {
+            sessionStorage.removeItem(STORAGE_SCROLL_KEY);
+            window.scrollTo({ top: parseInt(savedScroll, 10) || 0, behavior: 'instant' });
+        }
+
+        document.querySelectorAll('.courses-retos-list form').forEach(form => {
+            form.addEventListener('submit', () => {
+                const collapse = form.closest('.collapse');
+                guardarAcordeonesAbiertos(collapse && collapse.id ? `#${collapse.id}` : null);
+            });
+        });
+
+        const formNuevoReto = document.querySelector('#modal-nuevo-reto form');
+        formNuevoReto?.addEventListener('submit', () => {
+            const cursoId = document.getElementById('reto-curso')?.value;
+            guardarAcordeonesAbiertos(cursoId ? `#curso-retos-${cursoId}` : null);
+        });
+
+        const formEditarReto = document.querySelector('#modal-editar-reto form');
+        formEditarReto?.addEventListener('submit', () => {
+            const cursoId = document.getElementById('edit-reto-curso')?.value;
+            guardarAcordeonesAbiertos(cursoId ? `#curso-retos-${cursoId}` : null);
+        });
+
+        document.querySelectorAll('[data-action="abrir-modal-nuevo-reto-curso"]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const cursoId = btn.getAttribute('data-curso-id');
+                const modal = document.getElementById('modal-nuevo-reto');
+                const cursoSelect = document.getElementById('reto-curso');
+
+                if (cursoSelect && cursoId) {
+                    cursoSelect.value = cursoId;
+                    cursoSelect.dispatchEvent(new Event('change'));
+                }
+
+                if (modal) {
+                    modal.classList.remove('d-none');
+                    const nombreInput = document.getElementById('reto-nombre');
+                    if (nombreInput) {
+                        nombreInput.value = '';
+                        setTimeout(() => nombreInput.focus(), 50);
+                    }
+                }
+            });
+        });
+
+        const modalEliminarReto = document.getElementById('modal-eliminar-reto');
+        const formEliminarReto = document.getElementById('form-eliminar-reto');
+        const pasoReto1 = document.getElementById('eliminar-reto-paso-1');
+        const pasoReto2 = document.getElementById('eliminar-reto-paso-2');
+        const btnRetoSiguiente = document.getElementById('btn-eliminar-reto-siguiente');
+        const btnRetoVolver = document.getElementById('btn-eliminar-reto-volver');
+        const checkConfirmarReto = document.getElementById('confirmar-eliminacion-reto-check');
+        const btnRetoConfirmar = document.getElementById('btn-eliminar-reto-confirmar');
+
+        function resetearModalEliminarReto() {
+            pasoReto1?.classList.remove('d-none');
+            pasoReto2?.classList.add('d-none');
+            if (checkConfirmarReto) checkConfirmarReto.checked = false;
+            if (btnRetoConfirmar) btnRetoConfirmar.disabled = true;
+        }
+
+        document.querySelectorAll('[data-modal-open="modal-eliminar-reto"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-reto-id') || '';
+                const nombre = btn.getAttribute('data-reto-nombre') || '';
+                const curso = btn.getAttribute('data-reto-curso') || '';
+                const etiqueta = nombre + (curso ? ` (${curso})` : '');
+
+                const idInput = document.getElementById('eliminar-reto-id');
+                if (idInput) idInput.value = id;
+
+                const nombreTxt = document.getElementById('eliminar-reto-nombre');
+                if (nombreTxt) nombreTxt.textContent = etiqueta;
+
+                const nombreConfirmTxt = document.getElementById('eliminar-reto-nombre-confirm');
+                if (nombreConfirmTxt) nombreConfirmTxt.textContent = etiqueta;
+
+                resetearModalEliminarReto();
+            });
+        });
+
+        btnRetoSiguiente?.addEventListener('click', () => {
+            pasoReto1?.classList.add('d-none');
+            pasoReto2?.classList.remove('d-none');
+            if (checkConfirmarReto) checkConfirmarReto.checked = false;
+            if (btnRetoConfirmar) btnRetoConfirmar.disabled = true;
+        });
+
+        btnRetoVolver?.addEventListener('click', resetearModalEliminarReto);
+
+        if (checkConfirmarReto && btnRetoConfirmar) {
+            checkConfirmarReto.addEventListener('change', () => {
+                btnRetoConfirmar.disabled = !checkConfirmarReto.checked;
+            });
+        }
+
+        formEliminarReto?.addEventListener('submit', (e) => {
+            const enPaso2 = pasoReto2 && !pasoReto2.classList.contains('d-none');
+            const confirmado = checkConfirmarReto && checkConfirmarReto.checked;
+            if (!enPaso2 || !confirmado) {
+                e.preventDefault();
+                return;
+            }
+            guardarAcordeonesAbiertos(null);
+        });
+
+        if (modalEliminarReto) {
+            modalEliminarReto.querySelectorAll('[data-modal-close]').forEach(btn => {
+                btn.addEventListener('click', resetearModalEliminarReto);
+            });
+            modalEliminarReto.addEventListener('click', (e) => {
+                if (e.target === modalEliminarReto) {
+                    resetearModalEliminarReto();
+                }
+            });
+        }
+
+        const modalEstadoReto = document.getElementById('modal-estado-reto');
+        const formEstadoReto = document.getElementById('form-estado-reto');
+        const pasoEstado1 = document.getElementById('estado-reto-paso-1');
+        const pasoEstado2 = document.getElementById('estado-reto-paso-2');
+        const btnEstadoSiguiente = document.getElementById('btn-estado-reto-siguiente');
+        const btnEstadoVolver = document.getElementById('btn-estado-reto-volver');
+        const checkConfirmarEstado = document.getElementById('confirmar-estado-reto-check');
+        const btnEstadoConfirmar = document.getElementById('btn-estado-reto-confirmar');
+        let estadoRetoCursoTarget = null;
+
+        function resetearModalEstadoReto() {
+            pasoEstado1?.classList.remove('d-none');
+            pasoEstado2?.classList.add('d-none');
+            if (checkConfirmarEstado) checkConfirmarEstado.checked = false;
+            if (btnEstadoConfirmar) btnEstadoConfirmar.disabled = true;
+        }
+
+        document.querySelectorAll('[data-modal-open="modal-estado-reto"]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const accion = btn.getAttribute('data-accion') || 'FINALIZAR';
+                const actionUrl = btn.getAttribute('data-action-url') || '';
+                const nombre = btn.getAttribute('data-reto-nombre') || '';
+                const curso = btn.getAttribute('data-reto-curso') || '';
+                const cursoId = btn.getAttribute('data-curso-id') || '';
+                const etiqueta = nombre + (curso ? ` (${curso})` : '');
+
+                estadoRetoCursoTarget = cursoId ? `#curso-retos-${cursoId}` : null;
+                formEstadoReto?.setAttribute('action', actionUrl);
+
+                const tituloEl = document.getElementById('estado-reto-titulo-texto');
+                const iconEl = document.getElementById('estado-reto-icon');
+                const preguntaEl = document.getElementById('estado-reto-pregunta');
+                const detalleEl = document.getElementById('estado-reto-detalle');
+                const nombreEl = document.getElementById('estado-reto-nombre');
+                const nombreConfirmEl = document.getElementById('estado-reto-nombre-confirm');
+                const alertaBox = document.getElementById('estado-reto-alerta-box');
+                const alertaIntro = document.getElementById('estado-reto-alerta-intro');
+                const alertaPie = document.getElementById('estado-reto-alerta-pie');
+                const checkLabel = document.getElementById('confirmar-estado-reto-label');
+
+                if (nombreEl) nombreEl.textContent = etiqueta;
+                if (nombreConfirmEl) nombreConfirmEl.textContent = etiqueta;
+
+                if (accion === 'INICIAR') {
+                    if (tituloEl) tituloEl.textContent = 'Iniciar Reto';
+                    if (iconEl) {
+                        iconEl.className = 'bi bi-play-circle';
+                        iconEl.style.color = 'var(--color-success)';
+                    }
+                    if (preguntaEl) preguntaEl.textContent = '¿Estás seguro de que deseas iniciar el reto:';
+                    if (detalleEl) {
+                        detalleEl.textContent = '';
+                        detalleEl.classList.add('d-none');
+                    }
+                    if (alertaBox) alertaBox.className = 'phase-warning-box mb-3';
+                    if (alertaIntro) alertaIntro.textContent = 'Vas a iniciar y poner en curso el reto:';
+                    if (alertaPie) alertaPie.textContent = 'Los equipos asignados a este reto podrán trabajar en su tablero.';
+                    if (checkLabel) checkLabel.textContent = 'Confirmo que deseo iniciar este reto.';
+                    if (btnEstadoSiguiente) btnEstadoSiguiente.className = 'btn--primary';
+                    if (btnEstadoConfirmar) {
+                        btnEstadoConfirmar.className = 'btn--primary text-nowrap';
+                        btnEstadoConfirmar.textContent = 'Iniciar definitivamente';
+                    }
+                } else {
+                    if (tituloEl) tituloEl.textContent = 'Finalizar Reto';
+                    if (iconEl) {
+                        iconEl.className = 'bi bi-flag';
+                        iconEl.style.color = 'var(--color-error)';
+                    }
+                    if (preguntaEl) preguntaEl.textContent = '¿Estás seguro de que deseas finalizar el reto:';
+                    if (detalleEl) {
+                        detalleEl.textContent = 'Al finalizarlo, el reto pasará a estado Finalizado y sus grupos quedarán cerrados en modo historial de solo lectura.';
+                        detalleEl.classList.remove('d-none');
+                    }
+                    if (alertaBox) alertaBox.className = 'confirm-danger-box mb-3';
+                    if (alertaIntro) alertaIntro.textContent = 'Vas a finalizar definitivamente el reto:';
+                    if (alertaPie) alertaPie.textContent = 'Esta operación no se puede deshacer.';
+                    if (checkLabel) checkLabel.textContent = 'Confirmo que deseo finalizar permanentemente este reto.';
+                    if (btnEstadoSiguiente) btnEstadoSiguiente.className = 'btn--danger btn--sm px-3 py-2';
+                    if (btnEstadoConfirmar) {
+                        btnEstadoConfirmar.className = 'btn--danger btn--sm px-3 py-2 text-nowrap';
+                        btnEstadoConfirmar.textContent = 'Finalizar definitivamente';
+                    }
+                }
+
+                resetearModalEstadoReto();
+            });
+        });
+
+        btnEstadoSiguiente?.addEventListener('click', () => {
+            pasoEstado1?.classList.add('d-none');
+            pasoEstado2?.classList.remove('d-none');
+            if (checkConfirmarEstado) checkConfirmarEstado.checked = false;
+            if (btnEstadoConfirmar) btnEstadoConfirmar.disabled = true;
+        });
+
+        btnEstadoVolver?.addEventListener('click', resetearModalEstadoReto);
+
+        if (checkConfirmarEstado && btnEstadoConfirmar) {
+            checkConfirmarEstado.addEventListener('change', () => {
+                btnEstadoConfirmar.disabled = !checkConfirmarEstado.checked;
+            });
+        }
+
+        formEstadoReto?.addEventListener('submit', (e) => {
+            const enPaso2 = pasoEstado2 && !pasoEstado2.classList.contains('d-none');
+            const confirmado = checkConfirmarEstado && checkConfirmarEstado.checked;
+            if (!enPaso2 || !confirmado) {
+                e.preventDefault();
+                return;
+            }
+            guardarAcordeonesAbiertos(estadoRetoCursoTarget);
+        });
+
+        if (modalEstadoReto) {
+            modalEstadoReto.querySelectorAll('[data-modal-close]').forEach(btn => {
+                btn.addEventListener('click', resetearModalEstadoReto);
+            });
+            modalEstadoReto.addEventListener('click', (e) => {
+                if (e.target === modalEstadoReto) {
+                    resetearModalEstadoReto();
+                }
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                resetearModalEliminarReto();
+                resetearModalEstadoReto();
+            }
+        });
+    }
+
+    function initAdminPromocion() {
+        const formPromocion = document.getElementById('form-promocion');
+        const modalElement = document.getElementById('modal-confirmar-cierre');
+        if (!formPromocion && !modalElement) return;
+
+        const btnPreparar = document.getElementById('btn-preparar-cierre');
+        const btnConfirmar = document.getElementById('btn-confirmar-submit');
+        const buscador = document.getElementById('buscador-alumnos');
+
+        const cursoSugeridoNombre = formPromocion ? (formPromocion.dataset.cursoSugeridoNombre || '') : '';
+        const etiquetaCursoNuevo = formPromocion ? (formPromocion.dataset.etiquetaCursoNuevo || '') : '';
+
+        function actualizarInfoDestino(fila) {
+            const selectAccion = fila.querySelector('.select-accion');
+            const box = fila.querySelector('.destino-info');
+            const texto = fila.querySelector('.destino-info-texto');
+            const icono = box ? box.querySelector('i') : null;
+            if (!selectAccion || !box || !texto) return;
+
+            const valor = selectAccion.value;
+            box.classList.remove('destino-info-box--highlight');
+
+            switch (valor) {
+                case 'PROMOCIONAR':
+                    box.classList.add('destino-info-box--highlight');
+                    if (cursoSugeridoNombre) {
+                        texto.textContent = `Asignar a: ${cursoSugeridoNombre}`;
+                        if (icono) icono.className = 'bi bi-arrow-up-circle text-primary flex-shrink-0';
+                    } else if (etiquetaCursoNuevo) {
+                        texto.textContent = `Crear y asignar: ${etiquetaCursoNuevo}`;
+                        if (icono) icono.className = 'bi bi-plus-circle text-success flex-shrink-0';
+                    } else {
+                        texto.textContent = 'Promoción a curso superior';
+                        if (icono) icono.className = 'bi bi-arrow-up-circle text-primary flex-shrink-0';
+                    }
+                    break;
+                case 'FIN_CICLO':
+                    texto.textContent = 'No aplica (Fin de ciclo formativo)';
+                    if (icono) icono.className = 'bi bi-mortarboard flex-shrink-0';
+                    break;
+                case 'REPETIR':
+                    texto.textContent = 'Se desasigna del curso actual';
+                    if (icono) icono.className = 'bi bi-arrow-repeat text-warning flex-shrink-0';
+                    break;
+                case 'CAMBIO_CICLO':
+                    texto.textContent = 'Se desasigna del curso actual';
+                    if (icono) icono.className = 'bi bi-shuffle text-info flex-shrink-0';
+                    break;
+                case 'BAJA_ACADEMICA':
+                    texto.textContent = 'Se desasigna del curso y pasa a inactivo';
+                    if (icono) icono.className = 'bi bi-person-x text-danger flex-shrink-0';
+                    break;
+                default:
+                    texto.textContent = '';
+            }
+        }
+
+        document.querySelectorAll('.fila-alumno').forEach(fila => {
+            actualizarInfoDestino(fila);
+            const selectAccion = fila.querySelector('.select-accion');
+            selectAccion?.addEventListener('change', () => actualizarInfoDestino(fila));
+        });
+
+        buscador?.addEventListener('input', () => {
+            const filtro = buscador.value.trim().toLowerCase();
+            document.querySelectorAll('.fila-alumno').forEach(fila => {
+                const nombre = (fila.getAttribute('data-nombre') || '').toLowerCase();
+                const correo = (fila.getAttribute('data-correo') || '').toLowerCase();
+                fila.style.display = (nombre.includes(filtro) || correo.includes(filtro)) ? '' : 'none';
+            });
+        });
+
+        const pasoCierre1 = document.getElementById('cierre-paso-1');
+        const pasoCierre2 = document.getElementById('cierre-paso-2');
+        const btnCierreSiguiente = document.getElementById('btn-cierre-siguiente');
+        const btnCierreVolver = document.getElementById('btn-cierre-volver');
+        const checkConfirmarCierre = document.getElementById('confirmar-cierre-check');
+
+        function resetearModalCierre() {
+            pasoCierre1?.classList.remove('d-none');
+            pasoCierre2?.classList.add('d-none');
+            if (checkConfirmarCierre) checkConfirmarCierre.checked = false;
+            if (btnConfirmar) btnConfirmar.disabled = true;
+        }
+
+        if (btnPreparar && modalElement) {
+            btnPreparar.addEventListener('click', () => {
+                let promocionados = 0;
+                let finCiclo = 0;
+                let repetidores = 0;
+                let cambios = 0;
+                let bajas = 0;
+
+                document.querySelectorAll('.fila-alumno').forEach(fila => {
+                    const selectAccion = fila.querySelector('.select-accion');
+                    if (!selectAccion) return;
+                    switch (selectAccion.value) {
+                        case 'PROMOCIONAR': promocionados++; break;
+                        case 'FIN_CICLO': finCiclo++; break;
+                        case 'REPETIR': repetidores++; break;
+                        case 'CAMBIO_CICLO': cambios++; break;
+                        case 'BAJA_ACADEMICA': bajas++; break;
+                    }
+                });
+
+                const rowCursoNuevo = document.getElementById('resumen-curso-nuevo-row');
+                const textoCursoNuevo = document.getElementById('resumen-curso-nuevo');
+                if (rowCursoNuevo && textoCursoNuevo) {
+                    if (promocionados > 0 && etiquetaCursoNuevo) {
+                        textoCursoNuevo.textContent = etiquetaCursoNuevo;
+                        rowCursoNuevo.classList.remove('d-none');
+                        rowCursoNuevo.classList.add('d-flex');
+                    } else {
+                        rowCursoNuevo.classList.remove('d-flex');
+                        rowCursoNuevo.classList.add('d-none');
+                    }
+                }
+
+                const elPromocionados = document.getElementById('resumen-promocionados');
+                if (elPromocionados) elPromocionados.textContent = promocionados;
+                const elFinCiclo = document.getElementById('resumen-fin-ciclo');
+                if (elFinCiclo) elFinCiclo.textContent = finCiclo;
+                const elRepetidores = document.getElementById('resumen-repetidores');
+                if (elRepetidores) elRepetidores.textContent = repetidores;
+                const elCambios = document.getElementById('resumen-cambios');
+                if (elCambios) elCambios.textContent = cambios;
+                const elBajas = document.getElementById('resumen-bajas');
+                if (elBajas) elBajas.textContent = bajas;
+
+                resetearModalCierre();
+                modalElement.classList.remove('d-none');
+            });
+        }
+
+        btnCierreSiguiente?.addEventListener('click', () => {
+            pasoCierre1?.classList.add('d-none');
+            pasoCierre2?.classList.remove('d-none');
+            if (checkConfirmarCierre) checkConfirmarCierre.checked = false;
+            if (btnConfirmar) btnConfirmar.disabled = true;
+        });
+
+        btnCierreVolver?.addEventListener('click', resetearModalCierre);
+
+        if (checkConfirmarCierre && btnConfirmar) {
+            checkConfirmarCierre.addEventListener('change', () => {
+                btnConfirmar.disabled = !checkConfirmarCierre.checked;
+            });
+        }
+
+        if (btnConfirmar && formPromocion) {
+            btnConfirmar.addEventListener('click', () => {
+                if (!checkConfirmarCierre || !checkConfirmarCierre.checked) return;
+                formPromocion.submit();
+            });
+        }
+
+        if (modalElement) {
+            modalElement.querySelectorAll('[data-modal-close]').forEach(btn => {
+                btn.addEventListener('click', resetearModalCierre);
+            });
+            modalElement.addEventListener('click', (e) => {
+                if (e.target === modalElement) resetearModalCierre();
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') resetearModalCierre();
+        });
+    }
+
+    initAdminCursos();
+    initAdminUsuarios();
+    initAdminRetos();
+    initAdminPromocion();
 });
