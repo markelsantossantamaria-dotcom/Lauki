@@ -1,5 +1,6 @@
 package org.zabalburu.lauki.controller;
 
+import java.time.Year;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -18,10 +19,13 @@ import org.zabalburu.lauki.domain.Grupo;
 import org.zabalburu.lauki.domain.MiembroGrupo;
 import org.zabalburu.lauki.domain.Reto;
 import org.zabalburu.lauki.domain.Usuario;
+import org.zabalburu.lauki.domain.enums.EstadoReto;
 import org.zabalburu.lauki.domain.enums.RolSistema;
 import org.zabalburu.lauki.dto.AlumnoPromocionItemDTO;
 import org.zabalburu.lauki.dto.ResultadoCierrePeriodoDTO;
 import org.zabalburu.lauki.dto.request.CrearUsuarioRequest;
+import org.zabalburu.lauki.exception.RecursoNoEncontradoException;
+import org.zabalburu.lauki.exception.ReglaNegocioException;
 import org.zabalburu.lauki.service.AdminCursoUsuarioService;
 import org.zabalburu.lauki.service.AdminGrupoRetoService;
 import org.zabalburu.lauki.service.PromocionPeriodoService;
@@ -56,9 +60,11 @@ public class AdminController {
 	
 	@GetMapping("/admin/cursos")
 	public String listarCursos(Model model) {
+	    int anioActual = Year.now().getValue();
 	    model.addAttribute("seccionActiva", "cursos");
 	    model.addAttribute("cursos", adminCursoUsuarioService.listarTodosLosCursos());
 	    model.addAttribute("periodos", adminCursoUsuarioService.listarPeriodosAcademicos());
+	    model.addAttribute("periodoEjemplo", anioActual + "/" + (anioActual + 1));
 	    return "admin/cursos";
 	}
 
@@ -69,6 +75,7 @@ public class AdminController {
 	        RedirectAttributes redirectAttributes) {
 	    try {
 	        adminCursoUsuarioService.crearCurso(nombre, periodoAcademico);
+	        redirectAttributes.addFlashAttribute("exito", "Curso creado correctamente.");
 	    } catch (Exception e) {
 	        redirectAttributes.addFlashAttribute("error", e.getMessage());
 	    }
@@ -84,6 +91,7 @@ public class AdminController {
 	        RedirectAttributes redirectAttributes) {
 	    try {
 	        adminCursoUsuarioService.editarCurso(id, nombre, periodoAcademico, activo);
+	        redirectAttributes.addFlashAttribute("exito", "Curso actualizado correctamente.");
 	    } catch (Exception e) {
 	        redirectAttributes.addFlashAttribute("error", e.getMessage());
 	    }
@@ -93,6 +101,29 @@ public class AdminController {
 	@PostMapping("/admin/cursos/{id}/estado")
 	public String cambiarEstadoCurso(@PathVariable Integer id) {
 	    adminCursoUsuarioService.cambiarEstadoCurso(id);
+	    return "redirect:/admin/cursos";
+	}
+
+	@PostMapping({"/admin/cursos/{id}/eliminar", "/admin/cursos/eliminar"})
+	public String eliminarCurso(
+	        @PathVariable(name = "id", required = false) Integer pathId,
+	        @RequestParam(name = "id", required = false) Integer paramId,
+	        RedirectAttributes redirectAttributes) {
+	    Integer idFinal = (pathId != null) ? pathId : paramId;
+	    if (idFinal == null) {
+	        redirectAttributes.addFlashAttribute("error", "No se ha indicado el curso a eliminar.");
+	        return "redirect:/admin/cursos";
+	    }
+	    try {
+	        adminCursoUsuarioService.eliminarCurso(idFinal);
+	        redirectAttributes.addFlashAttribute("exito", "Curso eliminado correctamente.");
+	    } catch (ReglaNegocioException e) {
+	        redirectAttributes.addFlashAttribute("error", e.getMessage());
+	    } catch (RecursoNoEncontradoException e) {
+	        redirectAttributes.addFlashAttribute("error", "El curso seleccionado no existe.");
+	    } catch (Exception e) {
+	        redirectAttributes.addFlashAttribute("error", "No se puede eliminar el curso porque ya tiene alumnos o retos asociados. Desactívalo en su lugar.");
+	    }
 	    return "redirect:/admin/cursos";
 	}
 	
@@ -114,21 +145,29 @@ public class AdminController {
 	        @RequestParam(name = "contrasena", required = false) String contrasena,
 	        @RequestParam(name = "cursoId", required = false) Integer cursoId,
 	        @RequestParam(name = "idCurso", required = false) Integer idCurso,
-	        @RequestParam(name = "rolSistema", required = false, defaultValue = "ESTUDIANTE") RolSistema rolSistema) {
+	        @RequestParam(name = "rolSistema", required = false, defaultValue = "ESTUDIANTE") RolSistema rolSistema,
+	        RedirectAttributes redirectAttributes) {
 
 	    String emailFinal = (email != null && !email.isBlank()) ? email : correo;
 	    String passFinal = (password != null && !password.isBlank()) ? password : contrasena;
-	    Integer cursoFinal = (rolSistema == RolSistema.ADMINISTRADOR) ? null : ((cursoId != null) ? cursoId : idCurso);
+	    RolSistema rolFinal = rolSistema != null ? rolSistema : RolSistema.ESTUDIANTE;
+	    Integer cursoFinal = (rolFinal == RolSistema.ADMINISTRADOR) ? null : ((cursoId != null) ? cursoId : idCurso);
 
 	    CrearUsuarioRequest request = new CrearUsuarioRequest(
 	            cursoFinal,
 	            nombre,
 	            emailFinal,
 	            passFinal,
-	            rolSistema != null ? rolSistema : RolSistema.ESTUDIANTE
+	            rolFinal
 	    );
 
-	    adminCursoUsuarioService.crearUsuario(request);
+	    try {
+	        adminCursoUsuarioService.crearUsuario(request);
+	        redirectAttributes.addFlashAttribute("exito",
+	                (rolFinal == RolSistema.ADMINISTRADOR ? "Administrador" : "Alumno") + " creado correctamente.");
+	    } catch (Exception e) {
+	        redirectAttributes.addFlashAttribute("error", e.getMessage());
+	    }
 	    return "redirect:/admin/usuarios";
 	}
 
@@ -143,13 +182,19 @@ public class AdminController {
 	        @RequestParam(name = "cursoId", required = false) Integer cursoId,
 	        @RequestParam(name = "idCurso", required = false) Integer idCurso,
 	        @RequestParam(name = "rolSistema", required = false) RolSistema rolSistema,
-	        @RequestParam(name = "activo", required = false, defaultValue = "true") Boolean activo) {
+	        @RequestParam(name = "activo", required = false, defaultValue = "true") Boolean activo,
+	        RedirectAttributes redirectAttributes) {
 
 	    String emailFinal = (correo != null && !correo.isBlank()) ? correo : email;
 	    String passFinal = (contrasena != null && !contrasena.isBlank()) ? contrasena : password;
 	    Integer cursoFinal = (rolSistema == RolSistema.ADMINISTRADOR) ? null : ((cursoId != null) ? cursoId : idCurso);
 
-	    adminCursoUsuarioService.editarUsuario(id, nombre, emailFinal, passFinal, cursoFinal, rolSistema, activo);
+	    try {
+	        adminCursoUsuarioService.editarUsuario(id, nombre, emailFinal, passFinal, cursoFinal, rolSistema, activo);
+	        redirectAttributes.addFlashAttribute("exito", "Usuario actualizado correctamente.");
+	    } catch (Exception e) {
+	        redirectAttributes.addFlashAttribute("error", e.getMessage());
+	    }
 	    return "redirect:/admin/usuarios";
 	}
 
@@ -177,7 +222,9 @@ public class AdminController {
 	@GetMapping("/admin/retos")
 	public String listarRetos(Model model) {
 	    model.addAttribute("seccionActiva", "retos");
-	    List<Reto> retos = adminGrupoRetoService.listarTodosLosRetos();
+	    List<Reto> retos = adminGrupoRetoService.listarTodosLosRetos().stream()
+	            .sorted(AdminGrupoRetoService.COMPARADOR_RETOS_DESC)
+	            .collect(Collectors.toList());
 	    List<Curso> cursos = adminCursoUsuarioService.listarTodosLosCursosActivos();
 	    List<Grupo> grupos = adminGrupoRetoService.listarTodosLosGrupos();
 	    model.addAttribute("retos", retos);
@@ -189,12 +236,14 @@ public class AdminController {
 	                    Curso::getId,
 	                    c -> retos.stream()
 	                            .filter(r -> r.getCurso() != null && r.getCurso().getId().equals(c.getId()))
+	                            .sorted(AdminGrupoRetoService.COMPARADOR_RETOS_DESC)
 	                            .collect(Collectors.toList())
 	            ));
 	    model.addAttribute("retosPorCurso", retosPorCurso);
 
 	    List<Reto> retosSinCurso = retos.stream()
 	            .filter(r -> r.getCurso() == null)
+	            .sorted(AdminGrupoRetoService.COMPARADOR_RETOS_DESC)
 	            .collect(Collectors.toList());
 	    model.addAttribute("retosSinCurso", retosSinCurso);
 
@@ -210,7 +259,8 @@ public class AdminController {
 	        @RequestParam(name = "cursoId", required = false) Integer cursoId,
 	        @RequestParam(name = "idCurso", required = false) Integer idCurso,
 	        @RequestParam String nombre,
-	        @RequestParam(required = false, defaultValue = "") String descripcion) {
+	        @RequestParam(required = false, defaultValue = "") String descripcion,
+	        RedirectAttributes redirectAttributes) {
 
 	    Integer cursoFinal = cursoId != null ? cursoId : idCurso;
 
@@ -223,9 +273,17 @@ public class AdminController {
 
 	    if (cursoFinal != null && nombre != null && !nombre.isBlank()) {
 	        try {
-	            adminGrupoRetoService.crearReto(cursoFinal, nombre.trim(), descripcion);
+	            Reto creado = adminGrupoRetoService.crearReto(cursoFinal, nombre.trim(), descripcion);
+	            if (creado.getEstadoReto() == EstadoReto.INACTIVO) {
+	                redirectAttributes.addFlashAttribute("exito", "Reto creado como inactivo porque el curso ya tiene un reto en curso.");
+	            } else {
+	                redirectAttributes.addFlashAttribute("exito", "Reto creado correctamente.");
+	            }
 	        } catch (Exception e) {
+	            redirectAttributes.addFlashAttribute("error", e.getMessage());
 	        }
+	    } else {
+	        redirectAttributes.addFlashAttribute("error", "Debes indicar el curso y el nombre del reto.");
 	    }
 	    return "redirect:/admin/retos";
 	}
@@ -236,22 +294,64 @@ public class AdminController {
 	        @RequestParam String nombre,
 	        @RequestParam(required = false, defaultValue = "") String descripcion,
 	        @RequestParam(name = "cursoId", required = false) Integer cursoId,
-	        @RequestParam(name = "idCurso", required = false) Integer idCurso) {
+	        @RequestParam(name = "idCurso", required = false) Integer idCurso,
+	        RedirectAttributes redirectAttributes) {
 
 	    Integer cursoFinal = cursoId != null ? cursoId : idCurso;
 
 	    if (id != null && nombre != null && !nombre.isBlank()) {
 	        try {
 	            adminGrupoRetoService.editarReto(id, cursoFinal, nombre.trim(), descripcion);
+	            redirectAttributes.addFlashAttribute("exito", "Reto actualizado correctamente.");
 	        } catch (Exception e) {
+	            redirectAttributes.addFlashAttribute("error", e.getMessage());
 	        }
 	    }
 	    return "redirect:/admin/retos";
 	}
 
 	@PostMapping("/admin/retos/{id}/finalizar")
-	public String finalizarReto(@PathVariable Integer id) {
-	    adminGrupoRetoService.finalizarReto(id);
+	public String finalizarReto(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
+	    try {
+	        adminGrupoRetoService.finalizarReto(id);
+	        redirectAttributes.addFlashAttribute("exito", "Reto finalizado correctamente.");
+	    } catch (Exception e) {
+	        redirectAttributes.addFlashAttribute("error", e.getMessage());
+	    }
+	    return "redirect:/admin/retos";
+	}
+
+	@PostMapping("/admin/retos/{id}/activar")
+	public String activarReto(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
+	    try {
+	        adminGrupoRetoService.activarReto(id);
+	        redirectAttributes.addFlashAttribute("exito", "Reto iniciado correctamente.");
+	    } catch (Exception e) {
+	        redirectAttributes.addFlashAttribute("error", e.getMessage());
+	    }
+	    return "redirect:/admin/retos";
+	}
+
+	@PostMapping({"/admin/retos/{id}/eliminar", "/admin/retos/eliminar"})
+	public String eliminarReto(
+	        @PathVariable(name = "id", required = false) Integer pathId,
+	        @RequestParam(name = "id", required = false) Integer paramId,
+	        RedirectAttributes redirectAttributes) {
+	    Integer idFinal = (pathId != null) ? pathId : paramId;
+	    if (idFinal == null) {
+	        redirectAttributes.addFlashAttribute("error", "No se ha indicado el reto a eliminar.");
+	        return "redirect:/admin/retos";
+	    }
+	    try {
+	        adminGrupoRetoService.eliminarReto(idFinal);
+	        redirectAttributes.addFlashAttribute("exito", "Reto eliminado correctamente.");
+	    } catch (ReglaNegocioException e) {
+	        redirectAttributes.addFlashAttribute("error", e.getMessage());
+	    } catch (RecursoNoEncontradoException e) {
+	        redirectAttributes.addFlashAttribute("error", "El reto seleccionado no existe.");
+	    } catch (Exception e) {
+	        redirectAttributes.addFlashAttribute("error", "No se puede eliminar el reto porque tiene grupos o registros asociados.");
+	    }
 	    return "redirect:/admin/retos";
 	}
 	
@@ -260,7 +360,9 @@ public class AdminController {
 	    model.addAttribute("seccionActiva", "grupos");
 	    List<Grupo> grupos = adminGrupoRetoService.listarTodosLosGrupos();
 	    List<Curso> cursos = adminCursoUsuarioService.listarTodosLosCursosActivos();
-	    List<Reto> retos = adminGrupoRetoService.listarTodosLosRetos();
+	    List<Reto> retos = adminGrupoRetoService.listarTodosLosRetos().stream()
+	            .sorted(AdminGrupoRetoService.COMPARADOR_RETOS_DESC)
+	            .collect(Collectors.toList());
 	    List<Usuario> alumnos = adminCursoUsuarioService.listarTodosLosUsuariosActivos();
 
 	    model.addAttribute("grupos", grupos);
@@ -312,9 +414,36 @@ public class AdminController {
 	@PostMapping("/admin/grupos")
 	public String crearGrupo(
 	        @RequestParam(name = "retoId", required = false) Integer retoId,
-	        @RequestParam String nombre) {
-	    if (retoId != null && nombre != null && !nombre.isBlank()) {
+	        @RequestParam String nombre,
+	        RedirectAttributes redirectAttributes) {
+	    if (retoId == null || nombre == null || nombre.isBlank()) {
+	        redirectAttributes.addFlashAttribute("error", "Debes indicar el nombre del grupo y el reto asociado.");
+	        return "redirect:/admin/grupos";
+	    }
+	    try {
 	        adminGrupoRetoService.crearGrupo(retoId, nombre.trim());
+	        redirectAttributes.addFlashAttribute("exito", "Grupo creado correctamente.");
+	    } catch (Exception e) {
+	        redirectAttributes.addFlashAttribute("error", e.getMessage());
+	    }
+	    return "redirect:/admin/grupos";
+	}
+
+	@PostMapping("/admin/grupos/editar")
+	public String editarGrupo(
+	        @RequestParam Integer id,
+	        @RequestParam(name = "retoId", required = false) Integer retoId,
+	        @RequestParam String nombre,
+	        RedirectAttributes redirectAttributes) {
+	    if (id == null || retoId == null || nombre == null || nombre.isBlank()) {
+	        redirectAttributes.addFlashAttribute("error", "Debes indicar el nombre del grupo y el reto asociado.");
+	        return "redirect:/admin/grupos";
+	    }
+	    try {
+	        adminGrupoRetoService.editarGrupo(id, retoId, nombre.trim());
+	        redirectAttributes.addFlashAttribute("exito", "Grupo actualizado correctamente.");
+	    } catch (Exception e) {
+	        redirectAttributes.addFlashAttribute("error", e.getMessage());
 	    }
 	    return "redirect:/admin/grupos";
 	}
@@ -403,10 +532,8 @@ public class AdminController {
 	@PostMapping("/admin/promocion/ejecutar")
 	public String ejecutarPromocion(
 	        @RequestParam Integer cursoOrigenId,
-	        @RequestParam(name = "finalizarRetos", required = false, defaultValue = "false") Boolean finalizarRetos,
 	        @RequestParam(name = "usuarioId", required = false) List<Integer> usuarioIds,
 	        @RequestParam(name = "accion", required = false) List<String> acciones,
-	        @RequestParam(name = "cursoDestinoId", required = false) List<Integer> cursoDestinoIds,
 	        RedirectAttributes redirectAttributes) {
 
 	    if (usuarioIds == null || usuarioIds.isEmpty()) {
@@ -417,26 +544,23 @@ public class AdminController {
 	    List<AlumnoPromocionItemDTO> items = new ArrayList<>();
 	    for (int i = 0; i < usuarioIds.size(); i++) {
 	        Integer uId = usuarioIds.get(i);
-	        String acc = (acciones != null && i < acciones.size()) ? acciones.get(i) : "DESACTIVAR";
-	        Integer cDestino = (cursoDestinoIds != null && i < cursoDestinoIds.size()) ? cursoDestinoIds.get(i) : null;
-	        items.add(new AlumnoPromocionItemDTO(uId, acc, cDestino));
+	        String acc = (acciones != null && i < acciones.size()) ? acciones.get(i) : "BAJA_ACADEMICA";
+	        items.add(new AlumnoPromocionItemDTO(uId, acc, null));
 	    }
 
 	    try {
-	        ResultadoCierrePeriodoDTO resultado = promocionPeriodoService.ejecutarCierrePeriodo(cursoOrigenId, finalizarRetos, items);
+	        ResultadoCierrePeriodoDTO resultado = promocionPeriodoService.ejecutarCierrePeriodo(cursoOrigenId, items);
 	        StringBuilder mensaje = new StringBuilder(String.format(
-	                "Cierre de periodo procesado: %d alumnos gestionados (%d promocionados, %d eliminados, %d inactivos por historial, %d repetidores, %d cambios de formación)",
+	                "Cierre de periodo procesado: %d alumnos gestionados (%d promocionados, %d fin de ciclo eliminados, %d inactivos por historial, %d repetidores, %d cambios de ciclo, %d bajas académicas)",
 	                resultado.getTotalProcesados(),
 	                resultado.getPromocionados(),
 	                resultado.getEliminados(),
 	                resultado.getDesactivados(),
 	                resultado.getRepetidores(),
-	                resultado.getCambioCiclo()));
+	                resultado.getCambioCiclo(),
+	                resultado.getBajasAcademicas()));
 	        if (resultado.getCursoSuperiorCreado() != null) {
 	            mensaje.append(". Curso superior creado: ").append(resultado.getCursoSuperiorCreado());
-	        }
-	        if (resultado.getRetosFinalizados() > 0) {
-	            mensaje.append(". Retos finalizados: ").append(resultado.getRetosFinalizados());
 	        }
 	        if (resultado.getGruposPurgados() > 0) {
 	            mensaje.append(". Grupos históricos purgados: ").append(resultado.getGruposPurgados());
