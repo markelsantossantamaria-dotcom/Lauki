@@ -15,10 +15,11 @@ services:
     networks:
       - lauki_network
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
-      interval: 10s
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u \"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" -e \"SELECT 1\" \"$$MYSQL_DATABASE\" >/dev/null 2>&1"]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 12
+      start_period: 20s
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 
   adminer:

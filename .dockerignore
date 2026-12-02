@@ -9,5 +9,6 @@ target/
 .env
 .env.*
 docker-compose*.yml
+scripts/
 *.md
 *.log
