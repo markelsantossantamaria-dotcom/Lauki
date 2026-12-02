@@ -142,6 +142,23 @@
                  ========================================================================= -->
             <div layout:fragment="content">
 
+                <div id="lauki-toast-container" aria-live="polite">
+                    <div th:if="${exito != null}" class="toast-lauki toast-lauki--success" role="status">
+                        <i class="bi bi-check-circle-fill" style="color: var(--color-success); font-size: 16px;"></i>
+                        <span th:text="${exito}">Operación realizada con éxito.</span>
+                        <button type="button" class="icon-btn ms-auto" data-toast-close aria-label="Cerrar aviso">
+                            <i class="bi bi-x-lg" style="font-size: 12px;"></i>
+                        </button>
+                    </div>
+                    <div th:if="${error != null}" class="toast-lauki toast-lauki--error" role="alert">
+                        <i class="bi bi-exclamation-circle-fill" style="color: var(--color-error); font-size: 16px;"></i>
+                        <span th:text="${error}">Error al realizar la operación.</span>
+                        <button type="button" class="icon-btn ms-auto" data-toast-close aria-label="Cerrar aviso">
+                            <i class="bi bi-x-lg" style="font-size: 12px;"></i>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Cabecera con título a la izquierda y botón + Nuevo Curso a la derecha -->
                 <header class="page-header d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
                     <div>
@@ -158,11 +175,6 @@
                         <span>Nuevo Curso</span>
                     </button>
                 </header>
-
-                <div class="alert alert-danger d-flex align-items-center mb-4" role="alert" th:if="${error != null}">
-                    <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
-                    <div th:text="${error}">Error al realizar la operación.</div>
-                </div>
 
                 <!-- =========================================================================
                      BACKEND (AdminController.java & Curso.java): TABLA DE CURSOS
@@ -230,6 +242,16 @@
                                                 th:data-curso-activo="${curso.activo}">
                                             <i class="bi bi-pencil"></i>
                                         </button>
+                                        <button type="button"
+                                                class="btn--row-icon text-danger"
+                                                title="Eliminar curso"
+                                                aria-label="Eliminar curso"
+                                                data-modal-open="modal-eliminar-curso"
+                                                th:data-curso-id="${curso.id}"
+                                                th:data-curso-nombre="${curso.nombre}"
+                                                th:data-curso-periodo="${curso.periodoAcademico}">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
                                     </div>
                                 </td>
                             </tr>
@@ -248,6 +270,16 @@
                                                 data-curso-nombre="1º DAW"
                                                 data-curso-periodo="2026/2027">
                                             <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button type="button"
+                                                class="btn--row-icon text-danger"
+                                                title="Eliminar curso"
+                                                aria-label="Eliminar curso"
+                                                data-modal-open="modal-eliminar-curso"
+                                                data-curso-id="1"
+                                                data-curso-nombre="1º DAW"
+                                                data-curso-periodo="2026/2027">
+                                            <i class="bi bi-trash3"></i>
                                         </button>
                                     </div>
                                 </td>
@@ -273,6 +305,7 @@
                                        name="nombre"
                                        class="pill-input pill-input--plain"
                                        placeholder="Ej. 1º DAW"
+                                       title="Formato: Xº XXXX (ej. 1º DAW)"
                                        required>
                             </div>
 
@@ -283,8 +316,10 @@
                                        name="periodoAcademico"
                                        class="pill-input pill-input--plain font-mono"
                                        placeholder="2026/2027"
+                                       th:placeholder="${periodoEjemplo}"
                                        pattern="^\d{4}/\d{4}$"
-                                       title="Formato requerido: YYYY/YYYY (ej. 2026/2027)"
+                                       title="Formato requerido: YYYY/YYYY"
+                                       th:title="${'Formato requerido: YYYY/YYYY (ej. ' + periodoEjemplo + ')'}"
                                        required>
                             </div>
 
@@ -319,6 +354,7 @@
                                        name="nombre"
                                        class="pill-input pill-input--plain"
                                        placeholder="Ej. 1º DAW"
+                                       title="Formato: Xº XXXX (ej. 1º DAW)"
                                        required>
                             </div>
 
@@ -329,17 +365,26 @@
                                        name="periodoAcademico"
                                        class="pill-input pill-input--plain font-mono"
                                        placeholder="2026/2027"
+                                       th:placeholder="${periodoEjemplo}"
                                        pattern="^\d{4}/\d{4}$"
-                                       title="Formato requerido: YYYY/YYYY (ej. 2026/2027)"
+                                       title="Formato requerido: YYYY/YYYY"
+                                       th:title="${'Formato requerido: YYYY/YYYY (ej. ' + periodoEjemplo + ')'}"
                                        required>
                             </div>
 
                             <div class="mb-4">
                                 <label for="edit-curso-activo" class="login-label">Estado</label>
-                                <select id="edit-curso-activo" name="activo" class="pill-input pill-input--plain" required style="padding-right: 2rem;">
-                                    <option value="true">Activo</option>
-                                    <option value="false">Inactivo</option>
-                                </select>
+                                <div class="lauki-select" data-custom-select>
+                                    <select id="edit-curso-activo" name="activo" class="d-none" required>
+                                        <option value="true">Activo</option>
+                                        <option value="false">Inactivo</option>
+                                    </select>
+                                    <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="lauki-select__value">Activo</span>
+                                        <i class="bi bi-chevron-down lauki-select__arrow"></i>
+                                    </button>
+                                    <ul class="lauki-select__menu d-none" role="listbox"></ul>
+                                </div>
                             </div>
 
                             <div class="modal-card__footer">
@@ -349,6 +394,83 @@
                                 <button type="submit" class="btn--primary">
                                     Guardar
                                 </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="modal-overlay d-none" id="modal-eliminar-curso" role="dialog" aria-modal="true" aria-labelledby="modal-eliminar-curso-title">
+                    <div class="modal-card">
+                        <div class="modal-card__header">
+                            <h2 id="modal-eliminar-curso-title" class="modal-card__title text-danger d-flex align-items-center gap-2">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                <span>Eliminar Curso</span>
+                            </h2>
+                            <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar modal">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+
+                        <form id="form-eliminar-curso" th:action="@{/admin/cursos/eliminar}" method="post">
+                            <input type="hidden" id="eliminar-curso-id" name="id">
+
+                            <div id="eliminar-curso-paso-1">
+                                <span class="badge font-mono mb-3" style="font-size: 11px; background: var(--color-bg-elevated); color: var(--color-text-secondary); border: 1px solid var(--color-border-subtle); padding: 4px 8px; border-radius: 6px;">
+                                    Paso 1 de 2
+                                </span>
+                                <div class="mb-3">
+                                    <p class="mb-2" style="font-size: 14px; color: var(--color-text-primary); line-height: 1.5;">
+                                        ¿Estás seguro de que deseas eliminar el curso:
+                                        <span class="d-block mt-1"><strong id="eliminar-curso-nombre"></strong>?</span>
+                                    </p>
+                                    <p class="small mb-0" style="font-size: 13px; line-height: 1.5; color: var(--color-text-primary); opacity: 0.85;">
+                                        Esta acción es permanente y solo debe utilizarse en caso de <strong>equivocación al crear el curso</strong>. Si ya tiene alumnos o retos asociados, desactívalo desde la edición en su lugar.
+                                    </p>
+                                </div>
+
+                                <div class="modal-card__footer">
+                                    <button type="button" class="btn--ghost" data-modal-close>
+                                        Cancelar
+                                    </button>
+                                    <button type="button" id="btn-eliminar-curso-siguiente" class="btn--danger btn--sm px-3 py-2">
+                                        Continuar
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="eliminar-curso-paso-2" class="d-none">
+                                <span class="badge font-mono mb-3" style="font-size: 11px; color: var(--color-error); background: rgba(220, 38, 38, 0.12); border: 1px solid rgba(220, 38, 38, 0.35); padding: 4px 8px; border-radius: 6px;">
+                                    Paso 2 de 2 · Confirmación definitiva
+                                </span>
+                                <div class="confirm-danger-box mb-3">
+                                    <i class="bi bi-exclamation-circle-fill"></i>
+                                    <div>
+                                        Vas a eliminar definitivamente el curso:
+                                        <strong id="eliminar-curso-nombre-confirm" class="d-block my-1"></strong>
+                                        Esta operación no se puede deshacer.
+                                    </div>
+                                </div>
+
+                                <div class="form-check mb-4">
+                                    <input class="form-check-input" type="checkbox" id="confirmar-eliminacion-curso-check">
+                                    <label class="form-check-label" for="confirmar-eliminacion-curso-check" style="font-size: 13px; color: var(--color-text-primary); cursor: pointer;">
+                                        Confirmo que deseo eliminar permanentemente este curso.
+                                    </label>
+                                </div>
+
+                                <div class="modal-card__footer justify-content-between flex-nowrap gap-2">
+                                    <button type="button" id="btn-eliminar-curso-volver" class="btn--ghost px-2">
+                                        Volver
+                                    </button>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <button type="button" class="btn--ghost px-2" data-modal-close>
+                                            Cancelar
+                                        </button>
+                                        <button type="submit" id="btn-eliminar-curso-confirmar" class="btn--danger btn--sm px-3 py-2 text-nowrap" disabled>
+                                            Eliminar definitivamente
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </form>
                     </div>
@@ -378,80 +500,11 @@
                     [data-theme="dark"] .btn-filtro-estado.active {
                         color: #0E0F12;
                     }
+                    #btn-eliminar-curso-confirmar:disabled {
+                        opacity: 0.45;
+                        cursor: not-allowed;
+                    }
                 </style>
-
-                <script>
-                    document.addEventListener('DOMContentLoaded', function () {
-                        let estadoActivo = 'true';
-
-                        const input = document.getElementById('filtro-curso-input');
-                        const tabActivo = document.getElementById('tab-estado-activo');
-                        const tabInactivo = document.getElementById('tab-estado-inactivo');
-
-                        function aplicarFiltro() {
-                            const query = (input ? input.value : '').toLowerCase().trim();
-                            const rows = document.querySelectorAll('.curso-row');
-                            rows.forEach(function (row) {
-                                const nombre = (row.getAttribute('data-nombre') || '').toLowerCase();
-                                const periodo = (row.getAttribute('data-periodo') || '').toLowerCase();
-                                const activo = (row.getAttribute('data-activo') || 'true').toLowerCase();
-
-                                const coincideEstado = activo === estadoActivo;
-                                const coincideTexto = !query || nombre.includes(query) || periodo.includes(query);
-
-                                if (coincideEstado && coincideTexto) {
-                                    row.classList.remove('d-none');
-                                } else {
-                                    row.classList.add('d-none');
-                                }
-                            });
-                        }
-
-                        function cambiarEstado(estado) {
-                            estadoActivo = estado;
-                            if (estado === 'true') {
-                                if (tabActivo) tabActivo.classList.add('active');
-                                if (tabInactivo) tabInactivo.classList.remove('active');
-                            } else {
-                                if (tabInactivo) tabInactivo.classList.add('active');
-                                if (tabActivo) tabActivo.classList.remove('active');
-                            }
-                            aplicarFiltro();
-                        }
-
-                        if (tabActivo) {
-                            tabActivo.addEventListener('click', function () {
-                                cambiarEstado('true');
-                            });
-                        }
-
-                        if (tabInactivo) {
-                            tabInactivo.addEventListener('click', function () {
-                                cambiarEstado('false');
-                            });
-                        }
-
-                        if (input) {
-                            input.addEventListener('input', aplicarFiltro);
-                        }
-
-                        cambiarEstado('true');
-
-                        document.querySelectorAll('[data-modal-open="modal-editar-curso"]').forEach(function (btn) {
-                            btn.addEventListener('click', function () {
-                                const idInput = document.getElementById('edit-curso-id');
-                                const nombreInput = document.getElementById('edit-curso-nombre');
-                                const periodoInput = document.getElementById('edit-curso-periodo');
-                                const activoInput = document.getElementById('edit-curso-activo');
-
-                                if (idInput) idInput.value = btn.getAttribute('data-curso-id') || '';
-                                if (nombreInput) nombreInput.value = btn.getAttribute('data-curso-nombre') || '';
-                                if (periodoInput) periodoInput.value = btn.getAttribute('data-curso-periodo') || '';
-                                if (activoInput) activoInput.value = btn.getAttribute('data-curso-activo') || 'true';
-                            });
-                        });
-                    });
-                </script>
 
             </div>
 

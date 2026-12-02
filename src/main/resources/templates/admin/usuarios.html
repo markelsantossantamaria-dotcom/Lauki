@@ -142,6 +142,23 @@
                  ========================================================================= -->
             <div layout:fragment="content">
 
+                <div id="lauki-toast-container" aria-live="polite">
+                    <div th:if="${exito != null}" class="toast-lauki toast-lauki--success" role="status">
+                        <i class="bi bi-check-circle-fill" style="color: var(--color-success); font-size: 16px;"></i>
+                        <span th:text="${exito}">Operación realizada con éxito.</span>
+                        <button type="button" class="icon-btn ms-auto" data-toast-close aria-label="Cerrar aviso">
+                            <i class="bi bi-x-lg" style="font-size: 12px;"></i>
+                        </button>
+                    </div>
+                    <div th:if="${error != null}" class="toast-lauki toast-lauki--error" role="alert">
+                        <i class="bi bi-exclamation-circle-fill" style="color: var(--color-error); font-size: 16px;"></i>
+                        <span th:text="${error}">Error al realizar la operación.</span>
+                        <button type="button" class="icon-btn ms-auto" data-toast-close aria-label="Cerrar aviso">
+                            <i class="bi bi-x-lg" style="font-size: 12px;"></i>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- Cabecera con título a la izquierda y botón + Nuevo Alumno a la derecha -->
                 <header class="page-header d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
                     <div>
@@ -159,20 +176,10 @@
                     </button>
                 </header>
 
-                <div class="alert alert-danger d-flex align-items-center mb-4" role="alert" th:if="${error != null}">
-                    <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
-                    <div th:text="${error}">Error al realizar la operación.</div>
-                </div>
-
-                <div class="alert alert-success d-flex align-items-center mb-4" role="alert" th:if="${exito != null}">
-                    <i class="bi bi-check-circle-fill me-2 fs-5"></i>
-                    <div th:text="${exito}">Operación realizada con éxito.</div>
-                </div>
-
                 <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
                     <div class="pill-input-wrapper flex-grow-1" style="max-width: 320px;">
                         <i class="bi bi-search pill-icon-left"></i>
-                        <input type="text" id="filtro-usuario-input" class="pill-input" placeholder="Buscar usuario o correo...">
+                        <input type="text" id="filtro-usuario-input" class="pill-input" placeholder="Buscar usuario o correo..." autocomplete="off">
                     </div>
 
                     <div class="d-inline-flex align-items-center p-1 rounded-pill" style="background-color: var(--color-bg-elevated); border: 1px solid var(--color-border-subtle); gap: 4px;">
@@ -193,8 +200,8 @@
                     </div>
                 </div>
 
-                <section class="table-card" aria-label="Listado de usuarios">
-                    <table class="lauki-table">
+                <section class="table-card usuarios-table-card" aria-label="Listado de usuarios">
+                    <table class="lauki-table usuarios-table">
                         <thead>
                             <tr>
                                 <th><span id="th-columna-nombre">Alumno</span></th>
@@ -207,7 +214,7 @@
                         </thead>
                         <tbody id="tabla-usuarios-body">
                             <tr th:each="usuario : ${usuarios}" class="usuario-row" th:data-nombre="${usuario.nombre}" th:data-correo="${usuario.correo}" th:data-rol="${usuario.rolSistema}">
-                                <td class="fw-semibold">
+                                <td class="fw-semibold usuario-cell--nombre" data-label="Usuario">
                                     <div class="d-flex align-items-center gap-2">
                                         <span class="task-card__avatar"
                                               style="width: 28px; height: 28px; font-size: 11px;"
@@ -222,16 +229,16 @@
                                         <span th:text="${usuario.nombre}">Marta Ruiz</span>
                                     </div>
                                 </td>
-                                <td class="font-mono" style="color: var(--color-text-secondary); font-size: 13px;" th:text="${usuario.correo}">marta@correo.com</td>
-                                <td th:text="${usuario.curso != null ? (usuario.curso.nombre + (usuario.curso.periodoAcademico != null ? ' · ' + usuario.curso.periodoAcademico : '')) : 'Sin curso'}">1º DAW</td>
-                                <td>
+                                <td class="font-mono usuario-cell--correo" data-label="Correo" style="color: var(--color-text-secondary); font-size: 13px;" th:text="${usuario.correo}">marta@correo.com</td>
+                                <td data-label="Curso" th:text="${usuario.curso != null ? (usuario.curso.nombre + (usuario.curso.periodoAcademico != null ? ' · ' + usuario.curso.periodoAcademico : '')) : 'Sin curso'}">1º DAW</td>
+                                <td data-label="Rol">
                                     <span class="badge font-mono" style="font-size: 11px; background: var(--color-bg-subtle); color: var(--color-text-secondary); border: 1px solid var(--color-border-subtle); padding: 4px 8px; border-radius: 6px;" th:text="${usuario.rolSistema}">ESTUDIANTE</span>
                                 </td>
-                                <td>
+                                <td data-label="Estado">
                                     <span th:if="${usuario.activo}" class="badge-status badge-status--active">Activo</span>
                                     <span th:unless="${usuario.activo}" class="badge-status badge-status--finished">Inactivo</span>
                                 </td>
-                                <td class="text-end">
+                                <td class="text-end usuario-cell--acciones" data-label="Acciones">
                                     <div class="d-inline-flex align-items-center gap-2">
                                         <button type="button"
                                                 class="btn--row-icon"
@@ -260,16 +267,21 @@
                                 </td>
                             </tr>
                             <tr th:remove="all">
-                                <td class="fw-semibold">Marta Ruiz</td>
-                                <td class="font-mono" style="color: var(--color-text-secondary); font-size: 13px;">marta@correo.com</td>
-                                <td>1º DAW</td>
-                                <td><span class="badge font-mono" style="font-size: 11px;">ESTUDIANTE</span></td>
-                                <td><span class="badge-status badge-status--active">Activo</span></td>
-                                <td class="text-end">
+                                <td class="fw-semibold usuario-cell--nombre" data-label="Usuario">Marta Ruiz</td>
+                                <td class="font-mono usuario-cell--correo" data-label="Correo" style="color: var(--color-text-secondary); font-size: 13px;">marta@correo.com</td>
+                                <td data-label="Curso">1º DAW</td>
+                                <td data-label="Rol"><span class="badge font-mono" style="font-size: 11px;">ESTUDIANTE</span></td>
+                                <td data-label="Estado"><span class="badge-status badge-status--active">Activo</span></td>
+                                <td class="text-end usuario-cell--acciones" data-label="Acciones">
                                     <div class="d-inline-flex align-items-center gap-2">
                                         <button type="button" class="btn--row-icon"><i class="bi bi-pencil"></i></button>
                                         <button type="button" class="btn--row-icon text-danger"><i class="bi bi-trash3"></i></button>
                                     </div>
+                                </td>
+                            </tr>
+                            <tr id="usuarios-empty-state" class="d-none">
+                                <td colspan="6" class="text-center py-4" style="color: var(--color-text-secondary); font-size: 13.5px;">
+                                    No se encontraron usuarios que coincidan con el filtro.
                                 </td>
                             </tr>
                         </tbody>
@@ -292,7 +304,7 @@
                             </button>
                         </div>
 
-                        <form action="#" th:action="@{/admin/usuarios}" method="post">
+                        <form id="form-nuevo-usuario" action="#" th:action="@{/admin/usuarios}" method="post" autocomplete="off" novalidate>
                             <input type="hidden" id="nuevo-usuario-rol" name="rolSistema" value="ESTUDIANTE">
 
                             <!-- Campo 1: Nombre -->
@@ -304,8 +316,13 @@
                                            id="alumno-nombre"
                                            name="nombre"
                                            class="pill-input"
+                                           placeholder="Ej. Marta Ruiz"
+                                           autocomplete="off"
+                                           autocorrect="off"
+                                           spellcheck="false"
                                            required>
                                 </div>
+                                <div id="alumno-nombre-error" class="usuario-field-error d-none"></div>
                             </div>
 
                             <!-- Campo 2: Correo -->
@@ -318,8 +335,18 @@
                                            name="email"
                                            class="pill-input"
                                            placeholder="alumno@correo.com"
+                                           pattern="^[^@\s]+@[^@\s]+\.[^@\s]{2,}$"
+                                           autocomplete="section-nuevo-usuario off"
+                                           autocorrect="off"
+                                           autocapitalize="off"
+                                           spellcheck="false"
+                                           data-lpignore="true"
+                                           data-form-type="other"
+                                           data-no-autofill
+                                           readonly
                                            required>
                                 </div>
+                                <div id="alumno-email-error" class="usuario-field-error d-none"></div>
                             </div>
 
                             <!-- Campo 3: Contraseña -->
@@ -331,8 +358,16 @@
                                            id="alumno-password"
                                            name="password"
                                            class="pill-input"
+                                           placeholder="Mínimo 5 caracteres"
+                                           minlength="5"
+                                           autocomplete="new-password"
+                                           data-lpignore="true"
+                                           data-form-type="other"
+                                           data-no-autofill
+                                           readonly
                                            required>
                                 </div>
+                                <div id="alumno-password-error" class="usuario-field-error d-none"></div>
                             </div>
 
                             <!-- Campo 4: Curso -->
@@ -379,7 +414,7 @@
                             </button>
                         </div>
 
-                        <form action="#" th:action="@{/admin/usuarios/editar}" method="post">
+                        <form id="form-editar-usuario" action="#" th:action="@{/admin/usuarios/editar}" method="post" autocomplete="off" novalidate>
                             <input type="hidden" id="edit-usuario-id" name="id">
                             <input type="hidden" id="edit-usuario-rol" name="rolSistema">
 
@@ -389,7 +424,12 @@
                                        id="edit-usuario-nombre"
                                        name="nombre"
                                        class="pill-input pill-input--plain"
+                                       placeholder="Nombre y apellidos"
+                                       autocomplete="off"
+                                       autocorrect="off"
+                                       spellcheck="false"
                                        required>
+                                <div id="edit-usuario-nombre-error" class="usuario-field-error d-none"></div>
                             </div>
 
                             <div class="mb-3">
@@ -398,7 +438,18 @@
                                        id="edit-usuario-correo"
                                        name="correo"
                                        class="pill-input pill-input--plain"
+                                       placeholder="usuario@correo.com"
+                                       pattern="^[^@\s]+@[^@\s]+\.[^@\s]{2,}$"
+                                       autocomplete="section-editar-usuario off"
+                                       autocorrect="off"
+                                       autocapitalize="off"
+                                       spellcheck="false"
+                                       data-lpignore="true"
+                                       data-form-type="other"
+                                       data-no-autofill
+                                       readonly
                                        required>
+                                <div id="edit-usuario-correo-error" class="usuario-field-error d-none"></div>
                             </div>
 
                             <div class="mb-3">
@@ -407,25 +458,46 @@
                                        id="edit-usuario-password"
                                        name="contrasena"
                                        class="pill-input pill-input--plain"
-                                       placeholder="Dejar en blanco para mantener la actual">
+                                       placeholder="Dejar en blanco para mantener la actual"
+                                       minlength="5"
+                                       autocomplete="new-password"
+                                       data-lpignore="true"
+                                       data-form-type="other"
+                                       data-no-autofill
+                                       readonly>
+                                <div id="edit-usuario-password-error" class="usuario-field-error d-none"></div>
                             </div>
 
                             <div class="mb-3" id="edit-usuario-curso-wrapper">
                                 <label for="edit-usuario-curso" class="login-label">Curso</label>
-                                <select id="edit-usuario-curso" name="cursoId" class="pill-input pill-input--plain" style="padding-right: 2rem;">
-                                    <option value="">Sin curso asignado</option>
-                                    <option th:each="curso : ${cursos}"
-                                            th:value="${curso.id}"
-                                            th:text="${curso.nombre + (curso.periodoAcademico != null ? ' · ' + curso.periodoAcademico : '')}">1º DAW · 2026/2027</option>
-                                </select>
+                                <div class="lauki-select" data-custom-select>
+                                    <select id="edit-usuario-curso" name="cursoId" class="d-none">
+                                        <option value="">Sin curso asignado</option>
+                                        <option th:each="curso : ${cursos}"
+                                                th:value="${curso.id}"
+                                                th:text="${curso.nombre + (curso.periodoAcademico != null ? ' · ' + curso.periodoAcademico : '')}">1º DAW · 2026/2027</option>
+                                    </select>
+                                    <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="lauki-select__value is-placeholder">Sin curso asignado</span>
+                                        <i class="bi bi-chevron-down lauki-select__arrow"></i>
+                                    </button>
+                                    <ul class="lauki-select__menu d-none" role="listbox"></ul>
+                                </div>
                             </div>
 
                             <div class="mb-4">
                                 <label for="edit-usuario-activo" class="login-label">Estado</label>
-                                <select id="edit-usuario-activo" name="activo" class="pill-input pill-input--plain" required style="padding-right: 2rem;">
-                                    <option value="true">Activo</option>
-                                    <option value="false">Inactivo</option>
-                                </select>
+                                <div class="lauki-select" data-custom-select>
+                                    <select id="edit-usuario-activo" name="activo" class="d-none" required>
+                                        <option value="true">Activo</option>
+                                        <option value="false">Inactivo</option>
+                                    </select>
+                                    <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
+                                        <span class="lauki-select__value">Activo</span>
+                                        <i class="bi bi-chevron-down lauki-select__arrow"></i>
+                                    </button>
+                                    <ul class="lauki-select__menu d-none" role="listbox"></ul>
+                                </div>
                             </div>
 
                             <div class="modal-card__footer">
@@ -460,7 +532,7 @@
                                 <p class="mb-2" style="font-size: 14px; color: var(--color-text-primary);">
                                     ¿Estás seguro de que deseas eliminar al usuario <strong id="eliminar-usuario-nombre"></strong>?
                                 </p>
-                                <p class="text-muted small mb-0" style="font-size: 13px; line-height: 1.5;">
+                                <p class="small mb-0" style="font-size: 13px; line-height: 1.5; color: var(--color-text-primary); opacity: 0.85;">
                                     Esta acción es permanente y solo debe utilizarse en caso de <strong>equivocación al dar de alta</strong> al usuario. Si ya tiene grupos o actividad registrada, desactívalo desde la edición en su lugar.
                                 </p>
                             </div>
@@ -501,150 +573,92 @@
                     [data-theme="dark"] .btn-filtro-rol.active {
                         color: #0E0F12;
                     }
+                    .usuarios-table-card {
+                        container-type: inline-size;
+                        container-name: usuarios-tabla;
+                        overflow: hidden;
+                    }
+                    .usuarios-table .usuario-cell--correo {
+                        overflow-wrap: anywhere;
+                    }
+                    @container usuarios-tabla (max-width: 780px) {
+                        .usuarios-table thead {
+                            display: none;
+                        }
+                        .usuarios-table,
+                        .usuarios-table tbody {
+                            display: block;
+                            width: 100%;
+                        }
+                        .usuarios-table tbody tr.usuario-row {
+                            display: grid;
+                            grid-template-columns: minmax(0, 1fr) auto;
+                            gap: 8px 12px;
+                            padding: 14px 16px;
+                            border-bottom: 1px solid var(--color-border-subtle);
+                        }
+                        .usuarios-table tbody tr.usuario-row:hover {
+                            background-color: var(--color-bg-elevated);
+                        }
+                        .usuarios-table tbody tr.usuario-row:hover td {
+                            background-color: transparent;
+                        }
+                        .usuarios-table tbody tr.usuario-row td {
+                            display: flex;
+                            align-items: center;
+                            justify-content: flex-start;
+                            gap: 10px;
+                            padding: 4px 0;
+                            border-bottom: none;
+                            grid-column: 1 / -1;
+                        }
+                        .usuarios-table tbody tr.usuario-row td::before {
+                            content: attr(data-label);
+                            font-family: 'JetBrains Mono', monospace;
+                            font-size: 10.5px;
+                            font-weight: 600;
+                            text-transform: uppercase;
+                            letter-spacing: 0.05em;
+                            color: var(--color-text-secondary);
+                            min-width: 68px;
+                            flex-shrink: 0;
+                        }
+                        .usuarios-table tbody tr.usuario-row td.usuario-cell--nombre {
+                            grid-column: 1;
+                            grid-row: 1;
+                            padding: 0 0 6px 0;
+                            justify-content: flex-start;
+                        }
+                        .usuarios-table tbody tr.usuario-row td.usuario-cell--nombre::before,
+                        .usuarios-table tbody tr.usuario-row td.usuario-cell--acciones::before {
+                            display: none;
+                        }
+                        .usuarios-table tbody tr.usuario-row td.usuario-cell--acciones {
+                            grid-column: 2;
+                            grid-row: 1;
+                            padding: 0 0 6px 0;
+                            justify-content: flex-end;
+                        }
+                        .usuarios-table tbody tr.usuario-row td.usuario-cell--correo {
+                            text-align: left;
+                        }
+                        .usuarios-table tbody tr#usuarios-empty-state {
+                            display: block;
+                        }
+                        .usuarios-table tbody tr#usuarios-empty-state td {
+                            display: block;
+                        }
+                    }
+                    .usuario-field-error {
+                        color: var(--color-error);
+                        font-size: 12px;
+                        margin-top: 6px;
+                        padding-left: 4px;
+                    }
+                    .pill-input.is-field-invalid {
+                        border-color: var(--color-error) !important;
+                    }
                 </style>
-
-                <script>
-                    document.addEventListener('DOMContentLoaded', function () {
-                        let rolActivo = 'ESTUDIANTE';
-
-                        const filtroInput = document.getElementById('filtro-usuario-input');
-                        const tabEstudiante = document.getElementById('tab-rol-estudiante');
-                        const tabAdmin = document.getElementById('tab-rol-admin');
-                        const btnNuevoText = document.getElementById('btn-nuevo-usuario-text');
-                        const thColumnaNombre = document.getElementById('th-columna-nombre');
-
-                        const modalTitulo = document.getElementById('modal-alumno-title');
-                        const rolHidden = document.getElementById('nuevo-usuario-rol');
-                        const cursoWrapper = document.getElementById('nuevo-usuario-curso-wrapper');
-                        const cursoSelect = document.getElementById('alumno-curso');
-                        const emailInput = document.getElementById('alumno-email');
-
-                        function aplicarFiltro() {
-                            const query = (filtroInput ? filtroInput.value : '').toLowerCase().trim();
-                            const rows = document.querySelectorAll('.usuario-row');
-
-                            rows.forEach(function (row) {
-                                const nombre = (row.getAttribute('data-nombre') || '').toLowerCase();
-                                const correo = (row.getAttribute('data-correo') || '').toLowerCase();
-                                const rol = (row.getAttribute('data-rol') || '').toUpperCase();
-
-                                const coincideRol = rol === rolActivo;
-                                const coincideTexto = !query || nombre.includes(query) || correo.includes(query);
-
-                                if (coincideRol && coincideTexto) {
-                                    row.classList.remove('d-none');
-                                } else {
-                                    row.classList.add('d-none');
-                                }
-                            });
-                        }
-
-                        function cambiarRol(rol) {
-                            rolActivo = rol;
-                            if (rol === 'ESTUDIANTE') {
-                                if (tabEstudiante) tabEstudiante.classList.add('active');
-                                if (tabAdmin) tabAdmin.classList.remove('active');
-                                if (btnNuevoText) btnNuevoText.textContent = 'Nuevo Alumno';
-                                if (thColumnaNombre) thColumnaNombre.textContent = 'Alumno';
-
-                                if (modalTitulo) modalTitulo.textContent = 'Nuevo Alumno';
-                                if (rolHidden) rolHidden.value = 'ESTUDIANTE';
-                                if (cursoWrapper) cursoWrapper.classList.remove('d-none');
-                                if (cursoSelect) cursoSelect.disabled = false;
-                                if (emailInput) emailInput.placeholder = 'alumno@correo.com';
-                            } else {
-                                if (tabAdmin) tabAdmin.classList.add('active');
-                                if (tabEstudiante) tabEstudiante.classList.remove('active');
-                                if (btnNuevoText) btnNuevoText.textContent = 'Nuevo Administrador';
-                                if (thColumnaNombre) thColumnaNombre.textContent = 'Administrador';
-
-                                if (modalTitulo) modalTitulo.textContent = 'Nuevo Administrador';
-                                if (rolHidden) rolHidden.value = 'ADMINISTRADOR';
-                                if (cursoWrapper) cursoWrapper.classList.add('d-none');
-                                if (cursoSelect) {
-                                    cursoSelect.value = '';
-                                    cursoSelect.disabled = true;
-                                }
-                                if (emailInput) emailInput.placeholder = 'admin@correo.com';
-                            }
-                            aplicarFiltro();
-                        }
-
-                        if (tabEstudiante) {
-                            tabEstudiante.addEventListener('click', function () {
-                                cambiarRol('ESTUDIANTE');
-                            });
-                        }
-
-                        if (tabAdmin) {
-                            tabAdmin.addEventListener('click', function () {
-                                cambiarRol('ADMINISTRADOR');
-                            });
-                        }
-
-                        if (filtroInput) {
-                            filtroInput.addEventListener('input', aplicarFiltro);
-                        }
-
-                        cambiarRol('ESTUDIANTE');
-
-                        document.querySelectorAll('[data-modal-open="modal-editar-usuario"]').forEach(function (btn) {
-                            btn.addEventListener('click', function () {
-                                const idInput = document.getElementById('edit-usuario-id');
-                                const nombreInput = document.getElementById('edit-usuario-nombre');
-                                const correoInput = document.getElementById('edit-usuario-correo');
-                                const passwordInput = document.getElementById('edit-usuario-password');
-                                const cursoWrapper = document.getElementById('edit-usuario-curso-wrapper');
-                                const cursoInput = document.getElementById('edit-usuario-curso');
-                                const rolInput = document.getElementById('edit-usuario-rol');
-                                const activoInput = document.getElementById('edit-usuario-activo');
-                                const modalTitulo = document.getElementById('modal-editar-usuario-title');
-
-                                const rol = btn.getAttribute('data-usuario-rol') || 'ESTUDIANTE';
-
-                                if (idInput) idInput.value = btn.getAttribute('data-usuario-id') || '';
-                                if (nombreInput) nombreInput.value = btn.getAttribute('data-usuario-nombre') || '';
-                                if (correoInput) correoInput.value = btn.getAttribute('data-usuario-correo') || '';
-                                if (passwordInput) passwordInput.value = '';
-                                if (rolInput) rolInput.value = rol;
-                                if (activoInput) activoInput.value = btn.getAttribute('data-usuario-activo') || 'true';
-
-                                if (rol === 'ADMINISTRADOR') {
-                                    if (modalTitulo) modalTitulo.textContent = 'Editar Administrador';
-                                    if (cursoWrapper) cursoWrapper.classList.add('d-none');
-                                    if (cursoInput) {
-                                        cursoInput.value = '';
-                                        cursoInput.disabled = true;
-                                    }
-                                } else {
-                                    if (modalTitulo) modalTitulo.textContent = 'Editar Alumno';
-                                    if (cursoWrapper) cursoWrapper.classList.remove('d-none');
-                                    if (cursoInput) {
-                                        cursoInput.disabled = false;
-                                        cursoInput.value = btn.getAttribute('data-usuario-curso-id') || '';
-                                    }
-                                }
-                            });
-                        });
-
-                        document.querySelectorAll('[data-modal-open="modal-eliminar-usuario"]').forEach(function (btn) {
-                            btn.addEventListener('click', function () {
-                                const id = btn.getAttribute('data-usuario-id') || '';
-                                const nombre = btn.getAttribute('data-usuario-nombre') || '';
-                                const correo = btn.getAttribute('data-usuario-correo') || '';
-
-                                const idInput = document.getElementById('eliminar-usuario-id');
-                                if (idInput) {
-                                    idInput.value = id;
-                                }
-                                const nombreTxt = document.getElementById('eliminar-usuario-nombre');
-                                if (nombreTxt) {
-                                    nombreTxt.textContent = nombre + (correo ? ' (' + correo + ')' : '');
-                                }
-                            });
-                        });
-                    });
-                </script>
 
             </div>
 

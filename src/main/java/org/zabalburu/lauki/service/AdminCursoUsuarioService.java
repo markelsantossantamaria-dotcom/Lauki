@@ -1,8 +1,15 @@
 package org.zabalburu.lauki.service;
 
+import java.text.Normalizer;
+import java.time.Year;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -29,6 +36,22 @@ public class AdminCursoUsuarioService {
 			"image/webp"
 	);
 
+	private static final int MIN_LONGITUD_CONTRASENA_USUARIO = 5;
+	private static final Pattern PATRON_CORREO = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$");
+	private static final Locale LOCALE_ES = Locale.forLanguageTag("es-ES");
+	private static final Pattern PATRON_NOMBRE_CURSO = Pattern.compile("^(\\d+)\\s*(?:[º°.]\\s*|[oO]\\s+|\\s+)(.+)$");
+	private static final Pattern PATRON_FORMATO_CURSO_FINAL = Pattern.compile("^\\d+º\\s+.+$");
+
+	private static final Comparator<Curso> COMPARADOR_CURSOS_ACTIVOS = Comparator
+			.comparing((Curso c) -> normalizarNombreParaOrden(c.getNombre()))
+			.thenComparing(Curso::getNombre, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+			.thenComparing(Curso::getPeriodoAcademico, Comparator.nullsLast(Comparator.reverseOrder()));
+
+	private static final Comparator<Curso> COMPARADOR_CURSOS_INACTIVOS = Comparator
+			.comparing((Curso c) -> normalizarNombreParaOrden(c.getNombre()))
+			.thenComparing(Curso::getPeriodoAcademico, Comparator.nullsLast(Comparator.reverseOrder()))
+			.thenComparing(Curso::getNombre, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
+
 	public record FotoPerfilDTO(byte[] datos, String contentType) {}
 
 	private final UsuarioRepository usuarioRepository;
@@ -49,8 +72,21 @@ public class AdminCursoUsuarioService {
 	}
 
 	@Transactional(readOnly = true)
-	public List<Curso> listarTodosLosCursos(){
-		return cursoRepository.findAllByOrderByPeriodoAcademicoDescNombreAsc();
+	public List<Curso> listarTodosLosCursos() {
+		List<Curso> todos = cursoRepository.findAllByOrderByPeriodoAcademicoDescNombreAsc();
+		return Stream.concat(
+				todos.stream().filter(Curso::isActivo).sorted(COMPARADOR_CURSOS_ACTIVOS),
+				todos.stream().filter(c -> !c.isActivo()).sorted(COMPARADOR_CURSOS_INACTIVOS)
+		).toList();
+	}
+
+	static String normalizarNombreParaOrden(String nombre) {
+		if (nombre == null) {
+			return "";
+		}
+		String sinTildes = Normalizer.normalize(nombre, Normalizer.Form.NFD)
+				.replaceAll("\\p{M}+", "");
+		return sinTildes.replaceAll("[^a-zA-Z]", "").toLowerCase(Locale.ROOT);
 	}
 	
 	@Transactional(readOnly = true)
@@ -59,21 +95,40 @@ public class AdminCursoUsuarioService {
 		return cursos;
 	}
 	
+	public static String formatearNombreCurso(String nombre) {
+		if (nombre == null) {
+			return "";
+		}
+		String limpio = nombre.trim().replaceAll("\\s+", " ");
+		if (limpio.isEmpty()) {
+			return "";
+		}
+		Matcher matcher = PATRON_NOMBRE_CURSO.matcher(limpio);
+		if (matcher.matches()) {
+			String numero = matcher.group(1);
+			String siglas = matcher.group(2).trim().replaceAll("\\s+", " ").toUpperCase(LOCALE_ES);
+			return numero + "º " + siglas;
+		}
+		return limpio.toUpperCase(LOCALE_ES);
+	}
+
 	@Transactional
 	public Curso crearCurso(String nombre, String periodoAcademico) {
-		String nombreLimpio = nombre != null ? nombre.trim() : "";
+		String nombreFormateado = formatearNombreCurso(nombre);
 		String periodoLimpio = periodoAcademico != null ? periodoAcademico.trim() : "";
 
-		if (!periodoLimpio.matches("^\\d{4}/\\d{4}$")) {
-			throw new FormatoPeriodoInvalidoException(periodoAcademico);
+		if (!PATRON_FORMATO_CURSO_FINAL.matcher(nombreFormateado).matches()) {
+			throw new ReglaNegocioException("El nombre del curso debe seguir el formato Xº XXXX (ej. 1º DAW).");
 		}
 
-		if (cursoRepository.existsByNombreAndPeriodoAcademico(nombreLimpio, periodoLimpio)) {
-			throw new RecursoDuplicadoException(Curso.class, "nombre y periodo", nombreLimpio + " (" + periodoLimpio + ")");
+		validarPeriodoAcademico(periodoLimpio, true);
+
+		if (cursoRepository.existsByNombreAndPeriodoAcademico(nombreFormateado, periodoLimpio)) {
+			throw new RecursoDuplicadoException(Curso.class, "nombre y periodo", nombreFormateado + " (" + periodoLimpio + ")");
 		}
 
 		Curso nuevoCurso = new Curso();
-		nuevoCurso.setNombre(nombreLimpio);
+		nuevoCurso.setNombre(nombreFormateado);
 		nuevoCurso.setPeriodoAcademico(periodoLimpio);
 		nuevoCurso.setActivo(true);
 
@@ -90,18 +145,22 @@ public class AdminCursoUsuarioService {
 		Curso curso = cursoRepository.findById(id)
 				.orElseThrow(() -> new RecursoNoEncontradoException(Curso.class, id));
 
-		String nombreLimpio = nombre != null ? nombre.trim() : curso.getNombre();
+		String nombreFormateado = formatearNombreCurso(nombre != null ? nombre : curso.getNombre());
 		String periodoLimpio = periodoAcademico != null ? periodoAcademico.trim() : curso.getPeriodoAcademico();
 
-		if (periodoLimpio != null && !periodoLimpio.matches("^\\d{4}/\\d{4}$")) {
-			throw new FormatoPeriodoInvalidoException(periodoLimpio);
+		if (!PATRON_FORMATO_CURSO_FINAL.matcher(nombreFormateado).matches()) {
+			throw new ReglaNegocioException("El nombre del curso debe seguir el formato Xº XXXX (ej. 1º DAW).");
 		}
 
-		if (cursoRepository.existsByNombreAndPeriodoAcademicoAndIdNot(nombreLimpio, periodoLimpio, id)) {
-			throw new RecursoDuplicadoException(Curso.class, "nombre y periodo", nombreLimpio + " (" + periodoLimpio + ")");
+		if (periodoLimpio != null) {
+			validarPeriodoAcademico(periodoLimpio, false);
 		}
 
-		curso.setNombre(nombreLimpio);
+		if (cursoRepository.existsByNombreAndPeriodoAcademicoAndIdNot(nombreFormateado, periodoLimpio, id)) {
+			throw new RecursoDuplicadoException(Curso.class, "nombre y periodo", nombreFormateado + " (" + periodoLimpio + ")");
+		}
+
+		curso.setNombre(nombreFormateado);
 		curso.setPeriodoAcademico(periodoLimpio);
 		if (activo != null) {
 			curso.setActivo(activo);
@@ -110,12 +169,49 @@ public class AdminCursoUsuarioService {
 		return cursoRepository.save(curso);
 	}
 
+	private static final int MAX_ANIOS_FUTURO_PERIODO = 5;
+	private static final int ANIO_MINIMO_HISTORICO = 2000;
+
+	private void validarPeriodoAcademico(String periodoLimpio, boolean exigirNoAnteriorAlActual) {
+		if (!periodoLimpio.matches("^\\d{4}/\\d{4}$")) {
+			throw new FormatoPeriodoInvalidoException(periodoLimpio);
+		}
+		String[] partes = periodoLimpio.split("/");
+		int anioInicio = Integer.parseInt(partes[0]);
+		int anioFin = Integer.parseInt(partes[1]);
+		int anioActual = Year.now().getValue();
+		int anioMaximoPermitido = anioActual + MAX_ANIOS_FUTURO_PERIODO;
+
+		String periodoActual = anioActual + "/" + (anioActual + 1);
+
+		if (anioInicio < ANIO_MINIMO_HISTORICO || anioInicio > anioMaximoPermitido) {
+			throw new ReglaNegocioException("El periodo académico no es válido. Usa un rango real hasta " + anioMaximoPermitido + "/" + (anioMaximoPermitido + 1) + ".");
+		}
+		if (anioFin != anioInicio + 1) {
+			throw new ReglaNegocioException("El periodo académico debe corresponder a dos años consecutivos (ej. " + periodoActual + ").");
+		}
+		if (exigirNoAnteriorAlActual && anioInicio < anioActual) {
+			throw new ReglaNegocioException("No se puede crear un curso con un periodo académico anterior al año actual (" + periodoActual + ").");
+		}
+	}
+
 	@Transactional
 	public void cambiarEstadoCurso(Integer idCurso) {
 		Curso curso = cursoRepository.findById(idCurso)
 				.orElseThrow(() -> new RecursoNoEncontradoException(Curso.class, idCurso));
 		curso.setActivo(!curso.isActivo());
 		cursoRepository.save(curso);
+	}
+
+	@Transactional
+	public void eliminarCurso(Integer idCurso) {
+		Curso curso = cursoRepository.findById(idCurso)
+				.orElseThrow(() -> new RecursoNoEncontradoException(Curso.class, idCurso));
+		if (!usuarioRepository.findAllByCurso_Id(idCurso).isEmpty()) {
+			throw new ReglaNegocioException("No se puede eliminar el curso porque tiene alumnos asignados. Desactívalo en su lugar.");
+		}
+		cursoRepository.delete(curso);
+		cursoRepository.flush();
 	}
 
 	@Transactional(readOnly = true)
@@ -137,8 +233,15 @@ public class AdminCursoUsuarioService {
 	
 	@Transactional
 	public Usuario crearUsuario(CrearUsuarioRequest request) {
-		if(usuarioRepository.existsByCorreo(request.correo())) {
-			throw new RecursoDuplicadoException(Usuario.class, "correo", request.correo());
+		String correoLimpio = request.correo() != null ? request.correo().trim() : "";
+		if (!PATRON_CORREO.matcher(correoLimpio).matches()) {
+			throw new ReglaNegocioException("Introduce un correo electrónico válido (ej. usuario@dominio.com).");
+		}
+		if (request.contrasena() == null || request.contrasena().length() < MIN_LONGITUD_CONTRASENA_USUARIO) {
+			throw new ReglaNegocioException("La contraseña debe tener al menos " + MIN_LONGITUD_CONTRASENA_USUARIO + " caracteres.");
+		}
+		if (usuarioRepository.existsByCorreo(correoLimpio)) {
+			throw new RecursoDuplicadoException(Usuario.class, "correo", correoLimpio);
 		}
 		
 		Curso curso = null;
@@ -148,7 +251,7 @@ public class AdminCursoUsuarioService {
 	    }
 	    
 	    Usuario nuevoUsuario = usuarioMapper.toEntity(request, curso);
-
+	    nuevoUsuario.setCorreo(correoLimpio);
 	    nuevoUsuario.setContrasena(passwordEncoder.encode(request.contrasena()));
 
 	    return usuarioRepository.save(nuevoUsuario);
@@ -167,11 +270,17 @@ public class AdminCursoUsuarioService {
 		Usuario usuario = usuarioRepository.findById(id)
 				.orElseThrow(() -> new RecursoNoEncontradoException(Usuario.class, id));
 
-		if (correo != null && !correo.isBlank() && !correo.trim().equalsIgnoreCase(usuario.getCorreo())) {
-			if (usuarioRepository.existsByCorreo(correo.trim())) {
-				throw new RecursoDuplicadoException(Usuario.class, "correo", correo.trim());
+		if (correo != null && !correo.isBlank()) {
+			String correoLimpio = correo.trim();
+			if (!PATRON_CORREO.matcher(correoLimpio).matches()) {
+				throw new ReglaNegocioException("Introduce un correo electrónico válido (ej. usuario@dominio.com).");
 			}
-			usuario.setCorreo(correo.trim());
+			if (!correoLimpio.equalsIgnoreCase(usuario.getCorreo())) {
+				if (usuarioRepository.existsByCorreo(correoLimpio)) {
+					throw new RecursoDuplicadoException(Usuario.class, "correo", correoLimpio);
+				}
+				usuario.setCorreo(correoLimpio);
+			}
 		}
 
 		if (nombre != null && !nombre.isBlank()) {
@@ -179,6 +288,9 @@ public class AdminCursoUsuarioService {
 		}
 
 		if (contrasena != null && !contrasena.isBlank()) {
+			if (contrasena.length() < MIN_LONGITUD_CONTRASENA_USUARIO) {
+				throw new ReglaNegocioException("La contraseña debe tener al menos " + MIN_LONGITUD_CONTRASENA_USUARIO + " caracteres.");
+			}
 			usuario.setContrasena(passwordEncoder.encode(contrasena));
 		}
 
