@@ -10,7 +10,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.util.UrlPathHelper;
 import org.zabalburu.lauki.domain.Grupo;
 import org.zabalburu.lauki.domain.Reto;
 import org.zabalburu.lauki.domain.Tarea;
@@ -25,6 +27,8 @@ import jakarta.servlet.http.HttpServletRequest;
 
 @Controller
 public class GrupoFaseController {
+
+    private static final String REDIRECCION_FASES = "redirect:/grupo/fases";
 
     private final EquipoFaseService equipoFaseService;
     private final TareaRepository tareaRepository;
@@ -76,8 +80,8 @@ public class GrupoFaseController {
                             RedirectAttributes redirectAttributes) {
         Integer ordenFinal = orden != null ? orden : numeroOrden;
         equipoFaseService.crearFase(obtenerCorreo(authentication), nombre, ordenFinal);
-        redirectAttributes.addFlashAttribute("mensaje", "Fase creada correctamente");
-        return "redirect:/grupo/fases";
+        redirectAttributes.addFlashAttribute("toastExito", "Fase creada correctamente");
+        return REDIRECCION_FASES;
     }
 
     @PostMapping({"/grupo/fases/eliminar", "/estudiante/fases/eliminar"})
@@ -85,19 +89,19 @@ public class GrupoFaseController {
                                @RequestParam Integer id,
                                RedirectAttributes redirectAttributes) {
         equipoFaseService.eliminarFase(obtenerCorreo(authentication), id);
-        redirectAttributes.addFlashAttribute("mensaje", "Fase eliminada correctamente");
-        return "redirect:/grupo/fases";
+        redirectAttributes.addFlashAttribute("toastExito", "Fase eliminada correctamente");
+        return REDIRECCION_FASES;
     }
 
     @PostMapping({"/grupo/fases/editar", "/estudiante/fases/editar"})
     public String editarFase(Authentication authentication,
                              @RequestParam Integer id,
                              @RequestParam String nombre,
-                             @RequestParam Integer orden,
+                             @RequestParam(required = false) Integer orden,
                              RedirectAttributes redirectAttributes) {
         equipoFaseService.editarFase(obtenerCorreo(authentication), id, nombre, orden);
-        redirectAttributes.addFlashAttribute("mensaje", "Fase actualizada correctamente");
-        return "redirect:/grupo/fases";
+        redirectAttributes.addFlashAttribute("toastExito", "Fase actualizada correctamente");
+        return REDIRECCION_FASES;
     }
 
     @GetMapping({"/grupo/historial", "/estudiante/historial", "/tablero/historial", "/historial"})
@@ -106,6 +110,7 @@ public class GrupoFaseController {
                 .map(miembro -> miembro.getGrupo())
                 .map(this::toRetoHistorial)
                 .toList();
+        model.addAttribute("seccionActiva", "historial");
         model.addAttribute("retosFinalizados", retos);
         return "estudiante/historial";
     }
@@ -121,9 +126,10 @@ public class GrupoFaseController {
         Grupo grupo = equipoFaseService.cargarHistorial(obtenerCorreo(authentication), idGrupo);
         Reto reto = grupo.getReto();
 
+        model.addAttribute("seccionActiva", "historial");
         model.addAttribute("reto", new RetoDetalleDTO(
                 "Reto " + String.format("%02d", reto.getId()) + " - " + reto.getNombre(),
-                ""));
+                null));
         model.addAttribute("soloLectura", true);
 
         List<Tarea> tareas = tareaRepository.findAllByFase_Grupo_Id(idGrupo);
@@ -140,6 +146,10 @@ public class GrupoFaseController {
     public String handleBusinessException(BusinessException exception,
                                           HttpServletRequest request,
                                           RedirectAttributes redirectAttributes) {
+        if (esOperacionDeFase(request)) {
+            redirectAttributes.addFlashAttribute("toastError", exception.getMessage());
+            return REDIRECCION_FASES;
+        }
         redirectAttributes.addFlashAttribute("error", exception.getMessage());
 
         String uri = request.getRequestURI();
@@ -149,7 +159,24 @@ public class GrupoFaseController {
         if (uri.contains("/historial")) {
             return "redirect:/grupo/historial";
         }
-        return "redirect:/grupo/fases";
+        return REDIRECCION_FASES;
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public String handleOrdenInvalido(MethodArgumentTypeMismatchException exception,
+                                     HttpServletRequest request,
+                                     RedirectAttributes redirectAttributes) {
+        if (!esOperacionDeFase(request) || !List.of("orden", "numeroOrden").contains(exception.getName())) {
+            throw exception;
+        }
+        redirectAttributes.addFlashAttribute("toastError", "El orden de la fase debe ser un número entero positivo.");
+        return REDIRECCION_FASES;
+    }
+
+    private boolean esOperacionDeFase(HttpServletRequest request) {
+        String ruta = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
+        return "POST".equals(request.getMethod())
+                && (ruta.startsWith("/grupo/fases/") || ruta.startsWith("/estudiante/fases/"));
     }
 
     private String obtenerCorreo(Authentication authentication) {
@@ -170,10 +197,7 @@ public class GrupoFaseController {
         Integer retoId = reto != null ? reto.getId() : grupo.getId();
         String nombre = reto != null ? reto.getNombre() : grupo.getNombre();
         String codigo = "RETO " + String.format("%02d", retoId);
-        String fechaCierre = grupo.getFechaCreacion() != null
-                ? grupo.getFechaCreacion().toLocalDate().toString()
-                : "";
-        return new RetoHistorialDTO(grupo.getId(), codigo, nombre, fechaCierre);
+        return new RetoHistorialDTO(grupo.getId(), codigo, nombre, null);
     }
 
     private List<TareaHistorialDTO> tareasPorEstado(List<Tarea> tareas, EstadoTarea... estados) {
