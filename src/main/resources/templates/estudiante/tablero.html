@@ -126,7 +126,7 @@
         <!-- =====================================================================
              FRAGMENTO THYMELEAF REAL INYECTADO EN layout.html
              ===================================================================== -->
-        <div layout:fragment="content">
+        <div layout:fragment="content" data-student-selects>
 
             <!-- CONTENEDOR DE TOASTS DE FEEDBACK (Mensajes flash o errores de arrastre) -->
             <div id="lauki-toast-container" aria-live="polite">
@@ -167,10 +167,10 @@
                                  Model attribute 'fases' (List<Fase>) del reto activo del equipo.
                                  El JS filtra al instante en cliente por data-fase-id -->
                             <select id="filtro-fase-select" name="faseId" class="d-none" aria-label="Filtrar por fase">
-                                <option value="todas" th:selected="${param.faseId == null}">Todas las fases</option>
-                                <option th:each="fase : ${fases}"
+                                <option value="todas" th:selected="${faseFiltroId == null}">Todas las fases</option>
+                                <option value="1" th:each="fase : ${fases}"
                                         th:value="${fase.id}"
-                                        th:selected="${param.faseId != null and param.faseId[0] == #strings.toString(fase.id)}"
+                                        th:selected="${fase.id == faseFiltroId}"
                                         th:text="${fase.numeroOrden + '. ' + fase.nombre}">1. Análisis</option>
                                 <option th:remove="all" value="2">2. Diseño</option>
                             </select>
@@ -211,13 +211,16 @@
                     <div class="kanban__column-header">
                         <h2 class="kanban__column-title">Pendiente</h2>
                         <span class="kanban__column-count"
-                              th:text="${tareasPendientes != null ? #lists.size(tareasPendientes) : 1}">1</span>
+                              th:text="${tareasPendientes != null ? #lists.size(tareasPendientes) : 1}">2</span>
                     </div>
 
                     <div class="kanban__cards kanban__cards--scroll">
                         <!-- BACKEND: Iteración real sobre tareasPendientes -->
                         <article class="task-card"
                                  draggable="true"
+                                 data-task-id="1" data-task-titulo="Documentar requisitos" data-task-descripcion=""
+                                 data-task-fase-id="1" data-task-fase-label="FASE 1 · ANÁLISIS"
+                                 data-task-responsable-id="1" data-task-status="PENDIENTE" data-has-responsable="true"
                                  th:each="tarea : ${tareasPendientes}"
                                  th:attr="data-task-id=${tarea.id},
                                           data-task-titulo=${tarea.titulo},
@@ -227,7 +230,8 @@
                                           data-task-responsable-id=${tarea.responsable != null ? tarea.responsable.id : ''},
                                           data-task-status='PENDIENTE',
                                           data-has-responsable=${tarea.responsable != null}">
-                            <template th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
+                            <template data-task-comments th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
+                            <template data-task-logs th:replace="~{:: historialTarjeta(${tarea.logs})}"></template>
                             <h3 class="task-card__title-wrap">
                                 <button type="button" class="task-card__title-btn" data-open-edit-task>
                                     <span th:text="${tarea.titulo}">Documentar requisitos</span>
@@ -260,14 +264,19 @@
                                             data-open-comments-task
                                             aria-label="Ver comentarios">
                                         <i class="bi bi-chat-left"></i>
-                                        <span th:if="${tarea.totalComentarios != null and tarea.totalComentarios > 0}"
-                                              th:text="${tarea.totalComentarios}">0</span>
+                                        <span data-task-comment-count th:text="${tarea.totalComentarios}">0</span>
+                                    </button>
+                                    <button type="button" class="task-card__icon-btn"
+                                            data-open-task-logs aria-label="Ver historial de la tarea"
+                                            title="Ver historial de la tarea">
+                                        <i class="bi bi-clock-history" aria-hidden="true"></i>
                                     </button>
                                 </div>
 
                                 <span th:if="${tarea.responsable != null}"
                                       class="task-card__avatar"
                                       role="img"
+                                      aria-label="Marta Ruiz"
                                       th:title="${tarea.responsable.nombreCompleto}"
                                       th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
                                     <img th:if="${tarea.responsable.fotoUrl != null}"
@@ -278,12 +287,62 @@
                                           th:text="${tarea.responsable.iniciales}">MR</span>
                                 </span>
 
+                                <!--/*/
                                 <span th:if="${tarea.responsable == null}"
                                       class="task-card__avatar task-card__avatar--unassigned"
                                       role="img"
                                       title="Sin responsable: asígnalo para mover la tarea"
                                       aria-label="Sin responsable">
-                                    <i class="bi bi-exclamation-triangle"></i>
+                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                </span>
+                                /*/-->
+                            </div>
+                        </article>
+                        <article class="task-card" th:remove="all" draggable="true"
+                                 data-task-id="2" data-task-titulo="Preparar boceto" data-task-descripcion=""
+                                 data-task-fase-id="2" data-task-fase-label="FASE 2 · DISEÑO"
+                                 data-task-responsable-id="" data-task-status="PENDIENTE" data-has-responsable="false">
+                            <template data-task-comments></template>
+                            <template data-task-logs>
+                                <article class="mb-3">
+                                    <div class="d-flex flex-wrap justify-content-between gap-2 small">
+                                        <strong>Marta Ruiz</strong>
+                                        <time datetime="2024-09-04T10:00">04/09/2024 10:00</time>
+                                    </div>
+                                    <p class="task-log-event">Creación · pendiente</p>
+                                </article>
+                            </template>
+                            <h3 class="task-card__title-wrap">
+                                <button type="button" class="task-card__title-btn" data-open-edit-task>
+                                    <span>Preparar boceto</span>
+                                </button>
+                            </h3>
+                            <div class="task-card__meta">
+                                <span class="task-card__phase">FASE 2 · DISEÑO</span>
+                                <span class="task-card__date">2024-09-04</span>
+                            </div>
+                            <div class="task-card__footer">
+                                <div class="task-card__indicators">
+                                    <button type="button" class="task-card__icon-btn"
+                                            data-open-desc-task aria-label="Ver o editar descripción">
+                                        <i class="bi bi-file-text"></i>
+                                    </button>
+                                    <button type="button" class="task-card__icon-btn"
+                                            data-open-comments-task aria-label="Ver comentarios">
+                                        <i class="bi bi-chat-left"></i>
+                                        <span data-task-comment-count>0</span>
+                                    </button>
+                                    <button type="button" class="task-card__icon-btn"
+                                            data-open-task-logs aria-label="Ver historial de la tarea"
+                                            title="Ver historial de la tarea">
+                                        <i class="bi bi-clock-history" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                                <span class="task-card__avatar task-card__avatar--unassigned"
+                                      role="img"
+                                      title="Sin responsable: asígnalo para mover la tarea"
+                                      aria-label="Sin responsable">
+                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
                                 </span>
                             </div>
                         </article>
@@ -303,6 +362,9 @@
                     <div class="kanban__cards kanban__cards--scroll">
                         <article class="task-card task-card--progreso"
                                  draggable="true"
+                                 data-task-id="3" data-task-titulo="Entrevistas a usuarios" data-task-descripcion=""
+                                 data-task-fase-id="1" data-task-fase-label="FASE 1 · ANÁLISIS"
+                                 data-task-responsable-id="1" data-task-status="EN_PROGRESO" data-has-responsable="true"
                                  th:each="tarea : ${tareasEnProgreso}"
                                  th:attr="data-task-id=${tarea.id},
                                           data-task-titulo=${tarea.titulo},
@@ -312,7 +374,8 @@
                                           data-task-responsable-id=${tarea.responsable != null ? tarea.responsable.id : ''},
                                           data-task-status='EN_PROGRESO',
                                           data-has-responsable=${tarea.responsable != null}">
-                            <template th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
+                            <template data-task-comments th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
+                            <template data-task-logs th:replace="~{:: historialTarjeta(${tarea.logs})}"></template>
                             <h3 class="task-card__title-wrap">
                                 <button type="button" class="task-card__title-btn" data-open-edit-task>
                                     <span th:text="${tarea.titulo}">Entrevistas a usuarios</span>
@@ -345,14 +408,19 @@
                                             data-open-comments-task
                                             aria-label="Ver comentarios">
                                         <i class="bi bi-chat-left"></i>
-                                        <span th:if="${tarea.totalComentarios != null and tarea.totalComentarios > 0}"
-                                              th:text="${tarea.totalComentarios}">0</span>
+                                        <span data-task-comment-count th:text="${tarea.totalComentarios}">0</span>
+                                    </button>
+                                    <button type="button" class="task-card__icon-btn"
+                                            data-open-task-logs aria-label="Ver historial de la tarea"
+                                            title="Ver historial de la tarea">
+                                        <i class="bi bi-clock-history" aria-hidden="true"></i>
                                     </button>
                                 </div>
 
                                 <span th:if="${tarea.responsable != null}"
                                       class="task-card__avatar"
                                       role="img"
+                                      aria-label="Marta Ruiz"
                                       th:title="${tarea.responsable.nombreCompleto}"
                                       th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
                                     <img th:if="${tarea.responsable.fotoUrl != null}"
@@ -363,13 +431,15 @@
                                           th:text="${tarea.responsable.iniciales}">MR</span>
                                 </span>
 
+                                <!--/*/
                                 <span th:if="${tarea.responsable == null}"
                                       class="task-card__avatar task-card__avatar--unassigned"
                                       role="img"
                                       title="Sin responsable: asígnalo para mover la tarea"
                                       aria-label="Sin responsable">
-                                    <i class="bi bi-exclamation-triangle"></i>
+                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
                                 </span>
+                                /*/-->
                             </div>
                         </article>
                     </div>
@@ -388,6 +458,9 @@
                     <div class="kanban__cards kanban__cards--scroll">
                         <article class="task-card task-card--supervision"
                                  draggable="true"
+                                 data-task-id="4" data-task-titulo="Título tarea" data-task-descripcion=""
+                                 data-task-fase-id="1" data-task-fase-label="FASE 1 · ANÁLISIS"
+                                 data-task-responsable-id="1" data-task-status="EN_SUPERVISION" data-has-responsable="true"
                                  th:each="tarea : ${tareasEnSupervision}"
                                  th:if="${tareasEnSupervision != null}"
                                  th:attr="data-task-id=${tarea.id},
@@ -398,7 +471,8 @@
                                           data-task-responsable-id=${tarea.responsable != null ? tarea.responsable.id : ''},
                                           data-task-status='EN_SUPERVISION',
                                           data-has-responsable=${tarea.responsable != null}">
-                            <template th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
+                            <template data-task-comments th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
+                            <template data-task-logs th:replace="~{:: historialTarjeta(${tarea.logs})}"></template>
                             <h3 class="task-card__title-wrap">
                                 <button type="button" class="task-card__title-btn" data-open-edit-task>
                                     <span th:text="${tarea.titulo}">Título tarea</span>
@@ -429,13 +503,18 @@
                                             data-open-comments-task
                                             aria-label="Ver comentarios">
                                         <i class="bi bi-chat-left"></i>
-                                        <span th:if="${tarea.totalComentarios != null and tarea.totalComentarios > 0}"
-                                              th:text="${tarea.totalComentarios}">0</span>
+                                        <span data-task-comment-count th:text="${tarea.totalComentarios}">0</span>
+                                    </button>
+                                    <button type="button" class="task-card__icon-btn"
+                                            data-open-task-logs aria-label="Ver historial de la tarea"
+                                            title="Ver historial de la tarea">
+                                        <i class="bi bi-clock-history" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 <span th:if="${tarea.responsable != null}"
                                       class="task-card__avatar"
                                       role="img"
+                                      aria-label="Marta Ruiz"
                                       th:title="${tarea.responsable.nombreCompleto}"
                                       th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
                                     <img th:if="${tarea.responsable.fotoUrl != null}"
@@ -445,6 +524,15 @@
                                     <span th:if="${tarea.responsable.fotoUrl == null}"
                                           th:text="${tarea.responsable.iniciales}">MR</span>
                                 </span>
+                                <!--/*/
+                                <span th:if="${tarea.responsable == null}"
+                                      class="task-card__avatar task-card__avatar--unassigned"
+                                      role="img"
+                                      title="Sin responsable: asígnalo para mover la tarea"
+                                      aria-label="Sin responsable">
+                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                </span>
+                                /*/-->
                             </div>
                         </article>
                     </div>
@@ -463,6 +551,9 @@
                     <div class="kanban__cards kanban__cards--scroll">
                         <article class="task-card task-card--completada"
                                  draggable="true"
+                                 data-task-id="5" data-task-titulo="Título tarea" data-task-descripcion=""
+                                 data-task-fase-id="1" data-task-fase-label="FASE 1 · ANÁLISIS"
+                                 data-task-responsable-id="1" data-task-status="COMPLETADA" data-has-responsable="true"
                                  th:each="tarea : ${tareasCompletadas}"
                                  th:if="${tareasCompletadas != null}"
                                  th:attr="data-task-id=${tarea.id},
@@ -473,7 +564,8 @@
                                           data-task-responsable-id=${tarea.responsable != null ? tarea.responsable.id : ''},
                                           data-task-status='COMPLETADA',
                                           data-has-responsable=${tarea.responsable != null}">
-                            <template th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
+                            <template data-task-comments th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
+                            <template data-task-logs th:replace="~{:: historialTarjeta(${tarea.logs})}"></template>
                             <h3 class="task-card__title-wrap">
                                 <button type="button" class="task-card__title-btn" data-open-edit-task>
                                     <span th:text="${tarea.titulo}">Título tarea</span>
@@ -504,13 +596,18 @@
                                             data-open-comments-task
                                             aria-label="Ver comentarios">
                                         <i class="bi bi-chat-left"></i>
-                                        <span th:if="${tarea.totalComentarios != null and tarea.totalComentarios > 0}"
-                                              th:text="${tarea.totalComentarios}">0</span>
+                                        <span data-task-comment-count th:text="${tarea.totalComentarios}">0</span>
+                                    </button>
+                                    <button type="button" class="task-card__icon-btn"
+                                            data-open-task-logs aria-label="Ver historial de la tarea"
+                                            title="Ver historial de la tarea">
+                                        <i class="bi bi-clock-history" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 <span th:if="${tarea.responsable != null}"
                                       class="task-card__avatar"
                                       role="img"
+                                      aria-label="Marta Ruiz"
                                       th:title="${tarea.responsable.nombreCompleto}"
                                       th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
                                     <img th:if="${tarea.responsable.fotoUrl != null}"
@@ -520,6 +617,15 @@
                                     <span th:if="${tarea.responsable.fotoUrl == null}"
                                           th:text="${tarea.responsable.iniciales}">MR</span>
                                 </span>
+                                <!--/*/
+                                <span th:if="${tarea.responsable == null}"
+                                      class="task-card__avatar task-card__avatar--unassigned"
+                                      role="img"
+                                      title="Sin responsable: asígnalo para mover la tarea"
+                                      aria-label="Sin responsable">
+                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                </span>
+                                /*/-->
                             </div>
                         </article>
                     </div>
@@ -538,6 +644,9 @@
                     <div class="kanban__cards kanban__cards--scroll">
                         <article class="task-card task-card--bloqueada"
                                  draggable="true"
+                                 data-task-id="6" data-task-titulo="Título tarea" data-task-descripcion=""
+                                 data-task-fase-id="1" data-task-fase-label="FASE 1 · ANÁLISIS"
+                                 data-task-responsable-id="1" data-task-status="BLOQUEADA" data-has-responsable="true"
                                  th:each="tarea : ${tareasBloqueadas}"
                                  th:if="${tareasBloqueadas != null}"
                                  th:attr="data-task-id=${tarea.id},
@@ -548,7 +657,8 @@
                                           data-task-responsable-id=${tarea.responsable != null ? tarea.responsable.id : ''},
                                           data-task-status='BLOQUEADA',
                                           data-has-responsable=${tarea.responsable != null}">
-                            <template th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
+                            <template data-task-comments th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
+                            <template data-task-logs th:replace="~{:: historialTarjeta(${tarea.logs})}"></template>
                             <h3 class="task-card__title-wrap">
                                 <button type="button" class="task-card__title-btn" data-open-edit-task>
                                     <span th:text="${tarea.titulo}">Título tarea</span>
@@ -586,13 +696,18 @@
                                             data-open-comments-task
                                             aria-label="Ver comentarios">
                                         <i class="bi bi-chat-left"></i>
-                                        <span th:if="${tarea.totalComentarios != null and tarea.totalComentarios > 0}"
-                                              th:text="${tarea.totalComentarios}">0</span>
+                                        <span data-task-comment-count th:text="${tarea.totalComentarios}">0</span>
+                                    </button>
+                                    <button type="button" class="task-card__icon-btn"
+                                            data-open-task-logs aria-label="Ver historial de la tarea"
+                                            title="Ver historial de la tarea">
+                                        <i class="bi bi-clock-history" aria-hidden="true"></i>
                                     </button>
                                 </div>
                                 <span th:if="${tarea.responsable != null}"
                                       class="task-card__avatar"
                                       role="img"
+                                      aria-label="Marta Ruiz"
                                       th:title="${tarea.responsable.nombreCompleto}"
                                       th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
                                     <img th:if="${tarea.responsable.fotoUrl != null}"
@@ -602,6 +717,15 @@
                                     <span th:if="${tarea.responsable.fotoUrl == null}"
                                           th:text="${tarea.responsable.iniciales}">MR</span>
                                 </span>
+                                <!--/*/
+                                <span th:if="${tarea.responsable == null}"
+                                      class="task-card__avatar task-card__avatar--unassigned"
+                                      role="img"
+                                      title="Sin responsable: asígnalo para mover la tarea"
+                                      aria-label="Sin responsable">
+                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                </span>
+                                /*/-->
                             </div>
                         </article>
                     </div>
@@ -627,6 +751,7 @@
                     </div>
 
                     <form th:action="@{/estudiante/tareas/crear}" method="post">
+                        <input type="hidden" name="faseFiltroId" th:value="${faseFiltroId}">
                         <div class="mb-3">
                             <label for="nueva-tarea-titulo" class="login-label">Título</label>
                             <input type="text"
@@ -649,7 +774,7 @@
                             <div class="lauki-select" data-custom-select>
                                 <select id="nueva-tarea-fase" name="faseId" class="d-none" required>
                                     <option value="" disabled selected>Selecciona una fase</option>
-                                    <option th:each="fase : ${fases}"
+                                    <option value="1" th:each="fase : ${fases}"
                                             th:value="${fase.id}"
                                             th:text="${fase.numeroOrden + '. ' + fase.nombre}">1. Análisis</option>
                                     <option th:remove="all" value="2">2. Diseño</option>
@@ -675,7 +800,7 @@
                                     <!-- BACKEND: Model attribute 'miembrosEquipo' (List<Usuario> del grupo) -->
                                     <select id="nueva-tarea-responsable" name="responsableId" class="d-none">
                                         <option value="" selected>Sin responsable</option>
-                                        <option th:each="miembro : ${miembrosEquipo}"
+                                        <option value="1" th:each="miembro : ${miembrosEquipo}"
                                                 th:value="${miembro.id}"
                                                 th:attr="data-foto-url=${miembro.fotoUrl}"
                                                 th:text="${miembro.nombreCompleto}">Marta Ruiz</option>
@@ -716,6 +841,7 @@
                     </div>
 
                     <form id="form-editar-tarea" th:action="@{/estudiante/tareas/editar}" method="post">
+                        <input type="hidden" name="faseFiltroId" th:value="${faseFiltroId}">
                         <input type="hidden" id="edit-tarea-id" name="id">
 
                         <div class="mb-3">
@@ -731,7 +857,7 @@
                             <label for="edit-tarea-fase" class="login-label">Fase</label>
                             <div class="lauki-select" data-custom-select>
                                 <select id="edit-tarea-fase" name="faseId" class="d-none" required>
-                                    <option th:each="fase : ${fases}"
+                                    <option value="1" th:each="fase : ${fases}"
                                             th:value="${fase.id}"
                                             th:text="${fase.numeroOrden + '. ' + fase.nombre}">1. Análisis</option>
                                     <option th:remove="all" value="2">2. Diseño</option>
@@ -756,7 +882,7 @@
                                 <div class="lauki-select" data-custom-select>
                                     <select id="edit-tarea-responsable" name="responsableId" class="d-none">
                                         <option value="">Sin responsable</option>
-                                        <option th:each="miembro : ${miembrosEquipo}"
+                                        <option value="1" th:each="miembro : ${miembrosEquipo}"
                                                 th:value="${miembro.id}"
                                                 th:attr="data-foto-url=${miembro.fotoUrl}"
                                                 th:text="${miembro.nombreCompleto}">Marta Ruiz</option>
@@ -808,6 +934,7 @@
                     </div>
 
                     <form th:action="@{/estudiante/tareas/descripcion}" method="post">
+                        <input type="hidden" name="faseFiltroId" th:value="${faseFiltroId}">
                         <input type="hidden" id="desc-tarea-id" name="id">
 
                         <div class="mb-2">
@@ -854,7 +981,8 @@
                     </template>
                     <div id="comments-list-container" class="task-comments-list mb-3"></div>
 
-                    <form th:action="@{/estudiante/tareas/comentar}" method="post">
+                    <form id="form-comentar-tarea" th:action="@{/estudiante/tareas/comentar}" method="post">
+                        <input type="hidden" name="faseFiltroId" th:value="${faseFiltroId}">
                         <input type="hidden" id="comments-tarea-id" name="tareaId">
 
                         <div class="mb-2">
@@ -871,6 +999,7 @@
                             <button type="button" class="btn--ghost" data-modal-close>Cerrar</button>
                             <button type="submit" class="btn--primary">Enviar Comentario</button>
                         </div>
+                        <p id="comentario-tarea-error" class="text-danger small mt-2 mb-0 d-none" role="alert"></p>
                     </form>
                 </div>
             </div>
@@ -890,6 +1019,7 @@
                     </div>
 
                     <form id="form-motivo-bloqueo" th:action="@{/estudiante/tareas/bloquear}" method="post">
+                        <input type="hidden" name="faseFiltroId" th:value="${faseFiltroId}">
                         <input type="hidden" id="bloqueo-tarea-id" name="id">
 
                         <div class="mb-2">
@@ -910,6 +1040,27 @@
                 </div>
             </div>
 
+            <div id="modal-historial-tarea" class="modal-overlay d-none" role="dialog" aria-modal="true"
+                 aria-labelledby="modal-historial-tarea-title">
+                <div class="modal-card" style="max-width: 520px;">
+                    <div class="modal-card__header">
+                        <div>
+                            <p class="font-mono text-uppercase m-0 mb-1"
+                               style="font-size: 11px; color: var(--color-accent);">Historial de tarea</p>
+                            <h2 id="modal-historial-tarea-title" class="modal-card__title"></h2>
+                        </div>
+                        <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar modal">
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <template id="task-logs-empty-template">
+                        <p class="text-center m-0 py-3 small">Sin eventos registrados.</p>
+                    </template>
+                    <div id="task-logs-list" class="task-comments-list task-logs-list" tabindex="0"
+                         role="region" aria-label="Eventos de la tarea"></div>
+                </div>
+            </div>
+
         </div>
     </main>
 </div>
@@ -922,6 +1073,20 @@
                   th:text="${#temporals.format(comentario.fechaRegistro, 'dd/MM/yyyy HH:mm')}"></time>
         </div>
         <p class="m-0 text-break" style="white-space: pre-wrap;" th:text="${comentario.comentario}"></p>
+    </article>
+</template>
+
+<template th:fragment="historialTarjeta(logs)" data-task-logs>
+    <article th:each="evento : ${logs}" class="mb-3">
+        <div class="d-flex flex-wrap justify-content-between gap-2 small">
+            <strong th:text="${evento.responsableNombre}"></strong>
+            <time th:datetime="${evento.fechaRegistro}"
+                  th:text="${#temporals.format(evento.fechaRegistro, 'dd/MM/yyyy HH:mm')}"></time>
+        </div>
+        <p class="task-log-event" th:text="${#strings.capitalize(#strings.toLowerCase(evento.tipoEvento.name()))
+            + (evento.estadoNuevo == null ? '' : ' · ' + #strings.toLowerCase(#strings.replace(evento.estadoNuevo.name(), '_', ' ')))}"></p>
+        <p th:if="${evento.comentario != null}" class="m-0 text-break" style="white-space: pre-wrap;"
+           th:text="${evento.comentario}"></p>
     </article>
 </template>
 
