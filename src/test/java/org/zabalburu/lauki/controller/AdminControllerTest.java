@@ -1,16 +1,20 @@
 package org.zabalburu.lauki.controller;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -22,6 +26,13 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.zabalburu.lauki.config.SecurityConfig;
 import org.zabalburu.lauki.domain.Curso;
+import org.zabalburu.lauki.domain.Fase;
+import org.zabalburu.lauki.domain.Grupo;
+import org.zabalburu.lauki.domain.Reto;
+import org.zabalburu.lauki.domain.enums.EstadoReto;
+import org.zabalburu.lauki.domain.enums.EstadoTarea;
+import org.zabalburu.lauki.dto.response.TareaResponse;
+import org.zabalburu.lauki.exception.RecursoNoEncontradoException;
 import org.zabalburu.lauki.exception.RetoActivoExistenteEnCursoException;
 import org.zabalburu.lauki.service.AdminCursoUsuarioService;
 import org.zabalburu.lauki.service.AdminGrupoRetoService;
@@ -104,5 +115,52 @@ class AdminControllerTest {
 				.andExpect(status().isOk())
 				.andExpect(view().name("admin/promocion"))
 				.andExpect(model().attribute("esTerminal", false));
+	}
+
+	@Test
+	@WithMockUser(username = "admin@zabalburu.org", roles = "ADMINISTRADOR")
+	void verTableroGrupoMuestraVistaSoloLecturaConFiltroFasesSinNuevaTarea() throws Exception {
+		Curso curso = new Curso(1, "2º DAW", "2026/2027", true);
+		Reto reto = new Reto(10, curso, "Reto 04: Implementación", "", EstadoReto.ACTIVO);
+		Grupo grupo = new Grupo(3, reto, "Equipo 3", LocalDateTime.now());
+		Fase fase = new Fase(1, grupo, "Análisis y Diseño", 1);
+		TareaResponse tarea = new TareaResponse(
+				50, "Diseñar API", "Detalle", EstadoTarea.EN_PROGRESO,
+				1, "Análisis y Diseño", 1, null, null,
+				LocalDateTime.now(), null, null, null, null, 0L, List.of());
+
+		when(adminGrupoRetoService.obtenerGrupoPorId(3)).thenReturn(grupo);
+		when(adminGrupoRetoService.listarFasesPorGrupo(3)).thenReturn(List.of(fase));
+		when(adminGrupoRetoService.listarMiembrosPorGrupo(3)).thenReturn(List.of());
+		when(adminGrupoRetoService.listarTareasPorGrupo(3)).thenReturn(List.of(tarea));
+
+		mockMvc.perform(get("/admin/grupos/3/tablero"))
+				.andExpect(status().isOk())
+				.andExpect(view().name("admin/tablero-supervision"))
+				.andExpect(model().attribute("seccionActiva", "grupos"))
+				.andExpect(content().string(containsString("data-board-phase-filter")))
+				.andExpect(content().string(containsString("data-board-readonly=\"true\"")))
+				.andExpect(content().string(containsString("Diseñar API")))
+				.andExpect(content().string(not(containsString("Nueva Tarea"))))
+				.andExpect(content().string(not(containsString("draggable=\"true\""))));
+	}
+
+	@Test
+	@WithMockUser(username = "mikel@zabalburu.org", roles = "ESTUDIANTE")
+	void verTableroGrupoDeniegaAccesoAEstudiante() throws Exception {
+		mockMvc.perform(get("/admin/grupos/3/tablero"))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	@WithMockUser(username = "admin@zabalburu.org", roles = "ADMINISTRADOR")
+	void verTableroGrupoRedirigeSiGrupoNoExiste() throws Exception {
+		when(adminGrupoRetoService.obtenerGrupoPorId(999))
+				.thenThrow(new RecursoNoEncontradoException(Grupo.class, 999));
+
+		mockMvc.perform(get("/admin/grupos/999/tablero"))
+				.andExpect(status().is3xxRedirection())
+				.andExpect(redirectedUrl("/admin/grupos"))
+				.andExpect(flash().attributeExists("error"));
 	}
 }

@@ -69,6 +69,9 @@ public class Tarea {
 	
 	@Column(name = "fecha_finalizacion_real", nullable = true)
 	private LocalDateTime fechaFinalizacionReal;
+
+	@Column(name = "colaboradores_ids", length = 255, nullable = true)
+	private String colaboradoresIds;
 	
 	@OneToMany(mappedBy = "tarea", cascade = CascadeType.ALL, orphanRemoval = true)
 	@OrderBy("fechaRegistro DESC")

@@ -1,6 +1,9 @@
 package org.zabalburu.lauki.mapper;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 import org.zabalburu.lauki.domain.Fase;
@@ -60,8 +63,40 @@ public class TareaMapper {
 				ultimoMotivoBloqueo,
 				totalComentarios,
 				listaLogs,
-				usuario != null ? usuario.obtenerUrlFotoPerfil() : null
+				usuario != null ? usuario.obtenerUrlFotoPerfil() : null,
+				parsearColaboradoresIds(entity.getColaboradoresIds())
 		);
+	}
+
+	public static List<Integer> parsearColaboradoresIds(String colaboradoresIds) {
+		if (colaboradoresIds == null || colaboradoresIds.isBlank()) {
+			return List.of();
+		}
+		return Arrays.stream(colaboradoresIds.split(","))
+				.map(String::trim)
+				.filter(s -> !s.isEmpty())
+				.map(s -> {
+					try {
+						return Integer.valueOf(s);
+					} catch (NumberFormatException e) {
+						return null;
+					}
+				})
+				.filter(Objects::nonNull)
+				.distinct()
+				.toList();
+	}
+
+	public static String formatearColaboradoresIds(List<Integer> ids) {
+		if (ids == null || ids.isEmpty()) {
+			return null;
+		}
+		String resultado = ids.stream()
+				.filter(Objects::nonNull)
+				.distinct()
+				.map(String::valueOf)
+				.collect(Collectors.joining(","));
+		return resultado.isEmpty() ? null : resultado;
 	}
 
 	public Tarea toEntity(CrearTareaRequest request, Fase fase, Usuario responsable) {

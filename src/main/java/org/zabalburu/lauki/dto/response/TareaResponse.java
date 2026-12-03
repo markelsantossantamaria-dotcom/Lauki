@@ -22,8 +22,32 @@ public record TareaResponse(
 		String ultimoMotivoBloqueo,
 		long totalComentarios,
 		List<LogTareaResponse> logs,
-		String responsableFotoUrl
+		String responsableFotoUrl,
+		List<Integer> colaboradorIds
 ) {
+	public TareaResponse(
+			Integer id,
+			String titulo,
+			String descripcion,
+			EstadoTarea estado,
+			Integer faseId,
+			String faseNombre,
+			Integer faseOrden,
+			Integer responsableId,
+			String responsableInicial,
+			LocalDateTime fechaCreacion,
+			LocalDateTime fechaInicializacion,
+			LocalDateTime fechaFinalizacionEsperada,
+			LocalDateTime fechaFinalizacionReal,
+			String ultimoMotivoBloqueo,
+			long totalComentarios,
+			List<LogTareaResponse> logs,
+			String responsableFotoUrl) {
+		this(id, titulo, descripcion, estado, faseId, faseNombre, faseOrden, responsableId, responsableInicial,
+				fechaCreacion, fechaInicializacion, fechaFinalizacionEsperada, fechaFinalizacionReal,
+				ultimoMotivoBloqueo, totalComentarios, logs, responsableFotoUrl, List.of());
+	}
+
 	public TareaResponse(
 			Integer id,
 			String titulo,
@@ -43,6 +67,6 @@ public record TareaResponse(
 			List<LogTareaResponse> logs) {
 		this(id, titulo, descripcion, estado, faseId, faseNombre, faseOrden, responsableId, responsableInicial,
 				fechaCreacion, fechaInicializacion, fechaFinalizacionEsperada, fechaFinalizacionReal,
-				ultimoMotivoBloqueo, totalComentarios, logs, null);
+				ultimoMotivoBloqueo, totalComentarios, logs, null, List.of());
 	}
 }

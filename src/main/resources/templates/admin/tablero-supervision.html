@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="es"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      data-theme="light"
+      data-accent="magenta"
+      data-sidebar="expanded">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${grupo != null ? 'Tablero · ' + grupo.nombre : 'Supervisión de Tablero'}">Supervisión de Tablero</title>
+</head>
+<body>
+<div layout:fragment="content" data-student-selects>
+
+    <header class="page-header board-header mb-3">
+        <div>
+            <a th:href="@{/admin/grupos}" class="history-back-link">
+                <i class="bi bi-arrow-left"></i>
+                <span>Volver a Grupos</span>
+            </a>
+            <p class="font-mono text-uppercase mb-1"
+               style="font-size: 11px; letter-spacing: 0.08em; color: var(--color-text-secondary);"
+               th:text="${grupo.reto != null ? ((grupo.reto.curso != null ? grupo.reto.curso.nombre + ' · ' : '') + grupo.reto.nombre) : 'SIN RETO ASIGNADO'}">
+                2º DAW · RETO 01
+            </p>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h1 class="font-display fw-bold m-0"
+                    style="font-size: 32px; letter-spacing: -0.02em; color: var(--color-text-primary);"
+                    th:text="${grupo.nombre}">
+                    Equipo 1
+                </h1>
+                <span class="badge rounded-pill"
+                      th:if="${retoFinalizado}"
+                      style="background-color: var(--color-bg-elevated); color: var(--color-text-secondary); border: 1px solid var(--color-border-strong); font-size: 11px; font-weight: 600;">
+                    FINALIZADO
+                </span>
+            </div>
+        </div>
+
+        <div class="board-actions">
+            <div class="board-filter">
+                <label for="filtro-fase-select" class="board-filter__label">Fase</label>
+                <div class="lauki-select lauki-select--down" data-custom-select data-board-phase-filter>
+                    <select id="filtro-fase-select" name="faseId" class="d-none" aria-label="Filtrar por fase">
+                        <option value="todas" th:selected="${faseFiltroId == null}">Todas las fases</option>
+                        <option th:each="fase : ${fases}"
+                                th:value="${fase.id}"
+                                th:selected="${fase.id == faseFiltroId}"
+                                th:text="${fase.numeroOrden + '. ' + fase.nombre}">1. Análisis</option>
+                    </select>
+                    <button type="button" class="lauki-select__trigger" aria-haspopup="listbox" aria-expanded="false">
+                        <span class="lauki-select__value">Todas las fases</span>
+                        <i class="bi bi-chevron-down lauki-select__arrow"></i>
+                    </button>
+                    <ul class="lauki-select__menu d-none" role="listbox"></ul>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="readonly-banner mb-3" role="status">
+        <i class="bi bi-eye"></i>
+        <span th:text="${retoFinalizado ? 'Modo Solo Lectura · Reto Finalizado' : 'Modo Solo Lectura · Supervisión Docente'}">
+            Modo Solo Lectura · Supervisión Docente
+        </span>
+    </div>
+
+    <div class="supervision-members mb-4" th:if="${miembros != null and !#lists.isEmpty(miembros)}">
+        <span class="supervision-member-chip" th:each="m : ${miembros}" th:if="${m.usuario != null}">
+            <span class="supervision-member-chip__avatar"
+                  th:classappend="${m.rolEnGrupo != null} ? ' avatar-role--' + ${#strings.toLowerCase(m.rolEnGrupo.name())} : ''">
+                <img th:if="${m.usuario.obtenerUrlFotoPerfil() != null}"
+                     th:src="${m.usuario.obtenerUrlFotoPerfil()}"
+                     th:alt="${m.usuario.nombre}"
+                     class="avatar__img">
+                <span th:if="${m.usuario.obtenerUrlFotoPerfil() == null}"
+                      th:text="${#strings.substring(m.usuario.nombre, 0, 1).toUpperCase()}">M</span>
+            </span>
+            <span class="supervision-member-chip__name" th:text="${m.usuario.nombre}">Alumno</span>
+            <span class="supervision-member-chip__role font-mono"
+                  th:if="${m.rolEnGrupo != null}"
+                  th:text="${m.rolEnGrupo.name()}">COLABORADOR</span>
+        </span>
+    </div>
+
+    <section class="kanban--board kanban--readonly row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-5 g-3 align-items-stretch"
+             data-board-readonly="true"
+             aria-label="Tablero Kanban del grupo en modo solo lectura">
+
+        <div class="col d-flex">
+            <div class="kanban__column kanban__column--pendiente" data-column-status="PENDIENTE">
+                <div class="kanban__column-header">
+                    <h2 class="kanban__column-title">Pendiente</h2>
+                    <span class="kanban__column-count" th:text="${tareasPendientes != null ? #lists.size(tareasPendientes) : 0}">0</span>
+                </div>
+                <div class="kanban__cards kanban__cards--scroll">
+                    <th:block th:each="tarea : ${tareasPendientes}">
+                        <article th:replace="~{:: tarjetaSupervision(${tarea}, '', 'PENDIENTE')}"></article>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+
+        <div class="col d-flex">
+            <div class="kanban__column kanban__column--progreso" data-column-status="EN_PROGRESO">
+                <div class="kanban__column-header">
+                    <h2 class="kanban__column-title">En Progreso</h2>
+                    <span class="kanban__column-count" th:text="${tareasEnProgreso != null ? #lists.size(tareasEnProgreso) : 0}">0</span>
+                </div>
+                <div class="kanban__cards kanban__cards--scroll">
+                    <th:block th:each="tarea : ${tareasEnProgreso}">
+                        <article th:replace="~{:: tarjetaSupervision(${tarea}, 'task-card--progreso', 'EN_PROGRESO')}"></article>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+
+        <div class="col d-flex">
+            <div class="kanban__column kanban__column--supervision" data-column-status="EN_SUPERVISION">
+                <div class="kanban__column-header">
+                    <h2 class="kanban__column-title">En Supervisión</h2>
+                    <span class="kanban__column-count" th:text="${tareasEnSupervision != null ? #lists.size(tareasEnSupervision) : 0}">0</span>
+                </div>
+                <div class="kanban__cards kanban__cards--scroll">
+                    <th:block th:each="tarea : ${tareasEnSupervision}">
+                        <article th:replace="~{:: tarjetaSupervision(${tarea}, 'task-card--supervision', 'EN_SUPERVISION')}"></article>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+
+        <div class="col d-flex">
+            <div class="kanban__column kanban__column--completada" data-column-status="COMPLETADA">
+                <div class="kanban__column-header">
+                    <h2 class="kanban__column-title">Completada</h2>
+                    <span class="kanban__column-count" th:text="${tareasCompletadas != null ? #lists.size(tareasCompletadas) : 0}">0</span>
+                </div>
+                <div class="kanban__cards kanban__cards--scroll">
+                    <th:block th:each="tarea : ${tareasCompletadas}">
+                        <article th:replace="~{:: tarjetaSupervision(${tarea}, 'task-card--completada', 'COMPLETADA')}"></article>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+
+        <div class="col d-flex">
+            <div class="kanban__column kanban__column--bloqueada" data-column-status="BLOQUEADA">
+                <div class="kanban__column-header">
+                    <h2 class="kanban__column-title">Bloqueada</h2>
+                    <span class="kanban__column-count" th:text="${tareasBloqueadas != null ? #lists.size(tareasBloqueadas) : 0}">0</span>
+                </div>
+                <div class="kanban__cards kanban__cards--scroll">
+                    <th:block th:each="tarea : ${tareasBloqueadas}">
+                        <article th:replace="~{:: tarjetaSupervision(${tarea}, 'task-card--bloqueada', 'BLOQUEADA')}"></article>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div id="modal-descripcion-tarea" class="modal-overlay d-none" role="dialog" aria-modal="true" aria-labelledby="modal-desc-tarea-title">
+        <div class="modal-card" style="max-width: 480px;">
+            <div class="modal-card__header">
+                <div>
+                    <p id="desc-tarea-subtitle" class="font-mono text-uppercase m-0 mb-1" style="font-size: 11px; color: var(--color-accent);"></p>
+                    <h2 id="modal-desc-tarea-title" class="modal-card__title">Descripción de la tarea</h2>
+                </div>
+                <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar modal">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="mb-2">
+                <label for="desc-tarea-texto" class="login-label">Detalle o criterios de aceptación</label>
+                <textarea id="desc-tarea-texto"
+                          class="lauki-textarea"
+                          rows="5"
+                          readonly
+                          placeholder="Esta tarea no tiene descripción."></textarea>
+            </div>
+            <div class="modal-card__footer">
+                <button type="button" class="btn--ghost" data-modal-close>Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-comentarios-tarea" class="modal-overlay d-none" role="dialog" aria-modal="true" aria-labelledby="modal-comments-tarea-title">
+        <div class="modal-card" style="max-width: 520px;">
+            <div class="modal-card__header">
+                <div>
+                    <p class="font-mono text-uppercase m-0 mb-1" style="font-size: 11px; color: var(--color-accent);">COMENTARIOS</p>
+                    <h2 id="modal-comments-tarea-title" class="modal-card__title">Comentarios</h2>
+                </div>
+                <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar modal">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <template id="comments-empty-template">
+                <p class="text-center m-0 py-3" style="font-size: 13px; color: var(--color-text-secondary);">
+                    Sin comentarios.
+                </p>
+            </template>
+            <div id="comments-list-container" class="task-comments-list mb-3"></div>
+            <div class="modal-card__footer">
+                <button type="button" class="btn--ghost" data-modal-close>Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-historial-tarea" class="modal-overlay d-none" role="dialog" aria-modal="true"
+         aria-labelledby="modal-historial-tarea-title">
+        <div class="modal-card" style="max-width: 520px;">
+            <div class="modal-card__header">
+                <div>
+                    <p class="font-mono text-uppercase m-0 mb-1" style="font-size: 11px; color: var(--color-accent);">Historial de tarea</p>
+                    <h2 id="modal-historial-tarea-title" class="modal-card__title"></h2>
+                </div>
+                <button type="button" class="icon-btn" data-modal-close aria-label="Cerrar modal">
+                    <i class="bi bi-x-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+            <template id="task-logs-empty-template">
+                <p class="text-center m-0 py-3 small">Sin eventos registrados.</p>
+            </template>
+            <div id="task-logs-list" class="task-comments-list task-logs-list" tabindex="0"
+                 role="region" aria-label="Eventos de la tarea"></div>
+        </div>
+    </div>
+
+</div>
+
+<article th:fragment="tarjetaSupervision(tarea, estadoClase, estadoCodigo)"
+         class="task-card"
+         th:classappend="${estadoClase}"
+         th:attr="data-task-id=${tarea.id},
+                  data-task-titulo=${tarea.titulo},
+                  data-task-descripcion=${tarea.descripcion},
+                  data-task-fase-id=${tarea.fase != null ? tarea.fase.id : ''},
+                  data-task-fase-label=${tarea.fase != null ? ('FASE ' + tarea.fase.numeroOrden + ' · ' + #strings.toUpperCase(tarea.fase.nombre)) : ''},
+                  data-task-status=${estadoCodigo}">
+    <template data-task-comments th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
+    <template data-task-logs th:replace="~{:: historialTarjeta(${tarea.logs})}"></template>
+
+    <h3 class="task-card__title-wrap task-card__title-readonly" th:text="${tarea.titulo}">Título tarea</h3>
+
+    <div class="task-card__meta">
+        <span class="task-card__phase"
+              th:if="${tarea.fase != null}"
+              th:text="${'FASE ' + tarea.fase.numeroOrden + ' · ' + #strings.toUpperCase(tarea.fase.nombre)}">
+            FASE 1 · ANÁLISIS
+        </span>
+        <span class="task-card__date"
+              th:if="${tarea.fechaCreacion != null}"
+              th:text="${#temporals.format(tarea.fechaCreacion, 'yyyy-MM-dd')}">
+            2026-01-01
+        </span>
+    </div>
+
+    <div class="task-card__block-reason"
+         th:if="${estadoCodigo == 'BLOQUEADA' and tarea.motivoBloqueo != null and !#strings.isEmpty(tarea.motivoBloqueo)}">
+        <i class="bi bi-lock-fill"></i>
+        <span th:text="${tarea.motivoBloqueo}">Motivo del bloqueo</span>
+    </div>
+
+    <div class="task-card__footer">
+        <div class="task-card__indicators">
+            <button type="button"
+                    class="task-card__icon-btn"
+                    th:classappend="${tarea.descripcion != null and !#strings.isEmpty(tarea.descripcion)} ? 'is-filled' : ''"
+                    data-open-desc-task
+                    title="Ver descripción"
+                    aria-label="Ver descripción">
+                <i class="bi bi-file-text"></i>
+            </button>
+            <button type="button"
+                    class="task-card__icon-btn"
+                    th:classappend="${tarea.totalComentarios != null and tarea.totalComentarios > 0} ? 'is-filled' : ''"
+                    data-open-comments-task
+                    title="Ver comentarios"
+                    aria-label="Ver comentarios">
+                <i class="bi bi-chat-left"></i>
+                <span data-task-comment-count th:text="${tarea.totalComentarios}">0</span>
+            </button>
+            <button type="button"
+                    class="task-card__icon-btn"
+                    data-open-task-logs
+                    title="Ver historial de la tarea"
+                    aria-label="Ver historial de la tarea">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <div class="task-card__avatars">
+            <span th:each="colab : ${tarea.colaboradores}"
+                  class="task-card__avatar task-card__avatar--collaborator"
+                  th:classappend="${colab.rolEnGrupo != null} ? ' avatar-role--' + ${colab.rolEnGrupo} : ''"
+                  role="img"
+                  th:title="${'Colaborador: ' + colab.nombreCompleto}"
+                  th:attr="aria-label=${'Colaborador: ' + colab.nombreCompleto}, data-avatar-user-id=${colab.id}, data-avatar-initials=${colab.iniciales}">
+                <img th:if="${colab.fotoUrl != null}"
+                     th:src="${colab.fotoUrl}"
+                     th:alt="${colab.nombreCompleto}"
+                     class="avatar__img">
+                <span th:if="${colab.fotoUrl == null}"
+                      th:text="${colab.iniciales}">CL</span>
+            </span>
+
+            <span th:if="${tarea.responsable != null}"
+                  class="task-card__avatar"
+                  th:classappend="${tarea.responsable.rolEnGrupo != null} ? ' avatar-role--' + ${tarea.responsable.rolEnGrupo} : ''"
+                  role="img"
+                  th:title="${'Responsable: ' + tarea.responsable.nombreCompleto}"
+                  th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
+                <img th:if="${tarea.responsable.fotoUrl != null}"
+                     th:src="${tarea.responsable.fotoUrl}"
+                     th:alt="${tarea.responsable.nombreCompleto}"
+                     class="avatar__img">
+                <span th:if="${tarea.responsable.fotoUrl == null}"
+                      th:text="${tarea.responsable.iniciales}">MR</span>
+            </span>
+
+            <span th:if="${tarea.responsable == null}"
+                  class="task-card__avatar task-card__avatar--unassigned"
+                  role="img"
+                  title="Sin responsable asignado"
+                  aria-label="Sin responsable">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            </span>
+        </div>
+    </div>
+</article>
+
+<template th:fragment="comentariosTarjeta(comentarios)" data-task-comments>
+    <article th:each="comentario : ${comentarios}" class="mb-3">
+        <div class="d-flex flex-wrap justify-content-between gap-2 small">
+            <strong th:text="${comentario.responsableNombre}"></strong>
+            <time th:datetime="${comentario.fechaRegistro}"
+                  th:text="${#temporals.format(comentario.fechaRegistro, 'dd/MM/yyyy HH:mm')}"></time>
+        </div>
+        <p class="m-0 text-break" style="white-space: pre-wrap;" th:text="${comentario.comentario}"></p>
+    </article>
+</template>
+
+<template th:fragment="historialTarjeta(logs)" data-task-logs>
+    <article th:each="evento : ${logs}" class="mb-3">
+        <div class="d-flex flex-wrap justify-content-between gap-2 small">
+            <strong th:text="${evento.responsableNombre}"></strong>
+            <time th:datetime="${evento.fechaRegistro}"
+                  th:text="${#temporals.format(evento.fechaRegistro, 'dd/MM/yyyy HH:mm')}"></time>
+        </div>
+        <p class="task-log-event" th:text="${#strings.capitalize(#strings.toLowerCase(evento.tipoEvento.name()))
+            + (evento.estadoNuevo == null ? '' : ' · ' + #strings.toLowerCase(#strings.replace(evento.estadoNuevo.name(), '_', ' ')))}"></p>
+        <p th:if="${evento.comentario != null}" class="m-0 text-break" style="white-space: pre-wrap;"
+           th:text="${evento.comentario}"></p>
+    </article>
+</template>
+
+</body>
+</html>

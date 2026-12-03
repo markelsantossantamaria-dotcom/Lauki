@@ -1,6 +1,7 @@
 package org.zabalburu.lauki.dto.request;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -22,5 +23,7 @@ public record CrearTareaRequest(
 		Integer responsableId,
 
 		@DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME)
-		LocalDateTime fechaFinalizacionEsperada
+		LocalDateTime fechaFinalizacionEsperada,
+
+		List<Integer> colaboradorIds
 ) {}

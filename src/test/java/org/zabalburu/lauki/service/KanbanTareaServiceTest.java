@@ -122,7 +122,7 @@ class KanbanTareaServiceTest {
         });
 
         TareaResponse respuesta = servicio.crearTarea(CORREO_ACTOR,
-                new CrearTareaRequest("Preparar el informe", "Resumen del reto", ID_FASE, null, null));
+                new CrearTareaRequest("Preparar el informe", "Resumen del reto", ID_FASE, null, null, List.of()));
 
         assertEquals(ID_TAREA, respuesta.id());
         assertEquals(ID_FASE, respuesta.faseId());
@@ -368,6 +368,23 @@ class KanbanTareaServiceTest {
         assertThrows(UsuarioNoPerteneceAlGrupoException.class,
                 () -> servicio.eliminarTarea(CORREO_ACTOR, ID_TAREA));
         verify(tareaRepository, never()).delete(any(Tarea.class));
+    }
+
+    @Test
+    void guardaColaboradoresValidosExcluyendoResponsableYAjenos() {
+        cargarTareaDelGrupo();
+        when(faseRepository.findByIdAndGrupo_Id(ID_FASE, ID_GRUPO)).thenReturn(Optional.of(fase));
+        when(usuarioRepository.findById(ID_RESPONSABLE)).thenReturn(Optional.of(responsable));
+        when(miembroGrupoRepository.existsByUsuario_IdAndGrupo_Id(ID_RESPONSABLE, ID_GRUPO)).thenReturn(true);
+        when(miembroGrupoRepository.existsByUsuario_IdAndGrupo_Id(10, ID_GRUPO)).thenReturn(true);
+        when(miembroGrupoRepository.existsByUsuario_IdAndGrupo_Id(11, ID_GRUPO)).thenReturn(false);
+
+        TareaResponse editada = servicio.editarTarea(
+                CORREO_ACTOR, ID_TAREA, "Informe", ID_FASE, ID_RESPONSABLE, List.of(ID_RESPONSABLE, 10, 10, 11));
+
+        assertEquals("10", tarea.getColaboradoresIds());
+        assertEquals(List.of(10), editada.colaboradorIds());
+        assertTrue(tarea.getLogs().isEmpty());
     }
 
     private void permitirAccesoAlGrupo() {

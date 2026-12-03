@@ -80,6 +80,7 @@ public class KanbanTareaService {
         Usuario responsable = buscarResponsable(solicitud.responsableId(), grupo);
         
         Tarea tarea = tareaMapper.toEntity(solicitud, fase, responsable);
+        tarea.setColaboradoresIds(normalizarColaboradoresIds(solicitud.colaboradorIds(), solicitud.responsableId(), grupo));
         
         registrarEvento(
         		tarea, 
@@ -93,6 +94,16 @@ public class KanbanTareaService {
 
     public TareaResponse editarTarea(String correoActor, Integer idTarea, String titulo,
             Integer faseId, Integer responsableId) {
+        return editarTarea(correoActor, idTarea, titulo, faseId, responsableId, null, false);
+    }
+
+    public TareaResponse editarTarea(String correoActor, Integer idTarea, String titulo,
+            Integer faseId, Integer responsableId, List<Integer> colaboradorIds) {
+        return editarTarea(correoActor, idTarea, titulo, faseId, responsableId, colaboradorIds, true);
+    }
+
+    private TareaResponse editarTarea(String correoActor, Integer idTarea, String titulo,
+            Integer faseId, Integer responsableId, List<Integer> colaboradorIds, boolean actualizarColaboradores) {
         Usuario actor = buscarActor(correoActor);
         
         Tarea tarea = buscarTareaEditable(actor, idTarea);
@@ -107,6 +118,9 @@ public class KanbanTareaService {
                 .orElseThrow(() -> new RecursoNoEncontradoException(Fase.class, faseId));
 
         actualizarResponsable(tarea, responsableId);
+        if (actualizarColaboradores) {
+            tarea.setColaboradoresIds(normalizarColaboradoresIds(colaboradorIds, responsableId, grupo));
+        }
         tarea.setTitulo(titulo);
         tarea.setFase(fase);
         return tareaMapper.toDTO(tarea);
@@ -241,6 +255,24 @@ public class KanbanTareaService {
             throw new TareaSinResponsableException(tarea.getId());
         }
         tarea.setUsuario(buscarResponsable(responsableId, tarea.getFase().getGrupo()));
+        if (responsableId != null && tarea.getColaboradoresIds() != null) {
+            List<Integer> filtrados = TareaMapper.parsearColaboradoresIds(tarea.getColaboradoresIds()).stream()
+                    .filter(id -> !id.equals(responsableId))
+                    .toList();
+            tarea.setColaboradoresIds(TareaMapper.formatearColaboradoresIds(filtrados));
+        }
+    }
+
+    private String normalizarColaboradoresIds(List<Integer> colaboradorIds, Integer responsableId, Grupo grupo) {
+        if (colaboradorIds == null || colaboradorIds.isEmpty()) {
+            return null;
+        }
+        List<Integer> validos = colaboradorIds.stream()
+                .filter(id -> id != null && !id.equals(responsableId))
+                .distinct()
+                .filter(id -> miembroGrupoRepository.existsByUsuario_IdAndGrupo_Id(id, grupo.getId()))
+                .toList();
+        return TareaMapper.formatearColaboradoresIds(validos);
     }
 
     private Usuario buscarResponsable(Integer responsableId, Grupo grupo) {

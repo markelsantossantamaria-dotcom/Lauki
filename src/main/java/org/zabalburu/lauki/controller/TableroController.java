@@ -54,7 +54,8 @@ public class TableroController {
     		Integer id, 
     		String nombreCompleto, 
     		String iniciales,
-    		String fotoUrl
+    		String fotoUrl,
+    		String rolEnGrupo
     		) {}
 
     public record TareaVista(
@@ -63,6 +64,8 @@ public class TableroController {
     		String descripcion, 
     		FaseVista fase,
             ResponsableVista responsable, 
+            List<ResponsableVista> colaboradores,
+            String colaboradorIdsCsv,
             LocalDateTime fechaCreacion, 
             String motivoBloqueo,
             long totalComentarios, 
@@ -116,7 +119,8 @@ public class TableroController {
                 .map(miembro -> new ResponsableVista(miembro.usuarioId(),
                 		miembro.nombreCompleto(), 
                 		miembro.inicial(),
-                		miembro.fotoUrl()))
+                		miembro.fotoUrl(),
+                		miembro.rol() != null ? miembro.rol().name().toLowerCase() : null))
                 .toList();
         
         Map<Integer, ResponsableVista> miembrosPorId = miembrosEquipo.stream()
@@ -148,8 +152,9 @@ public class TableroController {
             @RequestParam("titulo") String titulo, 
             @RequestParam("faseId") Integer faseId,
             @RequestParam(name = "responsableId", required = false) Integer responsableId,
+            @RequestParam(name = "colaboradorIds", required = false) List<Integer> colaboradorIds,
             HttpServletRequest request, RedirectAttributes redirectAttributes) {
-        kanbanTareaService.editarTarea(authentication.getName(), id, titulo, faseId, responsableId);
+        kanbanTareaService.editarTarea(authentication.getName(), id, titulo, faseId, responsableId, colaboradorIds);
         return confirmarCambio(request, redirectAttributes, "Tarea actualizada correctamente");
     }
 
@@ -205,8 +210,18 @@ public class TableroController {
             ResponsableVista miembro = miembrosPorId.get(tarea.responsableId());
             String nombre = miembro != null ? miembro.nombreCompleto() : "Responsable fuera del equipo";
             String fotoUrl = miembro != null && miembro.fotoUrl() != null ? miembro.fotoUrl() : tarea.responsableFotoUrl();
-            responsable = new ResponsableVista(tarea.responsableId(), nombre, tarea.responsableInicial(), fotoUrl);
+            String rolEnGrupo = miembro != null ? miembro.rolEnGrupo() : null;
+            responsable = new ResponsableVista(tarea.responsableId(), nombre, tarea.responsableInicial(), fotoUrl, rolEnGrupo);
         }
+        List<ResponsableVista> colaboradores = (tarea.colaboradorIds() != null ? tarea.colaboradorIds() : List.<Integer>of()).stream()
+                .filter(idColab -> idColab != null && !idColab.equals(tarea.responsableId()))
+                .map(miembrosPorId::get)
+                .filter(java.util.Objects::nonNull)
+                .distinct()
+                .toList();
+        String colaboradorIdsCsv = colaboradores.stream()
+                .map(c -> String.valueOf(c.id()))
+                .collect(Collectors.joining(","));
         List<LogTareaResponse> logs = tarea.logs().stream()
                 .sorted(Comparator.comparing(LogTareaResponse::fechaRegistro).reversed())
                 .toList();
@@ -218,6 +233,8 @@ public class TableroController {
         		tarea.descripcion(), 
         		fase, 
         		responsable,
+        		colaboradores,
+        		colaboradorIdsCsv,
                 tarea.fechaCreacion(), 
                 tarea.ultimoMotivoBloqueo(), 
                 tarea.totalComentarios(), 

@@ -2,6 +2,7 @@ package org.zabalburu.lauki.controller;
 
 import java.time.Year;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -15,15 +16,20 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.zabalburu.lauki.domain.Curso;
+import org.zabalburu.lauki.domain.Fase;
 import org.zabalburu.lauki.domain.Grupo;
 import org.zabalburu.lauki.domain.MiembroGrupo;
 import org.zabalburu.lauki.domain.Reto;
 import org.zabalburu.lauki.domain.Usuario;
 import org.zabalburu.lauki.domain.enums.EstadoReto;
+import org.zabalburu.lauki.domain.enums.EstadoTarea;
 import org.zabalburu.lauki.domain.enums.RolSistema;
+import org.zabalburu.lauki.domain.enums.TipoEventoLog;
 import org.zabalburu.lauki.dto.AlumnoPromocionItemDTO;
 import org.zabalburu.lauki.dto.ResultadoCierrePeriodoDTO;
 import org.zabalburu.lauki.dto.request.CrearUsuarioRequest;
+import org.zabalburu.lauki.dto.response.LogTareaResponse;
+import org.zabalburu.lauki.dto.response.TareaResponse;
 import org.zabalburu.lauki.exception.RecursoNoEncontradoException;
 import org.zabalburu.lauki.exception.ReglaNegocioException;
 import org.zabalburu.lauki.service.AdminCursoUsuarioService;
@@ -409,6 +415,122 @@ public class AdminController {
 	            ));
 	    model.addAttribute("miembrosPorGrupo", miembrosPorGrupo);
 	    return "admin/grupos";
+	}
+
+	@GetMapping("/admin/grupos/{id}/tablero")
+	public String verTableroGrupo(
+	        @PathVariable Integer id,
+	        @RequestParam(name = "faseId", required = false) String faseId,
+	        Model model,
+	        RedirectAttributes redirectAttributes) {
+	    Grupo grupo;
+	    try {
+	        grupo = adminGrupoRetoService.obtenerGrupoPorId(id);
+	    } catch (RecursoNoEncontradoException e) {
+	        redirectAttributes.addFlashAttribute("error", "El grupo seleccionado no existe.");
+	        return "redirect:/admin/grupos";
+	    }
+
+	    List<Fase> fasesEntidad = adminGrupoRetoService.listarFasesPorGrupo(id);
+	    List<MiembroGrupo> miembros = adminGrupoRetoService.listarMiembrosPorGrupo(id);
+	    List<TareaResponse> tareas = adminGrupoRetoService.listarTareasPorGrupo(id);
+
+	    List<TableroController.FaseVista> fases = fasesEntidad.stream()
+	            .map(fase -> new TableroController.FaseVista(fase.getId(), fase.getOrden(), fase.getNombreFase()))
+	            .toList();
+
+	    Map<Integer, TableroController.ResponsableVista> miembrosPorId = miembros.stream()
+	            .filter(m -> m.getUsuario() != null && m.getUsuario().getId() != null)
+	            .collect(Collectors.toMap(
+	                    m -> m.getUsuario().getId(),
+	                    m -> new TableroController.ResponsableVista(
+	                            m.getUsuario().getId(),
+	                            m.getUsuario().getNombre(),
+	                            calcularIniciales(m.getUsuario().getNombre()),
+	                            m.getUsuario().obtenerUrlFotoPerfil(),
+	                            m.getRolEnGrupo() != null ? m.getRolEnGrupo().name().toLowerCase() : null),
+	                    (a, b) -> a));
+
+	    Map<EstadoTarea, List<TableroController.TareaVista>> tareasPorEstado = tareas.stream()
+	            .collect(Collectors.groupingBy(
+	                    TareaResponse::estado,
+	                    Collectors.mapping(t -> toTareaVistaSupervision(t, miembrosPorId), Collectors.toList())));
+
+	    model.addAttribute("seccionActiva", "grupos");
+	    model.addAttribute("grupo", grupo);
+	    model.addAttribute("miembros", miembros);
+	    model.addAttribute("fases", fases);
+	    fases.stream()
+	            .filter(fase -> fase.id() != null && fase.id().toString().equals(faseId))
+	            .findFirst()
+	            .ifPresent(fase -> model.addAttribute("faseFiltroId", fase.id()));
+	    model.addAttribute("retoFinalizado",
+	            grupo.getReto() != null && grupo.getReto().getEstadoReto() == EstadoReto.FINALIZADO);
+	    model.addAttribute("tareasPendientes", tareasPorEstado.getOrDefault(EstadoTarea.PENDIENTE, List.of()));
+	    model.addAttribute("tareasEnProgreso", tareasPorEstado.getOrDefault(EstadoTarea.EN_PROGRESO, List.of()));
+	    model.addAttribute("tareasEnSupervision", tareasPorEstado.getOrDefault(EstadoTarea.EN_SUPERVISION, List.of()));
+	    model.addAttribute("tareasCompletadas", tareasPorEstado.getOrDefault(EstadoTarea.COMPLETADA, List.of()));
+	    model.addAttribute("tareasBloqueadas", tareasPorEstado.getOrDefault(EstadoTarea.BLOQUEADA, List.of()));
+	    return "admin/tablero-supervision";
+	}
+
+	private static TableroController.TareaVista toTareaVistaSupervision(
+	        TareaResponse tarea,
+	        Map<Integer, TableroController.ResponsableVista> miembrosPorId) {
+	    TableroController.FaseVista fase = new TableroController.FaseVista(
+	            tarea.faseId(),
+	            tarea.faseOrden(),
+	            tarea.faseNombre());
+	    TableroController.ResponsableVista responsable = null;
+	    if (tarea.responsableId() != null) {
+	        TableroController.ResponsableVista miembro = miembrosPorId.get(tarea.responsableId());
+	        String nombre = miembro != null ? miembro.nombreCompleto() : "Responsable fuera del equipo";
+	        String iniciales = miembro != null && miembro.iniciales() != null ? miembro.iniciales() : tarea.responsableInicial();
+	        String fotoUrl = miembro != null && miembro.fotoUrl() != null ? miembro.fotoUrl() : tarea.responsableFotoUrl();
+	        String rolEnGrupo = miembro != null ? miembro.rolEnGrupo() : null;
+	        responsable = new TableroController.ResponsableVista(tarea.responsableId(), nombre, iniciales, fotoUrl, rolEnGrupo);
+	    }
+	    List<TableroController.ResponsableVista> colaboradores = (tarea.colaboradorIds() != null ? tarea.colaboradorIds() : List.<Integer>of()).stream()
+	            .filter(idColab -> idColab != null && !idColab.equals(tarea.responsableId()))
+	            .map(miembrosPorId::get)
+	            .filter(java.util.Objects::nonNull)
+	            .distinct()
+	            .toList();
+	    String colaboradorIdsCsv = colaboradores.stream()
+	            .map(c -> String.valueOf(c.id()))
+	            .collect(Collectors.joining(","));
+	    List<LogTareaResponse> logs = (tarea.logs() != null ? tarea.logs() : List.<LogTareaResponse>of()).stream()
+	            .sorted(Comparator.comparing(LogTareaResponse::fechaRegistro).reversed())
+	            .toList();
+	    List<LogTareaResponse> comentarios = logs.stream()
+	            .filter(log -> log.tipoEvento() == TipoEventoLog.COMENTARIO)
+	            .toList();
+	    return new TableroController.TareaVista(
+	            tarea.id(),
+	            tarea.titulo(),
+	            tarea.descripcion(),
+	            fase,
+	            responsable,
+	            colaboradores,
+	            colaboradorIdsCsv,
+	            tarea.fechaCreacion(),
+	            tarea.ultimoMotivoBloqueo(),
+	            tarea.totalComentarios(),
+	            comentarios,
+	            logs);
+	}
+
+	private static String calcularIniciales(String nombre) {
+	    if (nombre == null || nombre.isBlank()) {
+	        return "?";
+	    }
+	    String[] partes = nombre.trim().split("\\s+");
+	    StringBuilder sb = new StringBuilder();
+	    sb.append(Character.toUpperCase(partes[0].charAt(0)));
+	    if (partes.length > 1) {
+	        sb.append(Character.toUpperCase(partes[1].charAt(0)));
+	    }
+	    return sb.toString();
 	}
 
 	@PostMapping("/admin/grupos")

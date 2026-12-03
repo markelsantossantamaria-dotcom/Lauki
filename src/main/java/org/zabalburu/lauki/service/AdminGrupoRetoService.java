@@ -19,6 +19,7 @@ import org.zabalburu.lauki.domain.Tarea;
 import org.zabalburu.lauki.domain.Usuario;
 import org.zabalburu.lauki.domain.enums.EstadoReto;
 import org.zabalburu.lauki.domain.enums.RolEnGrupo;
+import org.zabalburu.lauki.dto.response.TareaResponse;
 import org.zabalburu.lauki.exception.RecursoDuplicadoException;
 import org.zabalburu.lauki.exception.RecursoNoEncontradoException;
 import org.zabalburu.lauki.exception.ReglaNegocioException;
@@ -27,6 +28,7 @@ import org.zabalburu.lauki.exception.RetoYaFinalizadoException;
 import org.zabalburu.lauki.exception.UsuarioFueraDelCursoException;
 import org.zabalburu.lauki.exception.UsuarioNoPerteneceAlGrupoException;
 import org.zabalburu.lauki.exception.UsuarioYaAsignadoAlRetoException;
+import org.zabalburu.lauki.mapper.TareaMapper;
 import org.zabalburu.lauki.repository.CursoRepository;
 import org.zabalburu.lauki.repository.FaseRepository;
 import org.zabalburu.lauki.repository.GrupoRepository;
@@ -51,6 +53,7 @@ public class AdminGrupoRetoService {
 	private final GrupoRepository grupoRepository;
 	private final MiembroGrupoRepository miembroGrupoRepository;
 	private final TareaRepository tareaRepository;
+	private final TareaMapper tareaMapper;
 	
 	@Autowired
 	public AdminGrupoRetoService(
@@ -60,7 +63,8 @@ public class AdminGrupoRetoService {
 		UsuarioRepository usuarioRepository,
 		GrupoRepository grupoRepository,
 		MiembroGrupoRepository miembroGrupoRepository,
-		TareaRepository tareaRepository) {
+		TareaRepository tareaRepository,
+		TareaMapper tareaMapper) {
 		
 		this.retoRepository = retoRepository;
 		this.faseRepository = faseRepository;
@@ -69,6 +73,7 @@ public class AdminGrupoRetoService {
 		this.grupoRepository = grupoRepository;
 		this.miembroGrupoRepository = miembroGrupoRepository;
 		this.tareaRepository = tareaRepository;
+		this.tareaMapper = tareaMapper;
 	}
 	
 	@Transactional(readOnly = true)
@@ -403,6 +408,30 @@ public class AdminGrupoRetoService {
 	        }
 	    }
 	    return null;
+	}
+
+	@Transactional(readOnly = true)
+	public Grupo obtenerGrupoPorId(Integer idGrupo) {
+	    return grupoRepository.findById(idGrupo)
+	            .orElseThrow(() -> new RecursoNoEncontradoException(Grupo.class, idGrupo));
+	}
+
+	@Transactional(readOnly = true)
+	public List<Fase> listarFasesPorGrupo(Integer idGrupo) {
+	    if (!grupoRepository.existsById(idGrupo)) {
+	        throw new RecursoNoEncontradoException(Grupo.class, idGrupo);
+	    }
+	    return faseRepository.findAllByGrupo_IdOrderByOrdenAsc(idGrupo);
+	}
+
+	@Transactional(readOnly = true)
+	public List<TareaResponse> listarTareasPorGrupo(Integer idGrupo) {
+	    if (!grupoRepository.existsById(idGrupo)) {
+	        throw new RecursoNoEncontradoException(Grupo.class, idGrupo);
+	    }
+	    return tareaRepository.findAllByFase_Grupo_Id(idGrupo).stream()
+	            .map(tareaMapper::toDTO)
+	            .toList();
 	}
 
 	@Transactional(readOnly = true)

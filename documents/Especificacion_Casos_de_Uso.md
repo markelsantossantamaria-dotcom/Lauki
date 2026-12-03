@@ -3,7 +3,7 @@
 > **Proyecto:** Reto 03 — Mapeando el Caos (**Lauki**)  
 > **Centro:** Zabalburu Ikastetxea — 2º DAW (Metodología ETHAZI)  
 > **Estándar:** IEEE 830 / Especificación de Casos de Uso  
-> **Tecnologías:** Spring Boot 3 (Spring MVC) + Spring Data JPA (Hibernate 6) + Thymeleaf (Layout Dialect) + Bootstrap 5 + JS Vanilla
+> **Tecnologías:** Spring Boot 3.2.4 (Spring MVC + REST) + Spring Data JPA (Hibernate 6) + Spring Security 6 + Thymeleaf (Layout Dialect) + Bootstrap 5 + JS Vanilla (`main.js`)
 
 ---
 
@@ -14,166 +14,169 @@
 | **CU-01** | Autenticación Unificada y Redirección por Rol | Estudiante, Administrador | Seguridad / Sesión |
 | **CU-02** | Gestión Académica Multi-Curso (Cursos, Usuarios, Retos y Grupos) | Administrador | Administración Global |
 | **CU-03** | Asignación de Roles Internos ETHAZI (Informativo) | Estudiante | Gestión de Equipos |
-| **CU-04** | Estructuración del Tablero en Fases | Estudiante | Planificación de Reto |
+| **CU-04** | Estructuración y Edición de Fases del Tablero | Estudiante | Planificación de Reto |
 | **CU-05** | Ciclo de Vida Kanban y Auditoría de Tareas | Estudiante | Core Kanban |
 | **CU-06** | Cierre de Sesión Seguro | Estudiante, Administrador | Seguridad / Sesión |
 | **CU-07** | Consulta de Historial de Retos Finalizados (Solo Lectura) | Estudiante | Histórico / Trazabilidad |
-| **CU-08** | Cierre Académico de Reto | Administrador | Administración Global / Histórico |
+| **CU-08** | Ciclo de Vida de Retos (Inicio, Finalización y Borrado) | Administrador | Administración Global / Histórico |
+| **CU-09** | Cierre de Periodo Académico, Promoción Masiva y Purga Recursiva | Administrador | Gestión Académica Anual |
+| **CU-10** | Gestión de Perfil Propio y Preferencias de Interfaz | Estudiante, Administrador | Perfil y Experiencia de Usuario |
 
 ---
 
 ## CU-01: Autenticación Unificada y Redirección por Rol
 
 ### Descripción
-Permite tanto a los Administradores (precargados inicialmente por `DataInitializer.java`) como a los Estudiantes (dados de alta en la base de datos por el Administrador) iniciar sesión en la misma pantalla (`/login`, plantilla `templates/login.html`) y ser redirigidos automáticamente a su espacio de trabajo según su rol.
-
-### Actores
-- **Administrador (Equipo Docente):** Accede al panel de administración modular (`/admin`) para gestionar cursos, usuarios, grupos y retos.
-- **Estudiante:** Accede al tablero Kanban activo de su equipo y a su historial de retos.
+Permite tanto a los Administradores como a los Estudiantes iniciar sesión desde la pantalla única (`/login`) y redirigir automáticamente a cada perfil hacia su espacio de trabajo.
 
 ### Precondiciones
-1. Al arrancar la aplicación, `DataInitializer.java` ha verificado e insertado (si no existía) la cuenta inicial de `ADMINISTRADOR` en la tabla `USUARIO` con contraseña cifrada en BCrypt.
-2. El usuario tiene `activo = true` en la tabla `USUARIO`.
-3. El usuario se encuentra en la pantalla pública de Login (`/login`).
+1. Al arrancar, `DataInitializer.java` cifra automáticamente cualquier contraseña pendiente a BCrypt, normaliza los nombres de cursos al formato `Xº XXXX` y asegura las cuentas iniciales por defecto si la tabla está vacía.
+2. El usuario tiene `activo = true` en `usuarios`.
 
 ### Flujo Principal
-1. El usuario introduce su `correo` y su `contrasena` en `/login`.
-2. El usuario envía el formulario pulsando "Iniciar sesión".
-3. Spring Security invoca a `UsuarioAuthenticationService`, busca el registro en `USUARIO` mediante `findByCorreoIgnoreCase(correo)`, verifica que `activo == true` y valida el hash BCrypt de la contraseña.
-4. El sistema identifica el `rol_sistema` (`ADMINISTRADOR` o `ESTUDIANTE`) y establece el contexto de seguridad.
-5. El manejador de autenticación redirige según el rol:
-   - Si es **`ADMINISTRADOR`** $\rightarrow$ Redirige al Panel de Administración (`/admin` o `/admin/cursos`).
-   - Si es **`ESTUDIANTE`** $\rightarrow$ Redirige al Tablero Kanban de su reto activo (`/tablero`).
+1. El usuario introduce `correo` y `contrasena` en `/login`.
+2. Spring Security valida las credenciales contra `usuarios` (con `BCryptPasswordEncoder` y comprobación `activo == true`).
+3. El manejador de autenticación redirige según rol:
+   - **`ADMINISTRADOR`** → `/admin/panel` (dashboard con contadores dinámicos de cursos, usuarios, retos y grupos).
+   - **`ESTUDIANTE`** → `/estudiante/inicio` (acceso directo a Mi Tablero, Mi Equipo, Fases e Historial).
 
 ### Flujos Alternativos
-- **3a. Credenciales incorrectas o cuenta inactiva:** Si el correo no existe, `activo == false` o la contraseña no coincide, el sistema redirige a `/login?error=true` con el aviso *"Credenciales incorrectas o cuenta desactivada"*.
-
-### Postcondiciones
-- Sesión autenticada establecida y navegación hacia la vista correspondiente.
+- **2a. Credenciales incorrectas o cuenta desactivada:** Redirige a `/login?error` mostrando *"Credenciales incorrectas o cuenta desactivada"*.
 
 ---
 
 ## CU-02: Gestión Académica Multi-Curso (Cursos, Usuarios, Retos y Grupos)
 
 ### Descripción
-El Administrador prepara el entorno para las promociones escolares a través de vistas modulares (`layout.html`): da de alta cursos académicos, registra usuarios en base de datos, define retos y conforma los grupos de trabajo (cada grupo actúa como el Tablero Kanban del equipo y recibe automáticamente 3 fases iniciales).
-
-### Actores
-- **Administrador:** Docente autenticado con `rol_sistema = 'ADMINISTRADOR'`.
-
-### Precondiciones
-1. El Administrador ha iniciado sesión en `/login` con su cuenta precargada por `DataInitializer`.
+El Administrador gestiona de forma integral los cursos por periodo lectivo, las cuentas de alumnos y docentes, los retos colaborativos y la conformación de equipos desde `/admin/**`. Todas las operaciones devuelven feedback mediante notificaciones toast flotantes unificadas.
 
 ### Flujo Principal
-1. **Alta y Gestión de Cursos:** El Administrador accede a **Cursos** (`/admin/cursos`, plantilla `templates/admin/cursos.html`) y crea un nuevo `CURSO` indicando su `nombre` único (ej. *"2º DAW 2026/27"*), con `activo = true`.
-2. **Carga y Gestión de Usuarios:** El Administrador accede a **Usuarios** (`/admin/usuarios`, plantilla `templates/admin/usuarios.html`) y registra a los estudiantes en la tabla `USUARIO` indicando `nombre`, `correo`, `contrasena` (cifrada con BCrypt por el servicio), `rol_sistema = 'ESTUDIANTE'`, `id_curso` y `activo = true`.
-3. **Creación y Cierre de Retos:** El Administrador accede a **Retos** (`/admin/retos`, plantilla `templates/admin/retos.html`) y crea un nuevo `RETO` vinculado al `id_curso` con `nombre`, `descripcion` y `estado_reto = 'ACTIVO'`.
-4. **Creación y Gestión de Grupos:** El Administrador accede a **Grupos** (`/admin/grupos`, plantilla `templates/admin/grupos.html`) y crea un `GRUPO` vinculado al `id_reto`:
-   - El servicio persiste el `GRUPO` y **genera automáticamente 3 fases iniciales en `FASE`** (*1. Análisis y Diseño*, *2. Desarrollo*, *3. Pruebas y Despliegue*).
-5. **Asignación de Miembros al Grupo:** En la vista de grupos, selecciona los estudiantes del curso y los vincula como integrantes del equipo.
+1. **Cursos (`/admin/cursos`):**
+   - Alta y edición con normalización automática de nombre (`Xº XXXX` en mayúsculas) y validación de `periodo_academico` (`YYYY/YYYY` con años consecutivos, rango realista y no anterior al año actual en el alta).
+   - Listado separado por pestañas persistentes (*Activos* / *Inactivos*) y ordenación inteligente por nombre normalizado y periodo descendente.
+   - Eliminación física con modal de doble confirmación en 2 pasos (bloqueada si el curso tiene alumnos o retos asociados).
+2. **Usuarios (`/admin/usuarios`):**
+   - Gestión separada por pestañas persistentes (*Estudiantes* / *Administradores*), búsqueda instantánea y tabla adaptable responsive.
+   - Alta, edición y eliminación validando formato de correo y longitud mínima de contraseña (5 caracteres), con cifrado BCrypt automático y desactivación (`activo = false`).
+3. **Retos (`/admin/retos`):**
+   - Vista en acordeones por curso (con estado abierto y scroll persistidos en sesión) y ordenación numérica natural descendente (`Reto 10 → 04 → 03 → 02 → 01`).
+   - Alta y edición de retos. Si el curso ya tiene un reto `ACTIVO`, el nuevo reto se crea automáticamente en estado `INACTIVO`.
+4. **Grupos (`/admin/grupos`):**
+   - Tarjetas agrupadas por curso y ordenadas de mayor a menor número de reto.
+   - Alta de grupo generando automáticamente **3 fases base** (*Análisis y Diseño*, *Desarrollo*, *Pruebas y Despliegue*), edición de nombre/reto (bloqueando duplicados por reto sin distinguir mayúsculas) y asignación/retirada de alumnos del mismo curso.
 
 ### Flujos Alternativos
-- **1a / 2a. Duplicidad de Curso o Correo:** Si el nombre del curso o el correo ya existen, el sistema notifica el conflicto sin interrumpir la ejecución.
-- **5a. Validación de coherencia:** El servicio valida que los alumnos pertenezcan al mismo curso del reto y no estén asignados a otro grupo en el mismo reto activo.
-- **6a. Archivo de promociones pasadas:** Si el Administrador archiva un curso o desactiva a un alumno, actualiza `activo = false`. El usuario ya no puede iniciar sesión, pero se conserva la integridad de sus registros históricos.
-
-### Postcondiciones
-- Estructura académica persistida y lista para la interacción del alumnado.
+- **1a / 2a / 3a / 4a. Duplicados o dependencias:** El servicio lanza excepciones de negocio controladas (`ReglaNegocioException`, `RecursoDuplicadoException`, `FormatoPeriodoInvalidoException`, `UsuarioFueraDelCursoException`, `UsuarioYaAsignadoAlRetoException`) mostradas como toast de error sin interrumpir el flujo.
 
 ---
 
 ## CU-03: Asignación de Roles Internos ETHAZI (Informativo)
 
 ### Descripción
-Los estudiantes de un grupo eligen su función organizativa (`GESTOR`, `ANALISTA`, `DESARROLLADOR` o `COLABORADOR`). Son etiquetas informativas y visuales para el seguimiento pedagógico sin restringir permisos sobre el tablero.
+Los integrantes de un grupo con reto activo seleccionan su rol organizativo (`GESTOR`, `ANALISTA`, `DESARROLLADOR` o `COLABORADOR`) como etiqueta visual de seguimiento pedagógico.
 
 ### Flujo Principal
-1. El Estudiante accede a **Mi Equipo** (`/grupo/equipo`).
-2. El sistema presenta los integrantes del grupo activo y sus roles asignados.
-3. El Estudiante selecciona su rol en el desplegable y guarda los cambios.
-4. El sistema actualiza `MIEMBRO_GRUPO.rol_en_grupo` y refresca la vista con el badge actualizado.
+1. El Estudiante accede a `/estudiante/equipo` (o `/grupo/equipo`).
+2. Pulsa editar sobre un miembro, selecciona el nuevo rol en línea y envía `POST /estudiante/equipo/rol`.
+3. `EquipoFaseService.asignarRol` actualiza `miembros_grupos.rol_en_grupo` y recarga la vista.
 
 ---
 
-## CU-04: Estructuración del Tablero en Fases
+## CU-04: Estructuración y Edición de Fases del Tablero
 
 ### Descripción
-Permite a los integrantes del equipo añadir fases complementarias a las 3 iniciales, reordenarlas o suprimir aquellas que no contengan tareas.
+Permite a los miembros de un grupo con reto activo crear fases adicionales, editar su nombre/orden o eliminar fases que no contengan tareas.
 
 ### Flujo Principal
-1. El Estudiante accede a **Fases del Reto** (`/grupo/fases`).
-2. El sistema lista las fases del grupo ordenadas ascendentemente por `orden`.
-3. El Estudiante define `nombre_fase` y `orden` ($\ge 1$) y pulsa "Añadir Fase".
-4. El sistema registra la nueva fila en `FASE`.
+1. El Estudiante accede a `/estudiante/fases` (o `/grupo/fases`), donde se muestran las fases ordenadas ascendentemente junto a su contador de tareas.
+2. Puede crear (`POST /estudiante/fases/crear`), editar (`POST /estudiante/fases/editar`) o eliminar (`POST /estudiante/fases/eliminar`).
 
 ### Flujos Alternativos
-- **4a. Eliminación de fase con tareas:** Si se solicita eliminar una fase con tareas asociadas (`existsByFaseId`), el servicio rechaza la operación informando: *"No puedes eliminar una fase que contiene tareas; muévelas o elimínalas primero"*. Si está vacía, procede a su borrado físico.
+- **2a. Nombre duplicado:** Se rechaza si ya existe otra fase con el mismo nombre en el grupo (case-insensitive).
+- **2b. Fase con tareas:** Si `tareaRepository.existsByFase_Id` es verdadero, se muestra el modal/aviso impidiendo la eliminación.
 
 ---
 
 ## CU-05: Ciclo de Vida Kanban y Auditoría de Tareas
 
 ### Descripción
-Gestiona el flujo completo de trabajo: alta y baja de tareas, asignación de responsable individual, transiciones de columna con registro automático de tiempos, bloqueos justificados y comentarios trazables en `LOG_TAREA`.
+Gestiona el tablero Kanban interactivo de 5 columnas (`PENDIENTE`, `EN_PROGRESO`, `BLOQUEADA`, `EN_SUPERVISION`, `COMPLETADA`), el filtrado por fase, la titularidad individual y la auditoría inmutable en `log_tareas`.
 
 ### Precondiciones
-1. El usuario pertenece al `GRUPO` en `MIEMBRO_GRUPO`.
-2. El `RETO` asociado al grupo se encuentra en estado `ACTIVO`.
+1. El usuario pertenece al `grupo` en `miembros_grupos` y su `reto` está `ACTIVO`.
 
 ### Subflujos Operativos
-
-#### A. Creación de Tarea (`POST /tablero/tareas`)
-1. El Estudiante introduce `titulo`, selecciona `id_fase` y opcionalmente `descripcion`, `id_asignado` y `fecha_esperada_finalizacion`.
-2. El servicio guarda la tarea en estado `PENDIENTE` con `fechaCreacionReal = LocalDateTime.now()` y registra un evento `CREACION` en `LOG_TAREA`.
-
-#### B. Asignación de Responsable Individual (`POST /tablero/tareas/{id}/asignar`)
-1. En el modal de detalle, se asigna un miembro del equipo como titular único (`id_asignado`).
-
-#### C. Transición de Estado y Captura de Tiempos (`PATCH /api/tareas/{id}/estado`)
-1. El usuario arrastra la tarjeta a otra columna:
-   - **Regla de Responsable Obligatorio:** Si el nuevo estado $\ne$ `PENDIENTE` y `id_asignado` es nulo, se responde HTTP 400 y la tarjeta retorna a `PENDIENTE`.
-   - **Tiempo de Inicio:** Al salir de `PENDIENTE`, si `fecha_inicializacion` es nula, se registra `LocalDateTime.now()`.
-   - **Tiempo de Finalización:** Al ingresar a `COMPLETADA`, se establece `fecha_finalizacion_real = LocalDateTime.now()`; si se reabre, se resetea a `null`.
-2. Se registra un evento `TRANSICION` en `LOG_TAREA`.
-
-#### D. Bloqueo Justificado (`POST /api/tareas/{id}/bloquear`)
-1. Al soltar una tarea en `BLOQUEADA`, se solicita obligatoriamente el motivo técnico.
-2. En una transacción atómica, se actualiza el estado a `BLOQUEADA` y se registra un evento `BLOQUEO` con el comentario explicativo en `LOG_TAREA`.
-
-#### E. Comentarios de Seguimiento (`POST /tablero/tareas/{id}/comentarios`)
-1. Se registra un evento `COMENTARIO` en `LOG_TAREA` accesible desde el historial de la tarjeta.
-
-#### F. Descarte de Tarea Errónea (`POST /tablero/tareas/{id}/eliminar`)
-1. La tarea y sus eventos asociados se eliminan en cascada (`CascadeType.ALL, orphanRemoval = true`).
+- **A. Creación (`POST /estudiante/tareas/crear`):** Crea la tarea en `PENDIENTE` y registra el evento `CREACION` en `log_tareas`.
+- **B. Edición y Descripción (`POST /estudiante/tareas/editar`, `POST /estudiante/tareas/descripcion`):** Actualiza título, fase, responsable (perteneciente al mismo grupo y activo) o descripción.
+- **C. Movimiento Drag & Drop (`POST /estudiante/tareas/{id}/mover` · API REST JSON):**
+  - Exige responsable asignado; si no existe, `GlobalExceptionHandler` responde HTTP `400` con `ErrorResponse` y la tarjeta se rechaza visualmente con un toast.
+  - Fija `fecha_inicializacion` al salir por primera vez de `PENDIENTE`.
+  - Fija `fecha_finalizacion_real` al llegar a `COMPLETADA` y la limpia si se reabre.
+  - Registra un evento `TRANSICION` en `log_tareas`.
+- **D. Bloqueo Justificado (`POST /estudiante/tareas/bloquear`):** Exige motivo no vacío en modal obligatorio; actualiza a `BLOQUEADA` y guarda un evento `BLOQUEO` con el motivo en `log_tareas`.
+- **E. Comentarios (`POST /estudiante/tareas/comentar`):** Añade un evento `COMENTARIO` visible en la cronología de la tarjeta.
+- **F. Eliminación (`POST /estudiante/tareas/eliminar`):** Elimina la tarea junto con sus logs en cascada (`CascadeType.ALL`, `orphanRemoval = true`).
 
 ---
 
 ## CU-06: Cierre de Sesión Seguro
 
 ### Flujo Principal
-1. El usuario solicita la finalización de sesión (`POST /logout`).
-2. Spring Security destruye la sesión HTTP y redirige a `/login?logout=true`.
+1. El usuario pulsa **Cerrar sesión** (`POST /logout`).
+2. Spring Security invalida la sesión HTTP, borra la cookie `JSESSIONID` y redirige a `/login?logout`.
 
 ---
 
 ## CU-07: Consulta de Historial de Retos Finalizados (Solo Lectura)
 
-### Descripción
-Permite al alumnado consultar tableros de retos anteriores evaluados, preservando las tareas, comentarios y la formación del equipo en aquel momento.
-
 ### Flujo Principal
-1. El Estudiante accede a su historial de retos.
-2. El sistema consulta las participaciones con `EstadoReto.FINALIZADO`.
-3. Al seleccionar un proyecto, el sistema valida la pertenencia previa y carga el tablero en modo solo lectura (`soloLectura = true`).
+1. El Estudiante accede a `/estudiante/historial` (o `/grupo/historial`).
+2. El sistema lista los grupos donde participó cuyo reto está en estado `FINALIZADO`.
+3. Al abrir un detalle (`/estudiante/historial/{idGrupo}`), `EquipoFaseService.cargarHistorial` verifica pertenencia previa y renderiza las columnas en modo inmutable (`soloLectura = true`).
 
 ---
 
-## CU-08: Cierre Académico de Reto
+## CU-08: Ciclo de Vida de Retos (Inicio, Finalización y Borrado)
 
 ### Descripción
-Permite al Administrador dar por concluido un reto (`ACTIVO` $\rightarrow$ `FINALIZADO`), congelando de forma instantánea todos los tableros de ese reto para su posterior consulta histórica.
+Permite al Administrador controlar el estado de cada reto en `/admin/retos` garantizando que nunca haya más de un reto `ACTIVO` simultáneamente por curso.
 
 ### Flujo Principal
-1. El Administrador pulsa "Finalizar Reto" en la vista de Retos (`/admin/retos`, plantilla `templates/admin/retos.html`).
-2. El servicio actualiza `reto.estadoReto = FINALIZADO`.
-3. Todos los grupos y miembros asociados quedan automáticamente disponibles para el historial en solo lectura, permitiendo conformar nuevos equipos para el siguiente reto.
+1. **Iniciar Reto (`POST /admin/retos/{id}/activar`):** Disponible en retos `INACTIVO` con modal de doble confirmación en 2 pasos. Si el curso ya tiene un reto en curso, `AdminGrupoRetoService.activarReto` lanza `RetoActivoExistenteEnCursoException` y bloquea el inicio.
+2. **Finalizar Reto (`POST /admin/retos/{id}/finalizar`):** Disponible en retos `ACTIVO` con modal de doble confirmación en 2 pasos. Transiciona el reto a `FINALIZADO`, congelando sus grupos como historial de solo lectura.
+3. **Eliminar Reto (`POST /admin/retos/eliminar`):** Doble confirmación en 2 pasos; se bloquea si el reto ya tiene grupos asociados.
+
+---
+
+## CU-09: Cierre de Periodo Académico, Promoción Masiva y Purga Recursiva
+
+### Descripción
+Permite al Administrador procesar el fin de curso de una promoción completa en `/admin/promocion` dentro de una transacción atómica (`PromocionPeriodoService.ejecutarCierrePeriodo`).
+
+### Flujo Principal
+1. El Administrador selecciona el curso origen en `/admin/promocion`. El sistema detecta automáticamente si es un curso de **1º** (promoción) o un curso terminal de **2º** (fin de ciclo).
+2. Para cada estudiante matriculado elige una de las 4 acciones disponibles, visualizando su resultado en un cuadro informativo no editable:
+   - **En cursos de 1º:**
+     1. `PROMOCIONAR` (*Promocionar a segundo*): asigna al alumno al curso superior `2º XXXX` del periodo siguiente, creándolo automáticamente si no existía.
+     2. `REPETIR` (*Repetidor*): desasigna el curso (`curso = null`) manteniendo al alumno activo.
+     3. `CAMBIO_CICLO` (*Cambio de ciclo formativo*): desasigna el curso (`curso = null`) manteniendo al alumno activo.
+     4. `BAJA_ACADEMICA` (*Baja académica*): desasigna el curso y marca al alumno como inactivo (`activo = false`).
+   - **En cursos de 2º (terminales):**
+     1. `FIN_CICLO` (*Fin de ciclo formativo*): purga recursivamente los grupos, fases, tareas, logs, retos vacíos y usuarios egresados cuyo historial ya no necesita ningún alumno activo; si comparten grupo con un repetidor, pasan a `activo = false` y `curso = null` hasta que dicho repetidor egrese.
+     2. `REPETIR`, `CAMBIO_CICLO` y `BAJA_ACADEMICA` con el mismo comportamiento anterior.
+3. Al pulsar **Revisar y Ejecutar Cierre**, se abre el modal resumen en 2 pasos:
+   - **Paso 1:** Balance numérico de la operación (incluyendo el aviso amarillo de purga únicamente en cierre de 2º).
+   - **Paso 2:** Confirmación definitiva mediante checkbox advirtiendo que los cambios no son reversibles.
+4. Al confirmar (`POST /admin/promocion/ejecutar`), el sistema procesa el cierre y muestra el resumen completo en un toast.
+
+---
+
+## CU-10: Gestión de Perfil Propio y Preferencias de Interfaz
+
+### Descripción
+Cualquier usuario autenticado (`ADMINISTRADOR` o `ESTUDIANTE`) puede gestionar sus credenciales, su foto de perfil y la apariencia de la aplicación desde `layout.html`.
+
+### Subflujos Operativos
+- **A. Cambio de contraseña (`POST /perfil/cambiar-contrasena`):** Petición AJAX JSON que valida la contraseña actual con BCrypt, exige mínimo 6 caracteres, coincidencia de confirmación y que la nueva sea distinta a la actual.
+- **B. Foto de perfil (`POST /perfil/foto`, `POST /perfil/foto/eliminar`, `GET /usuarios/{id}/foto`):** Acepta únicamente JPG, PNG o WEBP (≤ 2 MB) verificando la cabecera binaria real del archivo, actualiza los avatares en la página sin recargar y permite eliminarla volviendo a las iniciales.
+- **C. Preferencias UI:** Alternancia de modo claro/oscuro (`data-theme`), color de acento (`magenta`/`cyan`) y sidebar colapsable persistidos en `localStorage`.

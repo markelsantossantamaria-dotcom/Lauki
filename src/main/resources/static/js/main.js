@@ -736,6 +736,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    document.querySelectorAll('[data-open-group-board]').forEach(link => {
+        link.addEventListener('click', () => {
+            const courseCard = link.closest('.course-group-card');
+            const sinCursoCard = link.closest('#seccion-grupos-sin-curso');
+            if (courseCard) {
+                const cursoId = courseCard.getAttribute('data-curso-id');
+                if (cursoId) {
+                    sessionStorage.setItem('lauki_grupos_open_on_reload', `#curso-grupos-${cursoId}`);
+                }
+                sessionStorage.setItem('lauki_grupos_scroll_pos', String(window.scrollY));
+            } else if (sinCursoCard) {
+                sessionStorage.setItem('lauki_grupos_open_on_reload', '#curso-grupos-sin-curso');
+                sessionStorage.setItem('lauki_grupos_scroll_pos', String(window.scrollY));
+            }
+        });
+    });
+
     const savedScrollPos = sessionStorage.getItem('lauki_grupos_scroll_pos');
     if (savedScrollPos !== null) {
         sessionStorage.removeItem('lauki_grupos_scroll_pos');
@@ -810,9 +827,35 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Sincronización del icono/avatar de responsable en Nueva Tarea y Editar Tarea
+    function syncCollaboratorsPicker(selectEl) {
+        if (!selectEl) return;
+        const picker = document.querySelector(`[data-collaborators-picker="${selectEl.id}"]`);
+        if (!picker) return;
+        const responsableId = selectEl.value || '';
+        picker.querySelectorAll('.collaborator-chip').forEach(chip => {
+            const input = chip.querySelector('input[type="checkbox"]');
+            if (!input) return;
+            const isResponsable = responsableId !== '' && chip.getAttribute('data-member-id') === responsableId;
+            if (isResponsable) {
+                input.checked = false;
+                input.disabled = true;
+            } else {
+                input.disabled = false;
+            }
+            chip.classList.toggle('is-disabled', isResponsable);
+            chip.classList.toggle('is-checked', input.checked);
+        });
+    }
+
+    document.querySelectorAll('.collaborators-picker .collaborator-chip__input').forEach(input => {
+        input.addEventListener('change', () => {
+            input.closest('.collaborator-chip')?.classList.toggle('is-checked', input.checked);
+        });
+    });
+
     function updateResponsablePreview(selectEl) {
         if (!selectEl) return;
+        syncCollaboratorsPicker(selectEl);
         const preview = document.querySelector(`[data-responsable-preview="${selectEl.id}"]`);
         if (!preview) return;
         const selectedOpt = selectEl.options[selectEl.selectedIndex];
@@ -821,9 +864,10 @@ document.addEventListener('DOMContentLoaded', () => {
             preview.innerHTML = '<i class="bi bi-exclamation-triangle"></i>';
         } else {
             const fotoUrl = selectedOpt.getAttribute('data-foto-url') || '';
+            const rol = selectedOpt.getAttribute('data-rol') || '';
             const parts = selectedOpt.textContent.trim().split(/\s+/);
             const initials = ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase();
-            preview.className = 'task-card__avatar';
+            preview.className = 'task-card__avatar' + (rol ? ` avatar-role--${rol}` : '');
             renderAvatarContent(preview, fotoUrl, initials, selectedOpt.textContent.trim());
         }
     }
@@ -912,28 +956,54 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelector('[data-modal-open="modal-nueva-tarea"]')?.addEventListener('click', () => {
             const newTaskPhase = document.getElementById('nueva-tarea-fase');
             setCustomSelectValue(newTaskPhase, phaseSelect.value === 'todas' ? '' : phaseSelect.value);
+            const newResp = document.getElementById('nueva-tarea-responsable');
+            setCustomSelectValue(newResp, '');
+            document.querySelectorAll('[data-collaborators-picker="nueva-tarea-responsable"] input[type="checkbox"]').forEach(cb => {
+                cb.checked = false;
+            });
+            syncCollaboratorsPicker(newResp);
         });
     }
 
-    // Apertura de los modales de edición y descripción desde las tarjetas.
     document.querySelectorAll('.task-card').forEach(card => {
+        const isReadonlyBoard = card.closest('.kanban--board')?.dataset.boardReadonly === 'true';
+
         const openEdit = () => {
+            if (isReadonlyBoard) return;
             const modal = document.getElementById('modal-editar-tarea');
             if (!modal) return;
             document.getElementById('edit-tarea-id').value = card.getAttribute('data-task-id') || '';
             document.getElementById('edit-tarea-titulo').value = card.getAttribute('data-task-titulo') || '';
             setCustomSelectValue(document.getElementById('edit-tarea-fase'), card.getAttribute('data-task-fase-id'));
-            setCustomSelectValue(document.getElementById('edit-tarea-responsable'), card.getAttribute('data-task-responsable-id'));
+            const editResp = document.getElementById('edit-tarea-responsable');
+            setCustomSelectValue(editResp, card.getAttribute('data-task-responsable-id'));
+            const colabIds = new Set(
+                (card.getAttribute('data-task-colaboradores-ids') || '')
+                    .split(',')
+                    .map(s => s.trim())
+                    .filter(Boolean)
+            );
+            document.querySelectorAll('[data-collaborators-picker="edit-tarea-responsable"] input[type="checkbox"]').forEach(cb => {
+                cb.checked = colabIds.has(cb.value);
+            });
+            syncCollaboratorsPicker(editResp);
             modal.classList.remove('d-none');
         };
 
-        card.addEventListener('click', openEdit);
+        if (!isReadonlyBoard) {
+            card.addEventListener('click', openEdit);
+        }
 
         card.querySelector('[data-open-desc-task]')?.addEventListener('click', (e) => {
             e.stopPropagation();
             const modal = document.getElementById('modal-descripcion-tarea');
             if (!modal) return;
-            document.getElementById('desc-tarea-id').value = card.getAttribute('data-task-id') || '';
+            const descIdInput = document.getElementById('desc-tarea-id');
+            if (descIdInput) descIdInput.value = card.getAttribute('data-task-id') || '';
+            const descTitle = document.getElementById('modal-desc-tarea-title');
+            if (isReadonlyBoard && descTitle) {
+                descTitle.textContent = card.getAttribute('data-task-titulo') || 'Descripción de la tarea';
+            }
             document.getElementById('desc-tarea-subtitle').textContent = card.getAttribute('data-task-fase-label') || '';
             document.getElementById('desc-tarea-texto').value = card.getAttribute('data-task-descripcion') || '';
             modal.classList.remove('d-none');
@@ -975,7 +1045,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         function syncCommentControls(card) {
-            if (commentsCard !== card) return;
+            if (commentsCard !== card || !commentSubmit || !commentInput) return;
             const pending = pendingTaskRequests.has(card);
             commentSubmit.disabled = pending;
             commentInput.readOnly = pending;
@@ -1076,11 +1146,12 @@ document.addEventListener('DOMContentLoaded', () => {
             card.querySelector('[data-open-comments-task]')?.addEventListener('click', (e) => {
                 e.stopPropagation();
                 commentsCard = card;
-                document.getElementById('comments-tarea-id').value = card.dataset.taskId || '';
+                const commentsIdInput = document.getElementById('comments-tarea-id');
+                if (commentsIdInput) commentsIdInput.value = card.dataset.taskId || '';
                 document.getElementById('modal-comments-tarea-title').textContent = card.dataset.taskTitulo || 'Comentarios';
-                commentInput.value = commentDrafts.get(card.dataset.taskId) ?? '';
+                if (commentInput) commentInput.value = commentDrafts.get(card.dataset.taskId) ?? '';
                 syncCommentControls(card);
-                commentError.classList.add('d-none');
+                commentError?.classList.add('d-none');
                 showComments(card);
                 commentsModal.classList.remove('d-none');
             });
@@ -1146,82 +1217,83 @@ document.addEventListener('DOMContentLoaded', () => {
             card.setAttribute('data-task-status', newStatus);
         }
 
-        document.querySelectorAll('.task-card').forEach(card => {
-            card.addEventListener('dragstart', () => {
-                draggedCard = card;
-                card.classList.add('task-card--dragging');
-            });
-            card.addEventListener('dragend', () => {
-                draggedCard = null;
-                card.classList.remove('task-card--dragging');
-                document.querySelectorAll('.kanban__column').forEach(col => col.classList.remove('kanban__column--over'));
-            });
-        });
-
-        const columns = [...boardSection.querySelectorAll('.kanban__column[data-column-status]')];
-        columns.forEach(col => {
-            col.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                col.classList.add('kanban__column--over');
+        if (boardSection.dataset.boardReadonly !== 'true') {
+            document.querySelectorAll('.task-card').forEach(card => {
+                card.addEventListener('dragstart', () => {
+                    draggedCard = card;
+                    card.classList.add('task-card--dragging');
+                });
+                card.addEventListener('dragend', () => {
+                    draggedCard = null;
+                    card.classList.remove('task-card--dragging');
+                    document.querySelectorAll('.kanban__column').forEach(col => col.classList.remove('kanban__column--over'));
+                });
             });
 
-            col.addEventListener('dragleave', () => {
-                col.classList.remove('kanban__column--over');
-            });
+            const columns = [...boardSection.querySelectorAll('.kanban__column[data-column-status]')];
+            columns.forEach(col => {
+                col.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    col.classList.add('kanban__column--over');
+                });
 
-            col.addEventListener('drop', async (e) => {
-                e.preventDefault();
-                col.classList.remove('kanban__column--over');
-                const card = draggedCard;
-                if (!card || pendingTaskRequests.has(card)) return;
+                col.addEventListener('dragleave', () => {
+                    col.classList.remove('kanban__column--over');
+                });
 
-                const currentStatus = card.getAttribute('data-task-status');
-                const targetStatus = col.getAttribute('data-column-status');
-                if (currentStatus === targetStatus) return;
+                col.addEventListener('drop', async (e) => {
+                    e.preventDefault();
+                    col.classList.remove('kanban__column--over');
+                    const card = draggedCard;
+                    if (!card || pendingTaskRequests.has(card)) return;
 
-                const hasResponsable = card.getAttribute('data-has-responsable') === 'true';
+                    const currentStatus = card.getAttribute('data-task-status');
+                    const targetStatus = col.getAttribute('data-column-status');
+                    if (currentStatus === targetStatus) return;
 
-                if (!hasResponsable) {
-                    rejectCardMove(card, 'Debes asignar un responsable antes de mover la tarea');
-                    return;
-                }
+                    const hasResponsable = card.getAttribute('data-has-responsable') === 'true';
 
-                if (targetStatus === 'BLOQUEADA') {
-                    pendingBlockCard = card;
-                    const blockModal = document.getElementById('modal-motivo-bloqueo');
-                    const blockIdInput = document.getElementById('bloqueo-tarea-id');
-                    if (blockIdInput) blockIdInput.value = card.getAttribute('data-task-id') || '';
-                    if (blockModal) blockModal.classList.remove('d-none');
-                    return;
-                }
+                    if (!hasResponsable) {
+                        rejectCardMove(card, 'Debes asignar un responsable antes de mover la tarea');
+                        return;
+                    }
 
-                if (!baseTaskUrl) {
-                    // Vista previa estática, sin servidor ni URL generada por Thymeleaf.
-                    col.querySelector('.kanban__cards')?.appendChild(card);
-                    applyCardStatusStyle(card, targetStatus);
-                    updateKanbanCounts();
-                    return;
-                }
+                    if (targetStatus === 'BLOQUEADA') {
+                        pendingBlockCard = card;
+                        const blockModal = document.getElementById('modal-motivo-bloqueo');
+                        const blockIdInput = document.getElementById('bloqueo-tarea-id');
+                        if (blockIdInput) blockIdInput.value = card.getAttribute('data-task-id') || '';
+                        if (blockModal) blockModal.classList.remove('d-none');
+                        return;
+                    }
 
-                pendingTaskRequests.add(card);
-                syncCommentControls(card);
-                try {
-                    const task = await postTaskForm(card, 'mover', { estado: targetStatus }, 'No se pudo guardar el cambio de estado');
-                    const confirmedColumn = columns.find(column => column.dataset.columnStatus === task.estado);
-                    const list = confirmedColumn?.querySelector('.kanban__cards');
-                    if (!list) throw new Error('El servidor devolvió un estado de tarea no válido');
-                    syncTaskLogs(card, task);
-                    list.appendChild(card);
-                    applyCardStatusStyle(card, task.estado);
-                    updateKanbanCounts();
-                } catch (error) {
-                    rejectCardMove(card, error.message);
-                } finally {
-                    pendingTaskRequests.delete(card);
+                    if (!baseTaskUrl) {
+                        col.querySelector('.kanban__cards')?.appendChild(card);
+                        applyCardStatusStyle(card, targetStatus);
+                        updateKanbanCounts();
+                        return;
+                    }
+
+                    pendingTaskRequests.add(card);
                     syncCommentControls(card);
-                }
+                    try {
+                        const task = await postTaskForm(card, 'mover', { estado: targetStatus }, 'No se pudo guardar el cambio de estado');
+                        const confirmedColumn = columns.find(column => column.dataset.columnStatus === task.estado);
+                        const list = confirmedColumn?.querySelector('.kanban__cards');
+                        if (!list) throw new Error('El servidor devolvió un estado de tarea no válido');
+                        syncTaskLogs(card, task);
+                        list.appendChild(card);
+                        applyCardStatusStyle(card, task.estado);
+                        updateKanbanCounts();
+                    } catch (error) {
+                        rejectCardMove(card, error.message);
+                    } finally {
+                        pendingTaskRequests.delete(card);
+                        syncCommentControls(card);
+                    }
+                });
             });
-        });
+        }
 
         // Envío en vista previa estática del modal de motivo de bloqueo
         const blockForm = document.getElementById('form-motivo-bloqueo');

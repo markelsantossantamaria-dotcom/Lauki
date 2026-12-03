@@ -232,6 +232,21 @@ class TableroControllerTest {
     }
 
     @Test
+    void editarTareaEnviaColaboradoresYConservaElFiltro() throws Exception {
+        mvc.perform(post("/estudiante/tareas/editar").with(csrf())
+                        .param("id", "31")
+                        .param("titulo", "Informe final")
+                        .param("faseId", "17")
+                        .param("responsableId", "9")
+                        .param("colaboradorIds", "10", "11")
+                        .param("faseFiltroId", "17"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(TABLERO + "?faseId=17"))
+                .andExpect(flash().attributeExists("toastExito"));
+        verify(kanban).editarTarea(ALUMNO, 31, "Informe final", 17, 9, List.of(10, 11));
+    }
+
+    @Test
     void bloquearReconstruyeElTableroConElFiltro() throws Exception {
         mvc.perform(post("/estudiante/tareas/bloquear").with(csrf())
                         .param("id", "31").param("motivoBloqueo", "Esperando material").param("faseFiltroId", "17"))

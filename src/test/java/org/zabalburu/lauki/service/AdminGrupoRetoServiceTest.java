@@ -25,6 +25,7 @@ import org.zabalburu.lauki.domain.enums.EstadoReto;
 import org.zabalburu.lauki.domain.enums.RolSistema;
 import org.zabalburu.lauki.exception.RetoYaFinalizadoException;
 import org.zabalburu.lauki.exception.UsuarioFueraDelCursoException;
+import org.zabalburu.lauki.mapper.TareaMapper;
 import org.zabalburu.lauki.repository.CursoRepository;
 import org.zabalburu.lauki.repository.FaseRepository;
 import org.zabalburu.lauki.repository.GrupoRepository;
@@ -56,6 +57,9 @@ class AdminGrupoRetoServiceTest {
 
 	@Mock
 	private TareaRepository tareaRepository;
+
+	@Mock
+	private TareaMapper tareaMapper;
 
 	@InjectMocks
 	private AdminGrupoRetoService service;

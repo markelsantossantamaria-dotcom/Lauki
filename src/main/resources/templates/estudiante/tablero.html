@@ -228,6 +228,7 @@
                                           data-task-fase-id=${tarea.fase.id},
                                           data-task-fase-label=${'FASE ' + tarea.fase.numeroOrden + ' · ' + #strings.toUpperCase(tarea.fase.nombre)},
                                           data-task-responsable-id=${tarea.responsable != null ? tarea.responsable.id : ''},
+                                          data-task-colaboradores-ids=${tarea.colaboradorIdsCsv != null ? tarea.colaboradorIdsCsv : ''},
                                           data-task-status='PENDIENTE',
                                           data-has-responsable=${tarea.responsable != null}">
                             <template data-task-comments th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
@@ -273,29 +274,46 @@
                                     </button>
                                 </div>
 
-                                <span th:if="${tarea.responsable != null}"
-                                      class="task-card__avatar"
-                                      role="img"
-                                      aria-label="Marta Ruiz"
-                                      th:title="${tarea.responsable.nombreCompleto}"
-                                      th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
-                                    <img th:if="${tarea.responsable.fotoUrl != null}"
-                                         th:src="${tarea.responsable.fotoUrl}"
-                                         th:alt="${tarea.responsable.nombreCompleto}"
-                                         class="avatar__img">
-                                    <span th:if="${tarea.responsable.fotoUrl == null}"
-                                          th:text="${tarea.responsable.iniciales}">MR</span>
-                                </span>
+                                <div class="task-card__avatars">
+                                    <span th:each="colab : ${tarea.colaboradores}"
+                                          class="task-card__avatar task-card__avatar--collaborator"
+                                          th:classappend="${colab.rolEnGrupo != null} ? ' avatar-role--' + ${colab.rolEnGrupo} : ''"
+                                          role="img"
+                                          th:title="${'Colaborador: ' + colab.nombreCompleto}"
+                                          th:attr="aria-label=${'Colaborador: ' + colab.nombreCompleto}, data-avatar-user-id=${colab.id}, data-avatar-initials=${colab.iniciales}">
+                                        <img th:if="${colab.fotoUrl != null}"
+                                             th:src="${colab.fotoUrl}"
+                                             th:alt="${colab.nombreCompleto}"
+                                             class="avatar__img">
+                                        <span th:if="${colab.fotoUrl == null}"
+                                              th:text="${colab.iniciales}">CL</span>
+                                    </span>
 
-                                <!--/*/
-                                <span th:if="${tarea.responsable == null}"
-                                      class="task-card__avatar task-card__avatar--unassigned"
-                                      role="img"
-                                      title="Sin responsable: asígnalo para mover la tarea"
-                                      aria-label="Sin responsable">
-                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                                </span>
-                                /*/-->
+                                    <span th:if="${tarea.responsable != null}"
+                                          class="task-card__avatar"
+                                          th:classappend="${tarea.responsable.rolEnGrupo != null} ? ' avatar-role--' + ${tarea.responsable.rolEnGrupo} : ''"
+                                          role="img"
+                                          aria-label="Marta Ruiz"
+                                          th:title="${'Responsable: ' + tarea.responsable.nombreCompleto}"
+                                          th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
+                                        <img th:if="${tarea.responsable.fotoUrl != null}"
+                                             th:src="${tarea.responsable.fotoUrl}"
+                                             th:alt="${tarea.responsable.nombreCompleto}"
+                                             class="avatar__img">
+                                        <span th:if="${tarea.responsable.fotoUrl == null}"
+                                              th:text="${tarea.responsable.iniciales}">MR</span>
+                                    </span>
+
+                                    <!--/*/
+                                    <span th:if="${tarea.responsable == null}"
+                                          class="task-card__avatar task-card__avatar--unassigned"
+                                          role="img"
+                                          title="Sin responsable: asígnalo para mover la tarea"
+                                          aria-label="Sin responsable">
+                                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                    </span>
+                                    /*/-->
+                                </div>
                             </div>
                         </article>
                         <article class="task-card" th:remove="all" draggable="true"
@@ -372,6 +390,7 @@
                                           data-task-fase-id=${tarea.fase.id},
                                           data-task-fase-label=${'FASE ' + tarea.fase.numeroOrden + ' · ' + #strings.toUpperCase(tarea.fase.nombre)},
                                           data-task-responsable-id=${tarea.responsable != null ? tarea.responsable.id : ''},
+                                          data-task-colaboradores-ids=${tarea.colaboradorIdsCsv != null ? tarea.colaboradorIdsCsv : ''},
                                           data-task-status='EN_PROGRESO',
                                           data-has-responsable=${tarea.responsable != null}">
                             <template data-task-comments th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
@@ -417,29 +436,46 @@
                                     </button>
                                 </div>
 
-                                <span th:if="${tarea.responsable != null}"
-                                      class="task-card__avatar"
-                                      role="img"
-                                      aria-label="Marta Ruiz"
-                                      th:title="${tarea.responsable.nombreCompleto}"
-                                      th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
-                                    <img th:if="${tarea.responsable.fotoUrl != null}"
-                                         th:src="${tarea.responsable.fotoUrl}"
-                                         th:alt="${tarea.responsable.nombreCompleto}"
-                                         class="avatar__img">
-                                    <span th:if="${tarea.responsable.fotoUrl == null}"
-                                          th:text="${tarea.responsable.iniciales}">MR</span>
-                                </span>
+                                <div class="task-card__avatars">
+                                    <span th:each="colab : ${tarea.colaboradores}"
+                                          class="task-card__avatar task-card__avatar--collaborator"
+                                          th:classappend="${colab.rolEnGrupo != null} ? ' avatar-role--' + ${colab.rolEnGrupo} : ''"
+                                          role="img"
+                                          th:title="${'Colaborador: ' + colab.nombreCompleto}"
+                                          th:attr="aria-label=${'Colaborador: ' + colab.nombreCompleto}, data-avatar-user-id=${colab.id}, data-avatar-initials=${colab.iniciales}">
+                                        <img th:if="${colab.fotoUrl != null}"
+                                             th:src="${colab.fotoUrl}"
+                                             th:alt="${colab.nombreCompleto}"
+                                             class="avatar__img">
+                                        <span th:if="${colab.fotoUrl == null}"
+                                              th:text="${colab.iniciales}">CL</span>
+                                    </span>
 
-                                <!--/*/
-                                <span th:if="${tarea.responsable == null}"
-                                      class="task-card__avatar task-card__avatar--unassigned"
-                                      role="img"
-                                      title="Sin responsable: asígnalo para mover la tarea"
-                                      aria-label="Sin responsable">
-                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                                </span>
-                                /*/-->
+                                    <span th:if="${tarea.responsable != null}"
+                                          class="task-card__avatar"
+                                          th:classappend="${tarea.responsable.rolEnGrupo != null} ? ' avatar-role--' + ${tarea.responsable.rolEnGrupo} : ''"
+                                          role="img"
+                                          aria-label="Marta Ruiz"
+                                          th:title="${'Responsable: ' + tarea.responsable.nombreCompleto}"
+                                          th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
+                                        <img th:if="${tarea.responsable.fotoUrl != null}"
+                                             th:src="${tarea.responsable.fotoUrl}"
+                                             th:alt="${tarea.responsable.nombreCompleto}"
+                                             class="avatar__img">
+                                        <span th:if="${tarea.responsable.fotoUrl == null}"
+                                              th:text="${tarea.responsable.iniciales}">MR</span>
+                                    </span>
+
+                                    <!--/*/
+                                    <span th:if="${tarea.responsable == null}"
+                                          class="task-card__avatar task-card__avatar--unassigned"
+                                          role="img"
+                                          title="Sin responsable: asígnalo para mover la tarea"
+                                          aria-label="Sin responsable">
+                                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                    </span>
+                                    /*/-->
+                                </div>
                             </div>
                         </article>
                     </div>
@@ -469,6 +505,7 @@
                                           data-task-fase-id=${tarea.fase.id},
                                           data-task-fase-label=${'FASE ' + tarea.fase.numeroOrden + ' · ' + #strings.toUpperCase(tarea.fase.nombre)},
                                           data-task-responsable-id=${tarea.responsable != null ? tarea.responsable.id : ''},
+                                          data-task-colaboradores-ids=${tarea.colaboradorIdsCsv != null ? tarea.colaboradorIdsCsv : ''},
                                           data-task-status='EN_SUPERVISION',
                                           data-has-responsable=${tarea.responsable != null}">
                             <template data-task-comments th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
@@ -511,28 +548,44 @@
                                         <i class="bi bi-clock-history" aria-hidden="true"></i>
                                     </button>
                                 </div>
-                                <span th:if="${tarea.responsable != null}"
-                                      class="task-card__avatar"
-                                      role="img"
-                                      aria-label="Marta Ruiz"
-                                      th:title="${tarea.responsable.nombreCompleto}"
-                                      th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
-                                    <img th:if="${tarea.responsable.fotoUrl != null}"
-                                         th:src="${tarea.responsable.fotoUrl}"
-                                         th:alt="${tarea.responsable.nombreCompleto}"
-                                         class="avatar__img">
-                                    <span th:if="${tarea.responsable.fotoUrl == null}"
-                                          th:text="${tarea.responsable.iniciales}">MR</span>
-                                </span>
-                                <!--/*/
-                                <span th:if="${tarea.responsable == null}"
-                                      class="task-card__avatar task-card__avatar--unassigned"
-                                      role="img"
-                                      title="Sin responsable: asígnalo para mover la tarea"
-                                      aria-label="Sin responsable">
-                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                                </span>
-                                /*/-->
+                                <div class="task-card__avatars">
+                                    <span th:each="colab : ${tarea.colaboradores}"
+                                          class="task-card__avatar task-card__avatar--collaborator"
+                                          th:classappend="${colab.rolEnGrupo != null} ? ' avatar-role--' + ${colab.rolEnGrupo} : ''"
+                                          role="img"
+                                          th:title="${'Colaborador: ' + colab.nombreCompleto}"
+                                          th:attr="aria-label=${'Colaborador: ' + colab.nombreCompleto}, data-avatar-user-id=${colab.id}, data-avatar-initials=${colab.iniciales}">
+                                        <img th:if="${colab.fotoUrl != null}"
+                                             th:src="${colab.fotoUrl}"
+                                             th:alt="${colab.nombreCompleto}"
+                                             class="avatar__img">
+                                        <span th:if="${colab.fotoUrl == null}"
+                                              th:text="${colab.iniciales}">CL</span>
+                                    </span>
+                                    <span th:if="${tarea.responsable != null}"
+                                          class="task-card__avatar"
+                                          th:classappend="${tarea.responsable.rolEnGrupo != null} ? ' avatar-role--' + ${tarea.responsable.rolEnGrupo} : ''"
+                                          role="img"
+                                          aria-label="Marta Ruiz"
+                                          th:title="${'Responsable: ' + tarea.responsable.nombreCompleto}"
+                                          th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
+                                        <img th:if="${tarea.responsable.fotoUrl != null}"
+                                             th:src="${tarea.responsable.fotoUrl}"
+                                             th:alt="${tarea.responsable.nombreCompleto}"
+                                             class="avatar__img">
+                                        <span th:if="${tarea.responsable.fotoUrl == null}"
+                                              th:text="${tarea.responsable.iniciales}">MR</span>
+                                    </span>
+                                    <!--/*/
+                                    <span th:if="${tarea.responsable == null}"
+                                          class="task-card__avatar task-card__avatar--unassigned"
+                                          role="img"
+                                          title="Sin responsable: asígnalo para mover la tarea"
+                                          aria-label="Sin responsable">
+                                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                    </span>
+                                    /*/-->
+                                </div>
                             </div>
                         </article>
                     </div>
@@ -562,6 +615,7 @@
                                           data-task-fase-id=${tarea.fase.id},
                                           data-task-fase-label=${'FASE ' + tarea.fase.numeroOrden + ' · ' + #strings.toUpperCase(tarea.fase.nombre)},
                                           data-task-responsable-id=${tarea.responsable != null ? tarea.responsable.id : ''},
+                                          data-task-colaboradores-ids=${tarea.colaboradorIdsCsv != null ? tarea.colaboradorIdsCsv : ''},
                                           data-task-status='COMPLETADA',
                                           data-has-responsable=${tarea.responsable != null}">
                             <template data-task-comments th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
@@ -604,28 +658,44 @@
                                         <i class="bi bi-clock-history" aria-hidden="true"></i>
                                     </button>
                                 </div>
-                                <span th:if="${tarea.responsable != null}"
-                                      class="task-card__avatar"
-                                      role="img"
-                                      aria-label="Marta Ruiz"
-                                      th:title="${tarea.responsable.nombreCompleto}"
-                                      th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
-                                    <img th:if="${tarea.responsable.fotoUrl != null}"
-                                         th:src="${tarea.responsable.fotoUrl}"
-                                         th:alt="${tarea.responsable.nombreCompleto}"
-                                         class="avatar__img">
-                                    <span th:if="${tarea.responsable.fotoUrl == null}"
-                                          th:text="${tarea.responsable.iniciales}">MR</span>
-                                </span>
-                                <!--/*/
-                                <span th:if="${tarea.responsable == null}"
-                                      class="task-card__avatar task-card__avatar--unassigned"
-                                      role="img"
-                                      title="Sin responsable: asígnalo para mover la tarea"
-                                      aria-label="Sin responsable">
-                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                                </span>
-                                /*/-->
+                                <div class="task-card__avatars">
+                                    <span th:each="colab : ${tarea.colaboradores}"
+                                          class="task-card__avatar task-card__avatar--collaborator"
+                                          th:classappend="${colab.rolEnGrupo != null} ? ' avatar-role--' + ${colab.rolEnGrupo} : ''"
+                                          role="img"
+                                          th:title="${'Colaborador: ' + colab.nombreCompleto}"
+                                          th:attr="aria-label=${'Colaborador: ' + colab.nombreCompleto}, data-avatar-user-id=${colab.id}, data-avatar-initials=${colab.iniciales}">
+                                        <img th:if="${colab.fotoUrl != null}"
+                                             th:src="${colab.fotoUrl}"
+                                             th:alt="${colab.nombreCompleto}"
+                                             class="avatar__img">
+                                        <span th:if="${colab.fotoUrl == null}"
+                                              th:text="${colab.iniciales}">CL</span>
+                                    </span>
+                                    <span th:if="${tarea.responsable != null}"
+                                          class="task-card__avatar"
+                                          th:classappend="${tarea.responsable.rolEnGrupo != null} ? ' avatar-role--' + ${tarea.responsable.rolEnGrupo} : ''"
+                                          role="img"
+                                          aria-label="Marta Ruiz"
+                                          th:title="${'Responsable: ' + tarea.responsable.nombreCompleto}"
+                                          th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
+                                        <img th:if="${tarea.responsable.fotoUrl != null}"
+                                             th:src="${tarea.responsable.fotoUrl}"
+                                             th:alt="${tarea.responsable.nombreCompleto}"
+                                             class="avatar__img">
+                                        <span th:if="${tarea.responsable.fotoUrl == null}"
+                                              th:text="${tarea.responsable.iniciales}">MR</span>
+                                    </span>
+                                    <!--/*/
+                                    <span th:if="${tarea.responsable == null}"
+                                          class="task-card__avatar task-card__avatar--unassigned"
+                                          role="img"
+                                          title="Sin responsable: asígnalo para mover la tarea"
+                                          aria-label="Sin responsable">
+                                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                    </span>
+                                    /*/-->
+                                </div>
                             </div>
                         </article>
                     </div>
@@ -655,6 +725,7 @@
                                           data-task-fase-id=${tarea.fase.id},
                                           data-task-fase-label=${'FASE ' + tarea.fase.numeroOrden + ' · ' + #strings.toUpperCase(tarea.fase.nombre)},
                                           data-task-responsable-id=${tarea.responsable != null ? tarea.responsable.id : ''},
+                                          data-task-colaboradores-ids=${tarea.colaboradorIdsCsv != null ? tarea.colaboradorIdsCsv : ''},
                                           data-task-status='BLOQUEADA',
                                           data-has-responsable=${tarea.responsable != null}">
                             <template data-task-comments th:replace="~{:: comentariosTarjeta(${tarea.comentarios})}"></template>
@@ -704,28 +775,44 @@
                                         <i class="bi bi-clock-history" aria-hidden="true"></i>
                                     </button>
                                 </div>
-                                <span th:if="${tarea.responsable != null}"
-                                      class="task-card__avatar"
-                                      role="img"
-                                      aria-label="Marta Ruiz"
-                                      th:title="${tarea.responsable.nombreCompleto}"
-                                      th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
-                                    <img th:if="${tarea.responsable.fotoUrl != null}"
-                                         th:src="${tarea.responsable.fotoUrl}"
-                                         th:alt="${tarea.responsable.nombreCompleto}"
-                                         class="avatar__img">
-                                    <span th:if="${tarea.responsable.fotoUrl == null}"
-                                          th:text="${tarea.responsable.iniciales}">MR</span>
-                                </span>
-                                <!--/*/
-                                <span th:if="${tarea.responsable == null}"
-                                      class="task-card__avatar task-card__avatar--unassigned"
-                                      role="img"
-                                      title="Sin responsable: asígnalo para mover la tarea"
-                                      aria-label="Sin responsable">
-                                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                                </span>
-                                /*/-->
+                                <div class="task-card__avatars">
+                                    <span th:each="colab : ${tarea.colaboradores}"
+                                          class="task-card__avatar task-card__avatar--collaborator"
+                                          th:classappend="${colab.rolEnGrupo != null} ? ' avatar-role--' + ${colab.rolEnGrupo} : ''"
+                                          role="img"
+                                          th:title="${'Colaborador: ' + colab.nombreCompleto}"
+                                          th:attr="aria-label=${'Colaborador: ' + colab.nombreCompleto}, data-avatar-user-id=${colab.id}, data-avatar-initials=${colab.iniciales}">
+                                        <img th:if="${colab.fotoUrl != null}"
+                                             th:src="${colab.fotoUrl}"
+                                             th:alt="${colab.nombreCompleto}"
+                                             class="avatar__img">
+                                        <span th:if="${colab.fotoUrl == null}"
+                                              th:text="${colab.iniciales}">CL</span>
+                                    </span>
+                                    <span th:if="${tarea.responsable != null}"
+                                          class="task-card__avatar"
+                                          th:classappend="${tarea.responsable.rolEnGrupo != null} ? ' avatar-role--' + ${tarea.responsable.rolEnGrupo} : ''"
+                                          role="img"
+                                          aria-label="Marta Ruiz"
+                                          th:title="${'Responsable: ' + tarea.responsable.nombreCompleto}"
+                                          th:attr="aria-label=${tarea.responsable.nombreCompleto}, data-avatar-user-id=${tarea.responsable.id}, data-avatar-initials=${tarea.responsable.iniciales}">
+                                        <img th:if="${tarea.responsable.fotoUrl != null}"
+                                             th:src="${tarea.responsable.fotoUrl}"
+                                             th:alt="${tarea.responsable.nombreCompleto}"
+                                             class="avatar__img">
+                                        <span th:if="${tarea.responsable.fotoUrl == null}"
+                                              th:text="${tarea.responsable.iniciales}">MR</span>
+                                    </span>
+                                    <!--/*/
+                                    <span th:if="${tarea.responsable == null}"
+                                          class="task-card__avatar task-card__avatar--unassigned"
+                                          role="img"
+                                          title="Sin responsable: asígnalo para mover la tarea"
+                                          aria-label="Sin responsable">
+                                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                    </span>
+                                    /*/-->
+                                </div>
                             </div>
                         </article>
                     </div>
@@ -787,7 +874,7 @@
                             </div>
                         </div>
 
-                        <div class="mb-2">
+                        <div class="mb-3">
                             <label for="nueva-tarea-responsable" class="login-label">Responsable</label>
                             <div class="responsable-select-row">
                                 <span class="task-card__avatar task-card__avatar--unassigned"
@@ -802,7 +889,7 @@
                                         <option value="" selected>Sin responsable</option>
                                         <option value="1" th:each="miembro : ${miembrosEquipo}"
                                                 th:value="${miembro.id}"
-                                                th:attr="data-foto-url=${miembro.fotoUrl}"
+                                                th:attr="data-foto-url=${miembro.fotoUrl}, data-rol=${miembro.rolEnGrupo}"
                                                 th:text="${miembro.nombreCompleto}">Marta Ruiz</option>
                                         <option th:remove="all" value="2">Pablo Gómez</option>
                                         <option th:remove="all" value="3">Lucía Torres</option>
@@ -814,6 +901,26 @@
                                     </button>
                                     <ul class="lauki-select__menu d-none" role="listbox"></ul>
                                 </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-2" th:if="${miembrosEquipo != null and !#lists.isEmpty(miembrosEquipo)}">
+                            <span class="login-label">Colaboradores <span style="opacity: 0.7; font-weight: 400;">(opcional)</span></span>
+                            <div class="collaborators-picker" data-collaborators-picker="nueva-tarea-responsable">
+                                <label class="collaborator-chip" th:each="miembro : ${miembrosEquipo}" th:attr="data-member-id=${miembro.id}">
+                                    <input type="checkbox" name="colaboradorIds" th:value="${miembro.id}" class="collaborator-chip__input">
+                                    <span class="collaborator-chip__avatar"
+                                          th:classappend="${miembro.rolEnGrupo != null} ? ' avatar-role--' + ${miembro.rolEnGrupo} : ''"
+                                          th:attr="data-avatar-user-id=${miembro.id}, data-avatar-initials=${miembro.iniciales}">
+                                        <img th:if="${miembro.fotoUrl != null}"
+                                             th:src="${miembro.fotoUrl}"
+                                             th:alt="${miembro.nombreCompleto}"
+                                             class="avatar__img">
+                                        <span th:if="${miembro.fotoUrl == null}"
+                                              th:text="${miembro.iniciales}">MR</span>
+                                    </span>
+                                    <span class="collaborator-chip__name" th:text="${miembro.nombreCompleto}">Marta Ruiz</span>
+                                </label>
                             </div>
                         </div>
 
@@ -870,7 +977,7 @@
                             </div>
                         </div>
 
-                        <div class="mb-2">
+                        <div class="mb-3">
                             <label for="edit-tarea-responsable" class="login-label">Responsable</label>
                             <div class="responsable-select-row">
                                 <span class="task-card__avatar task-card__avatar--unassigned"
@@ -884,7 +991,7 @@
                                         <option value="">Sin responsable</option>
                                         <option value="1" th:each="miembro : ${miembrosEquipo}"
                                                 th:value="${miembro.id}"
-                                                th:attr="data-foto-url=${miembro.fotoUrl}"
+                                                th:attr="data-foto-url=${miembro.fotoUrl}, data-rol=${miembro.rolEnGrupo}"
                                                 th:text="${miembro.nombreCompleto}">Marta Ruiz</option>
                                         <option th:remove="all" value="2">Pablo Gómez</option>
                                         <option th:remove="all" value="3">Lucía Torres</option>
@@ -896,6 +1003,26 @@
                                     </button>
                                     <ul class="lauki-select__menu d-none" role="listbox"></ul>
                                 </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-2" th:if="${miembrosEquipo != null and !#lists.isEmpty(miembrosEquipo)}">
+                            <span class="login-label">Colaboradores <span style="opacity: 0.7; font-weight: 400;">(opcional)</span></span>
+                            <div class="collaborators-picker" data-collaborators-picker="edit-tarea-responsable">
+                                <label class="collaborator-chip" th:each="miembro : ${miembrosEquipo}" th:attr="data-member-id=${miembro.id}">
+                                    <input type="checkbox" name="colaboradorIds" th:value="${miembro.id}" class="collaborator-chip__input">
+                                    <span class="collaborator-chip__avatar"
+                                          th:classappend="${miembro.rolEnGrupo != null} ? ' avatar-role--' + ${miembro.rolEnGrupo} : ''"
+                                          th:attr="data-avatar-user-id=${miembro.id}, data-avatar-initials=${miembro.iniciales}">
+                                        <img th:if="${miembro.fotoUrl != null}"
+                                             th:src="${miembro.fotoUrl}"
+                                             th:alt="${miembro.nombreCompleto}"
+                                             class="avatar__img">
+                                        <span th:if="${miembro.fotoUrl == null}"
+                                              th:text="${miembro.iniciales}">MR</span>
+                                    </span>
+                                    <span class="collaborator-chip__name" th:text="${miembro.nombreCompleto}">Marta Ruiz</span>
+                                </label>
                             </div>
                         </div>
 
